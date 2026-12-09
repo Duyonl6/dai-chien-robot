@@ -1,0 +1,54 @@
+{
+  "verified_at": "2026-12-09T07:38:39.411757+07:00",
+  "scope": "Level 1 browser prototype v0.2; hand gestures replace full-body input",
+  "unit_tests": {
+    "passed": 19,
+    "failed": 0,
+    "current_hand_controls": 7,
+    "combat": 6,
+    "legacy_pose_retarget": 6
+  },
+  "real_model_sample": {
+    "source": "Google woman_hands.jpg, not live user camera",
+    "hands": 2,
+    "landmarks_per_hand": [
+      21,
+      21
+    ],
+    "classified": [
+      "open",
+      "open"
+    ]
+  },
+  "browser_camera": {
+    "source": "Fake camera Y4M repeating Google hand sample",
+    "actual_capture_to_python_to_hand_overlay": true,
+    "ready_and_start": true,
+    "gesture_action_checks": "Synthetic hand landmarks via intercepted /api/hands responses",
+    "punch": true,
+    "held_fist_no_repeat": true,
+    "guard": true,
+    "crouch_and_animation": true,
+    "tracking_loss_freezes_game": true,
+    "resume_requires_neutral": true,
+    "camera_release": true
+  },
+  "browser_keyboard": {
+    "perfect_guard": true,
+    "double_damage": true,
+    "pause_freezes_clock": true,
+    "won_four_enemies": true,
+    "replay_reset": true
+  },
+  "limits": [
+    "Live webcam with a real player not tested",
+    "Fist/V/point recognition tested with synthetic joints; real model sample contains open hands only",
+    "Gesture sensitivity, lighting, occlusion, real end-to-end latency need playtest",
+    "Only level 1; no Unity, level 2 or boss"
+  ],
+  "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python",
+    "https://storage.googleapis.com/mediapipe-assets/woman_hands.jpg"
+  ]
+}
