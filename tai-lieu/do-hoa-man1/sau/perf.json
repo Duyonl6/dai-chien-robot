@@ -1,0 +1,20 @@
+{
+ "perf": {
+  "start": {
+   "fps": 60.1,
+   "worstMs": 16.8,
+   "p95Ms": 16.8
+  },
+  "walk": {
+   "fps": 60.1,
+   "worstMs": 16.8,
+   "p95Ms": 16.8
+  },
+  "battle": {
+   "fps": 60.3,
+   "worstMs": 16.8,
+   "p95Ms": 16.7
+  }
+ },
+ "errors": []
+}

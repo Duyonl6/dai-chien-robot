@@ -178,6 +178,8 @@ Lần đầu đỡ hoàn hảo, hiện: “Đúng nhịp! Đấm để phản k�
 
 Lướt và sóng xung kích dùng theo bảng ở mục 3. Lướt đúng lúc đòn chạm hiện “Lướt né thành công”. Sóng xung kích là cách lấy lại nhịp khi lỡ thời điểm đỡ.
 
+**Đồ họa màn 1 (vẽ lại ngày 09/12, không đổi luật).** Phong cách nhập vai 2.5D vẽ tay đầu những năm 2000, lấy chất chung của thể loại, không chép ảnh hay giao diện của game nào. Đêm Manchester mất điện: đèn điện tắt, ánh sáng chủ yếu từ xe cháy, thùng phuy lửa, chậu lửa và đèn dầu; lửa lập lòe, khói và tàn lửa bay, cảnh tối dần ra mép. Bản đồ mở: đại lộ, phố ngang dọc, quảng trường đá lát trước cổng, các bãi đất và cỏ khô; nhà gạch đỏ dồn ra mép khối phố. Mặt đất là một tấm liền ghép từ vân đất, đá lát, nhựa đường, cỏ vẽ tay, mép vật liệu răng cưa, rải vết cháy, nứt, hố đạn, gạch vụn. Nhà, cổng, tường, xe, bao cát, thùng lửa, cây là hình rời nên vẫn che khuất theo chiều sâu và chặn đường theo ô. Ba vật có hai trạng thái: cổng thành mở khi thắng màn, cầu hàng hạ khi chọn đón kỹ sư, cửa hầm mở và sáng xanh khi chọn sơ tán dân. Lính MU2026 tuần tra quảng trường và trạm kiểm soát, dân thường chạy trên phố; họ chỉ là cảnh nền, không đánh được. Nhân vật nhỏ lại, khung nhìn rộng hơn. Đòn trúng có lửa bùng, sét, vòng sóng sáng và số sát thương bay lên; tên và thanh máu hiện trên đầu.
+
 Sau binh thứ hai, dừng trước khi sinh địch tiếp theo để người chơi xác nhận đón đội kỹ sư hoặc mở đường hầm. Lựa chọn quyết định phần hỗ trợ ở trạm và các phương án sau trận boss. Chi tiết ở mục 2.
 
 Hạ đủ bốn địch và robot còn máu thì màn hoàn thành. Hiện: “Đã phá vòng vây! Trạm năng lượng đang bị tấn công. Ronaldo, tiến vào thành phố!” cùng nút “Màn tiếp theo”.
@@ -248,7 +250,7 @@ Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hi�
 
 Một điểm hạ địch chỉ được ghi một lần. Khi hết máu robot/máy phát cùng lúc đạt mục tiêu cuối, xử lý sát thương của bước mô phỏng rồi xét thua trước thắng. Địch chết hoặc màn kết thúc ngừng mọi đòn đang chờ. Các thanh tiến độ khởi động là theo số địch, không chạy thêm theo thời gian.
 
-Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thay bộ đếm bằng thanh máu boss. Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Dùng tay trái/phải”. Bảng điều khiển bên cạnh hiện thời gian hồi còn lại của lướt và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả hai kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận.
+Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thay bộ đếm bằng thanh máu boss. Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Dùng tay trái/phải”. Bảng điều khiển bên cạnh hiện thời gian hồi còn lại của lướt và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả hai kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận. Trong màn chơi có bảng nhiệm vụ (đến cổng → hạ 4 binh → chọn giữ cổng cho ai → tiến vào thành phố, việc đang làm được tô sáng) và bản đồ nhỏ góc phải hiện Ronaldo, cổng, lính tuần và khung tầm nhìn.
 
 Thành tích cuối hiển thị trạng thái hoàn thành chiến dịch, kết cục, ba quyết định, tổng số lần đỡ hoàn hảo và thời gian chiến đấu. Khi thử lại, hoàn nguyên lựa chọn và hỗ trợ của màn hiện tại, đồng thời giữ quyết định của các màn đã qua. Các chỉ số chiến đấu có hiệu lực trong trận. Kết cục dựa trên ba quyết định đã ghi.
 

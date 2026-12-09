@@ -1,0 +1,112 @@
+[
+ {
+  "name": "scorch-a0",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_00.png",
+  "width": 200
+ },
+ {
+  "name": "scorch-a1",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_01.png",
+  "width": 200
+ },
+ {
+  "name": "scorch-a2",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_02.png",
+  "width": 200
+ },
+ {
+  "name": "crack-a3",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_03.png",
+  "width": 200
+ },
+ {
+  "name": "crack-a4",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_04.png",
+  "width": 200
+ },
+ {
+  "name": "crack-a5",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_05.png",
+  "width": 200
+ },
+ {
+  "name": "crater-a6",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_06.png",
+  "width": 200
+ },
+ {
+  "name": "crater-a7",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_07.png",
+  "width": 200
+ },
+ {
+  "name": "oil-a8",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_08.png",
+  "width": 200
+ },
+ {
+  "name": "oil-a11",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-1/mon_11.png",
+  "width": 200
+ },
+ {
+  "name": "debris-b0",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_00.png",
+  "width": 180
+ },
+ {
+  "name": "debris-b1",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_01.png",
+  "width": 180
+ },
+ {
+  "name": "debris-b2",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_02.png",
+  "width": 180
+ },
+ {
+  "name": "glass-b3",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_03.png",
+  "width": 180
+ },
+ {
+  "name": "glass-b4",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_04.png",
+  "width": 180
+ },
+ {
+  "name": "paper-b5",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_05.png",
+  "width": 180
+ },
+ {
+  "name": "paper-b6",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_06.png",
+  "width": 180
+ },
+ {
+  "name": "ash-b7",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_07.png",
+  "width": 180
+ },
+ {
+  "name": "ash-b8",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_08.png",
+  "width": 180
+ },
+ {
+  "name": "debris-b9",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_09.png",
+  "width": 180
+ },
+ {
+  "name": "leaves-b10",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_10.png",
+  "width": 180
+ },
+ {
+  "name": "leaves-b11",
+  "file": "/Users/taducduy/Documents/DaiChienRobot/tai-lieu/do-hoa-man1/xu-ly/vet-2/mon_11.png",
+  "width": 180
+ }
+]

@@ -100,8 +100,11 @@ test('depth occlusion places Ronaldo behind a tree/wall when north and in front 
 
 test('stage 1 layout includes both sprite atlases, streetlamps, animated alarms, armored vans, spawns, and v1.6 gate landmarks', () => {
   const map = new CityMap({headless: true});
-  assert.ok(map.props.some(p => p.atlas === 1));
-  assert.ok(map.props.some(p => p.atlas === 2));
+  // Đồ vật rời lấy từ atlas vẽ tay m1-props theo tên sprite, đủ các nhóm: nhà, xe, chướng ngại, lửa, đèn, cây
+  assert.ok(map.props.every(p => typeof p.sprite === 'string'));
+  for (const kind of ['building', 'vehicle', 'barrier', 'fire', 'lamp', 'tree', 'wall', 'gate', 'story']) {
+    assert.ok(map.props.some(p => p.kind === kind), `thiếu nhóm đồ vật ${kind}`);
+  }
   assert.ok(map.props.filter(p => p.type === 'grandHouse').length >= 4);
   assert.ok(map.props.filter(p => p.type === 'lamp').length >= 10);
   assert.ok(map.props.filter(p => p.type === 'armoredVan' || p.type === 'armoredVanSE').length >= 2);

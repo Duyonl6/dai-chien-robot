@@ -1,0 +1,163 @@
+[
+ {
+  "name": "house",
+  "file": "nha-day-pho/mon_00.png",
+  "width": 512
+ },
+ {
+  "name": "grand",
+  "file": "toa-goc/mon_00.png",
+  "width": 512
+ },
+ {
+  "name": "workshop",
+  "file": "xuong/mon_00.png",
+  "width": 512
+ },
+ {
+  "name": "gate",
+  "file": "cong/mon_00.png",
+  "width": 448
+ },
+ {
+  "name": "wall",
+  "file": "tuong/mon_00.png",
+  "width": 288
+ },
+ {
+  "name": "dock",
+  "file": "cau-hang/mon_00.png",
+  "width": 384
+ },
+ {
+  "name": "dockDown",
+  "file": "cau-hang/mon_01.png",
+  "width": 384
+ },
+ {
+  "name": "bus",
+  "file": "xe/mon_00.png",
+  "width": 384
+ },
+ {
+  "name": "car",
+  "file": "xe/mon_01.png",
+  "width": 240
+ },
+ {
+  "name": "van",
+  "file": "xe/mon_02.png",
+  "width": 256
+ },
+ {
+  "name": "sandbagLong",
+  "file": "chuong/mon_00.png",
+  "width": 240
+ },
+ {
+  "name": "sandbagShort",
+  "file": "chuong/mon_01.png",
+  "width": 176
+ },
+ {
+  "name": "fireBarrel",
+  "file": "chuong/mon_02.png",
+  "width": 96,
+  "cut": 0.6,
+  "killPink": true
+ },
+ {
+  "name": "barrels",
+  "file": "chuong/mon_03.png",
+  "width": 144,
+  "cut": 0.6,
+  "killPink": true
+ },
+ {
+  "name": "concrete",
+  "file": "chuong/mon_04.png",
+  "width": 144
+ },
+ {
+  "name": "tyres",
+  "file": "chuong/mon_05.png",
+  "width": 104
+ },
+ {
+  "name": "crates",
+  "file": "chuong/mon_06.png",
+  "width": 144
+ },
+ {
+  "name": "hedgehog",
+  "file": "chuong/mon_07.png",
+  "width": 160
+ },
+ {
+  "name": "oilLamp",
+  "file": "den-cay/mon_00.png",
+  "crop": [
+   0,
+   0,
+   186,
+   640
+  ],
+  "width": 96,
+  "cut": 0.8,
+  "killPink": true
+ },
+ {
+  "name": "deadLamp",
+  "file": "den-cay/mon_00.png",
+  "crop": [
+   186,
+   0,
+   185,
+   640
+  ],
+  "width": 96
+ },
+ {
+  "name": "alarm",
+  "file": "den-cay/mon_01.png",
+  "width": 104,
+  "cut": 0.5
+ },
+ {
+  "name": "treeBare",
+  "file": "den-cay/mon_02.png",
+  "width": 256
+ },
+ {
+  "name": "treeAutumn",
+  "file": "den-cay/mon_03.png",
+  "width": 256
+ },
+ {
+  "name": "treeBurnt",
+  "file": "den-cay/mon_04.png",
+  "width": 224
+ },
+ {
+  "name": "brazier",
+  "file": "den-cay/mon_05.png",
+  "width": 104,
+  "cut": 0.6,
+  "killPink": true
+ },
+ {
+  "name": "tunnel",
+  "file": "cua-ham/mon_00.png",
+  "width": 320
+ },
+ {
+  "name": "tunnelOpen",
+  "file": "cua-ham/mon_01.png",
+  "width": 320
+ },
+ {
+  "name": "gateOpen",
+  "file": "cong-mo/mon_00.png",
+  "width": 448
+ }
+]

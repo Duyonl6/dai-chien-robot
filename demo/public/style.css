@@ -373,3 +373,21 @@ kbd {background:#453829;border-color:#7a674d;color:var(--text)}
   border-radius:3px;
 }
 body:has(.viewport.exploring) .key-controls {display:none}
+
+/* Bảng nhiệm vụ + bản đồ nhỏ kiểu nhập vai (màn 1 vẽ lại) */
+.quest,.minimap {position:absolute;z-index:1;pointer-events:none;background:linear-gradient(#2a2016e6,#1a140de6);border:1px solid #8a6a3c;box-shadow:0 0 0 1px #00000080,0 6px 18px #0008;border-radius:2px}
+.quest {left:22px;top:96px;width:236px;padding:8px 11px 9px}
+.quest h3 {margin:0 0 6px;font:700 10px Georgia,serif;letter-spacing:.08em;color:#f0cf8a}
+.quest h3 span {color:#b89a6a;font-weight:400}
+.quest ol {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.quest li {font:11px/1.35 Georgia,serif;color:#9c8c72;padding-left:16px;position:relative}
+.quest li::before {content:"◇";position:absolute;left:0;top:0;color:#6d5d45}
+.quest li.active {color:#fff0c7}
+.quest li.active::before {content:"◆";color:#f2b84b}
+.quest li.done {color:#8fbf98;text-decoration:line-through;text-decoration-color:#8fbf9866}
+.quest li.done::before {content:"✓";color:#8fdc9f}
+.minimap {right:22px;top:96px;width:214px;padding:5px 5px 4px}
+.minimap canvas {display:block;width:204px;height:106px;background:#0d0b08}
+.minimap span {display:block;margin-top:3px;font:9px Georgia,serif;letter-spacing:.06em;color:#c9ad78;text-align:center}
+@media(max-width:1050px){.quest{width:200px}.quest li{font-size:10px}.minimap{width:170px}.minimap canvas{width:160px;height:84px}}
+@media(max-width:760px){.minimap{display:none}.quest{top:84px;width:180px}}

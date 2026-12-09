@@ -1,0 +1,62 @@
+[
+ {
+  "name": "s0",
+  "file": "linh/mon_00.png",
+  "width": 85
+ },
+ {
+  "name": "s1",
+  "file": "linh/mon_01.png",
+  "width": 105
+ },
+ {
+  "name": "s2",
+  "file": "linh/mon_02.png",
+  "width": 108
+ },
+ {
+  "name": "s3",
+  "file": "linh/mon_03.png",
+  "width": 104
+ },
+ {
+  "name": "s4",
+  "file": "linh/mon_04.png",
+  "width": 118
+ },
+ {
+  "name": "s5",
+  "file": "linh/mon_05.png",
+  "width": 92
+ },
+ {
+  "name": "c0",
+  "file": "dan/mon_00.png",
+  "width": 85
+ },
+ {
+  "name": "c1",
+  "file": "dan/mon_01.png",
+  "width": 104
+ },
+ {
+  "name": "c2",
+  "file": "dan/mon_02.png",
+  "width": 116
+ },
+ {
+  "name": "c3",
+  "file": "dan/mon_03.png",
+  "width": 120
+ },
+ {
+  "name": "c4",
+  "file": "dan/mon_04.png",
+  "width": 108
+ },
+ {
+  "name": "c5",
+  "file": "dan/mon_05.png",
+  "width": 92
+ }
+]

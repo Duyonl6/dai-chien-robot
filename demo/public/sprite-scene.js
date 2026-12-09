@@ -1,26 +1,87 @@
 import {DASH_DURATION} from './game-core.js';
-import {CityMap, sortIsometricDrawables} from './city-map.js';
+import {CityMap, sortIsometricDrawables, MAP_WIDTH, MAP_HEIGHT} from './city-map.js';
+import {WORLD_PX} from './ground-painter.js';
+
+// Cảnh màn 1 kiểu nhập vai 2.5D vẽ tay: Manchester đêm mất điện, ánh sáng chủ yếu từ lửa và đèn dầu.
+// Thứ tự vẽ: nền liền → đồ vật + nhân vật + NPC (sắp chiều sâu, lửa động gắn theo đồ vật) → khói
+// → lớp tối (đục lỗ theo nguồn sáng) → quầng sáng ấm → tối dần ra mép → bụi tro → tên, thanh máu, hiệu ứng đòn.
 
 const TILE = 224;
 const SPRITES_URL = './assets/ronaldo-sprites.webp';
 const POSE = {idle:0, walk:1, attack:2, guard:3, crouch:4, down:5};
+const ZOOM = 0.8;          // khung nhìn rộng hơn bản cũ
+const ACTOR = 1.24;        // nhân vật nhỏ lại so với bản đồ (cũ 1.38) → khoảng 0.7× trên màn hình
+const LIGHT_RES = 4;       // lớp sáng vẽ ở 1/4 độ phân giải
+const AMBIENT = [14, 16, 34, 0.13];
 const FX = {
-  hit:{color:'#ffb545',strength:1,label:'',target:'enemy'},
-  charged:{color:'#fff18c',strength:1.9,label:'',target:'enemy'},
-  perfect:{color:'#74e6ff',strength:2,label:'Đỡ hoàn hảo'},
+  hit:{color:'#ffb545',strength:1,label:'',target:'enemy',fire:true},
+  charged:{color:'#fff18c',strength:1.9,label:'',target:'enemy',bolt:true,fire:true},
+  perfect:{color:'#74e6ff',strength:2,label:'Đỡ hoàn hảo',bolt:true},
   block:{color:'#9bddee',strength:.8,label:''},
   dodge:{color:'#f4e5b6',strength:.75,label:'Né'},
   hurt:{color:'#ff623e',strength:1.15,label:''},
-  kill:{color:'#ff8e3f',strength:2.1,label:'Hạ gục',target:'enemy'},
-  combo:{color:'#ffc857',strength:1.3,label:'Choáng',target:'enemy'},
+  kill:{color:'#ff8e3f',strength:2.1,label:'Hạ gục',target:'enemy',fire:true,flash:true},
+  combo:{color:'#ffc857',strength:1.3,label:'Choáng',target:'enemy',fire:true},
   dash:{color:'#82ece3',strength:.85,label:''},
-  pulse:{color:'#8ff0ff',strength:2.7,label:''}
+  pulse:{color:'#8ff0ff',strength:2.7,label:'',bolt:true,flash:true}
 };
+
+// Đường chạy của quân lính và dân thường (không đánh được), toạ độ ô.
+const NPC_ROUTES = [
+  {kind:'soldier', loop:true, pts:[[48.4,14.2],[54.6,14.2],[54.6,31.8],[49.6,31.8]]},
+  {kind:'soldier', loop:true, pts:[[54.6,31.8],[49.6,31.8],[48.4,14.2],[54.6,14.2]]},
+  {kind:'soldier', loop:false, pts:[[38.6,20.7],[47.6,20.7]]},
+  {kind:'soldier', loop:false, pts:[[50.4,16.6],[50.4,29.4]]},
+  {kind:'soldier', loop:false, pts:[[44.6,10.6],[44.6,17.8]]},
+  {kind:'soldier', loop:false, pts:[[52.0,30.6],[60.6,30.6]]},
+  {kind:'civilian', pts:[[3.6,9.2],[17.6,9.2],[17.6,36.2],[44.0,36.2]]},
+  {kind:'civilian', pts:[[44.0,9.0],[35.6,9.0],[35.6,36.4],[3.6,36.4]]},
+  {kind:'civilian', look:'woman', pts:[[17.4,4.6],[17.4,40.0]]},
+  {kind:'civilian', pts:[[35.4,40.0],[35.4,4.6]]},
+  {kind:'civilian', look:'boy', pts:[[4.0,24.6],[16.6,24.6],[16.6,36.0],[30.0,36.0]]},
+  {kind:'civilian', pts:[[30.0,8.8],[18.4,8.8],[18.4,21.0],[4.0,21.0]]},
+  {kind:'civilian', look:'woman', pts:[[22.0,36.6],[34.6,36.6],[34.6,25.0],[44.0,25.0]]},
+  {kind:'civilian', pts:[[42.0,36.0],[36.2,36.0],[36.2,10.0],[24.0,10.0]]}
+];
 
 function loadImage(url) {
   const image = new Image();
   image.src = new URL(url,import.meta.url).href;
   return image.decode().then(() => image);
+}
+
+function loadJson(url) {
+  return fetch(new URL(url,import.meta.url).href).then(r => {if (!r.ok) throw new Error(url); return r.json();});
+}
+
+function radialSprite(size, stops) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  for (const [at,color] of stops) gr.addColorStop(at,color);
+  g.fillStyle = gr;
+  g.fillRect(0,0,size,size);
+  return c;
+}
+
+function routeLength(pts) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  return total;
+}
+
+function routePoint(pts, d) {
+  for (let i = 1; i < pts.length; i++) {
+    const [ax,ay] = pts[i-1], [bx,by] = pts[i];
+    const len = Math.hypot(bx-ax, by-ay);
+    if (d <= len || i === pts.length-1) {
+      const t = len ? Math.min(1, d/len) : 0;
+      return {x: ax+(bx-ax)*t, y: ay+(by-ay)*t, dx: bx-ax, dy: by-ay};
+    }
+    d -= len;
+  }
+  return {x: pts[0][0], y: pts[0][1], dx: 1, dy: 0};
 }
 
 export class SpriteScene {
@@ -37,20 +98,40 @@ export class SpriteScene {
     this.age = 0;
     this.previousTime = 0;
     this.effects = [];
+    this.smoke = [];
+    this.embers = [];
+    this.dust = [];
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.city = new CityMap();
-    this.ready = Promise.all([this.city.ready,loadImage(SPRITES_URL)])
-      .then(([,sprites]) => {
-        this.sprites = sprites;
-        // Palette swap once at load, as in classic sprite games.
-        const enemy = document.createElement('canvas');
-        enemy.width = sprites.width;
-        enemy.height = sprites.height;
-        const context = enemy.getContext('2d');
-        context.filter = 'sepia(.95) saturate(2.8) hue-rotate(331deg) brightness(.79)';
-        context.drawImage(sprites,0,0);
-        this.enemySprites = enemy;
-      });
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCtx = this.lightCanvas.getContext('2d');
+    this.holeSprite = radialSprite(128,[[0,'rgba(0,0,0,1)'],[.35,'rgba(0,0,0,.82)'],[.7,'rgba(0,0,0,.32)'],[1,'rgba(0,0,0,0)']]);
+    this.smokeSprite = radialSprite(64,[[0,'rgba(58,54,50,.55)'],[.5,'rgba(52,48,46,.3)'],[1,'rgba(40,38,38,0)']]);
+    this.glowSprites = new Map();
+    this.npcs = NPC_ROUTES.map((route,i) => ({
+      ...route, length: routeLength(route.pts), d: (i*7.3) % routeLength(route.pts), dir: 1,
+      speed: route.kind === 'soldier' ? 1.9 + (i%3)*0.25 : 2.8 + (i%4)*0.35, pause: 0, seed: i*1.7, fade: 1
+    }));
+    this.questKey = '';
+    this.minimap = document.getElementById('minimap');
+    this.miniClock = 0;
+    this.ready = Promise.all([
+      this.city.ready,
+      loadImage(SPRITES_URL),
+      Promise.all([loadImage('./assets/m1-npc.webp'), loadJson('./assets/m1-npc.json')]).catch(() => [null,null])
+    ]).then(([,sprites,[npcSheet,npcMeta]]) => {
+      this.sprites = sprites;
+      this.npcSheet = npcSheet;
+      this.npcMeta = npcMeta;
+      // Palette swap once at load, as in classic sprite games.
+      const enemy = document.createElement('canvas');
+      enemy.width = sprites.width;
+      enemy.height = sprites.height;
+      const context = enemy.getContext('2d');
+      context.filter = 'sepia(.95) saturate(2.8) hue-rotate(331deg) brightness(.79)';
+      context.drawImage(sprites,0,0);
+      this.enemySprites = enemy;
+    });
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     this.resize();
@@ -64,7 +145,22 @@ export class SpriteScene {
     this.dpr = Math.min(devicePixelRatio,1.7);
     this.canvas.width = Math.round(width*this.dpr);
     this.canvas.height = Math.round(height*this.dpr);
-    this.unit = Math.min(width/9.8,height/7.5);
+    this.unit = Math.min(width/9.8,height/7.5)*ZOOM;
+    this.lightCanvas.width = Math.ceil(width/LIGHT_RES);
+    this.lightCanvas.height = Math.ceil(height/LIGHT_RES);
+    const v = document.createElement('canvas');
+    v.width = Math.ceil(width/2); v.height = Math.ceil(height/2);
+    const g = v.getContext('2d');
+    const cx = v.width*.5, cy = v.height*.56, R = Math.hypot(v.width, v.height)*.5;
+    const gr = g.createRadialGradient(cx,cy,R*.34,cx,cy,R);
+    gr.addColorStop(0,'rgba(6,6,12,0)');
+    gr.addColorStop(.6,'rgba(6,6,12,.1)');
+    gr.addColorStop(1,'rgba(4,4,10,.4)');
+    g.fillStyle = gr; g.fillRect(0,0,v.width,v.height);
+    this.vignette = v;
+    this.dust.length = 0;
+    const count = this.reduced ? 12 : 46;
+    for (let i = 0; i < count; i++) this.dust.push(this.newDust(true));
   }
 
   reset() {
@@ -74,6 +170,7 @@ export class SpriteScene {
     this.playerOffset = 0;
     this.previousTime = 0;
     this.city.setChoice(null);
+    this.city.setGateOpen(false);
   }
 
   event(event) {
@@ -92,8 +189,9 @@ export class SpriteScene {
       style,
       type:event.type,
       label:event.damage?'−'+event.damage:style.label,
+      damage:!!event.damage,
       age:0,
-      duration:event.type==='pulse'?.73:.60,
+      duration:event.type==='pulse'?.8:.7,
       seed:Math.random()*6.28
     });
   }
@@ -107,15 +205,54 @@ export class SpriteScene {
     };
   }
 
-  ring(x,y,rx,color,opacity=1) {
+  glowSprite(color) {
+    const key = color.join(',');
+    let s = this.glowSprites.get(key);
+    if (!s) {
+      const [r,g,b] = color;
+      s = radialSprite(128,[[0,`rgba(${r},${g},${b},1)`],[.25,`rgba(${r},${g},${b},.55)`],[.6,`rgba(${r},${g},${b},.16)`],[1,`rgba(${r},${g},${b},0)`]]);
+      this.glowSprites.set(key,s);
+    }
+    return s;
+  }
+
+  ring(x,y,rx,color,opacity=1,width=1) {
     this.ctx.save();
-    this.ctx.globalAlpha = opacity;
+    this.ctx.globalAlpha = Math.max(0,opacity);
     this.ctx.strokeStyle = color;
-    this.ctx.lineWidth = Math.max(1.1,this.unit*.016);
+    this.ctx.lineWidth = Math.max(1.1,this.unit*.016)*width;
     this.ctx.beginPath();
-    this.ctx.ellipse(x,y,rx,rx*.43,0,0,Math.PI*2);
+    this.ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,rx*.43),0,0,Math.PI*2);
     this.ctx.stroke();
     this.ctx.restore();
+  }
+
+  // Ngọn lửa vẽ tay: vài lưỡi lửa hình giọt nước chồng cộng sáng, rung theo thời gian.
+  paintFlame(x,y,size,t,seed,intensity=1,spread=1) {
+    const {ctx} = this;
+    if (size < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const tongues = this.reduced ? 2 : 4;
+    for (let i = 0; i < tongues; i++) {
+      const ph = t*(7.5+i*1.9)+seed*3+i*2.1;
+      const h = size*(.78+.22*Math.sin(ph))*(1-i*.14);
+      const w = size*.3*(1-i*.1)*spread;
+      const ox = Math.sin(ph*.7+i)*size*.07+(i-(tongues-1)/2)*w*.42;
+      const tip = Math.sin(ph*1.3)*w*.5;
+      ctx.beginPath();
+      ctx.moveTo(x+ox-w,y);
+      ctx.quadraticCurveTo(x+ox-w*.95,y-h*.5,x+ox+tip,y-h);
+      ctx.quadraticCurveTo(x+ox+w*.95,y-h*.5,x+ox+w,y);
+      ctx.quadraticCurveTo(x+ox,y+w*.45,x+ox-w,y);
+      const g = ctx.createLinearGradient(0,y,0,y-h);
+      g.addColorStop(0,`rgba(255,236,170,${.5*intensity})`);
+      g.addColorStop(.35,`rgba(255,150,45,${.42*intensity})`);
+      g.addColorStop(1,'rgba(190,40,10,0)');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   paintActor(at,pose,flipped,{alpha=1,dx=0,dy=0,lean=0,stretch=1}={}) {
@@ -123,7 +260,7 @@ export class SpriteScene {
     if (!sprites) return;
     const sheet=flipped?enemySprites:sprites;
     const cell=POSE[pose];
-    const size=unit*1.38;
+    const size=unit*ACTOR;
     ctx.save();
     ctx.translate(at.x,at.y);
     ctx.save();
@@ -132,9 +269,9 @@ export class SpriteScene {
     ctx.scale(1,.36);
     const radius=size*(pose==='down'?.36:.27);
     const shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
-    shadow.addColorStop(0,'rgba(14,12,10,.64)');
-    shadow.addColorStop(.5,'rgba(14,12,10,.34)');
-    shadow.addColorStop(1,'rgba(14,12,10,0)');
+    shadow.addColorStop(0,'rgba(10,8,6,.7)');
+    shadow.addColorStop(.5,'rgba(10,8,6,.38)');
+    shadow.addColorStop(1,'rgba(10,8,6,0)');
     ctx.globalAlpha=alpha;
     ctx.fillStyle=shadow;
     ctx.fillRect(-radius,-radius,radius*2,radius*2);
@@ -148,24 +285,59 @@ export class SpriteScene {
     ctx.restore();
   }
 
-  paintName(at,title,health,color,raised) {
+  // Tên + thanh máu trên đầu kiểu nhập vai: chữ viền tối, thanh có khung và vạch chia.
+  paintName(at,title,health,color,raised,{small=false,bar=true}={}) {
     const {ctx,unit} = this;
-    const y=at.y-unit*(raised?1.38:1.25);
-    const w=Math.max(39,unit*.63);
+    const y=at.y-unit*ACTOR*(raised?1.0:.92);
+    const w=Math.max(small?30:44,unit*(small?.46:.7));
+    const fs=Math.round(Math.max(small?9:11,Math.min(small?12:15,unit*(small?.11:.15))));
     ctx.save();
-    ctx.fillStyle='#251814';
-    ctx.fillRect(at.x-w/2,y+4,w,4);
-    ctx.fillStyle=color;
-    ctx.fillRect(at.x-w/2,y+4,w*Math.max(0,health),3);
-    ctx.font='700 '+Math.max(10,Math.min(15,unit*.136))+'px Georgia, serif';
+    if (bar) {
+      const h=small?3:5, bx=at.x-w/2, by=y+4;
+      ctx.fillStyle='rgba(18,12,8,.85)';
+      ctx.fillRect(bx-1.5,by-1.5,w+3,h+3);
+      ctx.fillStyle='#3a2a20';
+      ctx.fillRect(bx,by,w,h);
+      const hp=Math.max(0,Math.min(1,health));
+      const g=ctx.createLinearGradient(0,by,0,by+h);
+      g.addColorStop(0,'#fff6d0'); g.addColorStop(.35,color); g.addColorStop(1,'#2a1a10');
+      ctx.fillStyle=g;
+      ctx.fillRect(bx,by,w*hp,h);
+      if (!small) {
+        ctx.fillStyle='rgba(18,12,8,.6)';
+        for (let i=1;i<5;i++) ctx.fillRect(bx+w*i/5-.5,by,1,h);
+      }
+    }
+    ctx.font=`700 ${fs}px Georgia, serif`;
     ctx.textAlign='center';
     ctx.lineJoin='round';
-    ctx.strokeStyle='#21170f';
-    ctx.lineWidth=3;
+    ctx.strokeStyle='#1c120b';
+    ctx.lineWidth=small?2.5:3.5;
     ctx.strokeText(title,at.x,y);
     ctx.fillStyle=color;
     ctx.fillText(title,at.x,y);
     ctx.restore();
+  }
+
+  paintBolt(x,y,angle,length,seed,width) {
+    const {ctx} = this;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    let px=x, py=y;
+    for (let step=1;step<=7;step++) {
+      const r=length*step/7;
+      const zig=Math.sin(seed+step*14.3)*length*.14;
+      px=x+Math.cos(angle)*r+Math.cos(angle+1.57)*zig;
+      py=y+Math.sin(angle)*r*.65+Math.sin(angle+1.57)*zig*.65;
+      ctx.lineTo(px,py);
+      if (step===3) {
+        ctx.moveTo(px,py);
+        ctx.lineTo(px+Math.cos(angle+.7)*length*.3,py+Math.sin(angle+.7)*length*.2);
+        ctx.moveTo(px,py);
+      }
+    }
+    ctx.lineWidth=width;
+    ctx.stroke();
   }
 
   paintEffect(effect,at) {
@@ -174,76 +346,359 @@ export class SpriteScene {
     const p=age/duration;
     const x=at.x;
     const y=at.y;
-    const strength=style.strength*unit;
-    this.ring(x,y,(.22+p*.73)*strength,style.color,(1-p)*.83);
-    if (type==='pulse') this.ring(x,y,(.09+p*.64)*strength,'#e1fbff',(1-p)*.7);
+    const strength=style.strength*unit*.9;
+    const center=y-unit*ACTOR*.45;
+    // Sóng xung kích sáng: vòng trắng lõi + vòng màu ngoài, cộng sáng
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    if (style.flash && p<.25) {
+      ctx.globalAlpha=(1-p/.25)*.55;
+      const fr=strength*(.6+p*2);
+      ctx.drawImage(this.glowSprite([255,240,200]),x-fr,center-fr,fr*2,fr*2);
+    }
+    ctx.restore();
+    this.ring(x,y,(.22+p*.85)*strength,style.color,(1-p)*.9,2.2);
+    this.ring(x,y,(.16+p*.8)*strength,'#fffbe8',(1-p)*.75,1);
+    if (type==='pulse') this.ring(x,y,(.09+p*.64)*strength,'#e1fbff',(1-p)*.7,1.6);
+    // Lửa bùng quanh điểm trúng
+    if (style.fire && p<.7) {
+      const burst=(1-p/.7);
+      const n=this.reduced?2:5;
+      for (let i=0;i<n;i++) {
+        const a=seed+i*1.26;
+        const r=(.1+p*.55)*strength*.7;
+        this.paintFlame(x+Math.cos(a)*r,center+unit*.25+Math.sin(a)*r*.45,strength*.32*burst,age*3,seed+i,burst*1.2,.9);
+      }
+    }
     const sparkCount=this.reduced?4:style.strength>1.5?19:11;
     ctx.save();
-    ctx.globalCompositeOperation='screen';
+    ctx.globalCompositeOperation='lighter';
     ctx.lineCap='round';
     ctx.strokeStyle=style.color;
-    ctx.shadowColor=style.color;
-    ctx.shadowBlur=this.reduced?0:9;
     ctx.globalAlpha=(1-p)**1.4;
     for(let i=0;i<sparkCount;i++) {
       const angle=seed+i*2.4;
-      const r=(.08+p*.51)*strength*(.7+.1*(i%5));
+      const r=(.08+p*.55)*strength*(.7+.1*(i%5));
       const sx=Math.cos(angle)*r;
       const sy=Math.sin(angle)*r*.78;
-      const center=y-unit*.56;
       ctx.lineWidth=i%4===0?2.25:1.25;
       ctx.beginPath();
       ctx.moveTo(x+sx,center+sy);
-      ctx.lineTo(x+sx*.66,center+sy*.66-3);
+      ctx.lineTo(x+sx*.62,center+sy*.62-3);
       ctx.stroke();
     }
-    if (style.strength>1.5&&!this.reduced) {
+    // Sét: tia gãy khúc có nhánh, lõi trắng viền màu
+    if (style.bolt&&!this.reduced) {
       for (let bolt=0;bolt<5;bolt++) {
-        const angle=seed+bolt*Math.PI*2/5+p;
-        ctx.beginPath();
-        ctx.moveTo(x,y-unit*.55);
-        for (let step=1;step<=7;step++) {
-          const r=(.08+p*.6)*strength*step/7;
-          const zig=Math.sin(seed+step*14+bolt)*unit*.095;
-          ctx.lineTo(x+Math.cos(angle)*r+zig,y-unit*.55+Math.sin(angle)*r*.65-zig);
-        }
-        ctx.lineWidth=2.3;
-        ctx.stroke();
+        const angle=seed+bolt*Math.PI*2/5+p*.8;
+        const len=(.25+p*.65)*strength;
+        ctx.strokeStyle=style.color;
+        this.paintBolt(x,center,angle,len,seed+bolt*3+Math.floor(age*30),3.2);
+        ctx.strokeStyle='#ffffff';
+        this.paintBolt(x,center,angle,len,seed+bolt*3+Math.floor(age*30),1.1);
       }
     }
     ctx.restore();
     if (!label) return;
+    // Số sát thương bay lên: phóng to rồi thu lại, trôi chéo, mờ dần
     ctx.save();
-    ctx.globalAlpha=1-Math.max(0,(p-.46)/.54);
-    ctx.font='bold '+Math.round(Math.max(14,unit*(style.strength>1.5?.23:.18)))+'px Georgia, serif';
+    const pop=p<.12?1.55-p/.12*.55:1;
+    ctx.globalAlpha=1-Math.max(0,(p-.55)/.45);
+    const big=effect.damage?(style.strength>1.5?.3:.24):(style.strength>1.5?.22:.17);
+    ctx.font='900 '+Math.round(Math.max(14,unit*big)*pop)+'px Georgia, serif';
     ctx.textAlign='center';
     ctx.lineJoin='round';
-    ctx.lineWidth=4;
-    ctx.strokeStyle='#24160e';
-    ctx.fillStyle=style.color;
-    const textY=y-unit*(1.52+.72*p);
-    const textX=type==='perfect'?x-unit*.34:x;
+    ctx.lineWidth=5;
+    ctx.strokeStyle='#1d0f07';
+    const textY=y-unit*ACTOR*((effect.damage?1.05:1.55)+.6*p)-Math.sin(p*Math.PI)*unit*.15;
+    const textX=(type==='perfect'?x-unit*.34:x)+(effect.damage?p*unit*.3:0);
     ctx.strokeText(label,textX,textY);
+    const g=ctx.createLinearGradient(0,textY-unit*.25,0,textY);
+    g.addColorStop(0,'#fffbe6'); g.addColorStop(1,style.color);
+    ctx.fillStyle=g;
     ctx.fillText(label,textX,textY);
     ctx.restore();
   }
 
+  // ---------- NPC chạy nền ----------
+  updateNpcs(dt) {
+    for (const n of this.npcs) {
+      if (n.pause>0) { n.pause-=dt; continue; }
+      n.d += n.speed*dt*n.dir;
+      if (n.d >= n.length || n.d <= 0) {
+        if (n.kind==='soldier') {
+          if (n.loop) n.d = n.d >= n.length ? n.d - n.length : n.d + n.length;
+          else { n.dir *= -1; n.d = Math.max(0,Math.min(n.length,n.d)); n.pause = 1.2 + (n.seed%1)*1.5; }
+        } else {
+          n.d = 0; n.fade = 0;
+        }
+      }
+      n.fade = Math.min(1, n.fade + dt*1.5);
+    }
+  }
+
+  npcDrawables(time) {
+    if (!this.npcSheet || !this.npcMeta) return [];
+    const out=[];
+    const {unit,width,height}=this;
+    for (const n of this.npcs) {
+      const at=routePoint(n.pts,n.d);
+      const s=this.city.screen(at,width,height,unit);
+      if (s.x<-60||s.x>width+60||s.y<-40||s.y>height+120) continue;
+      const moving=n.pause<=0;
+      const sdx=(at.dx-at.dy)*n.dir;
+      const flip=sdx<0;
+      const prefix=n.kind==='soldier'?'s':'c';
+      const cycle=[1,2,3,2];
+      const single=n.look==='woman'?4:n.look==='boy'?5:null;
+      const frame=single??(moving?cycle[Math.floor(time*n.speed*3.2+n.seed*3)%4]:(n.kind==='soldier'?4:0));
+      // khung đơn (phụ nữ, cậu bé): nhún lên xuống để ra dáng chạy
+      const bob=single!==null&&moving?-Math.abs(Math.sin(time*n.speed*3.4+n.seed))*unit*.05:0;
+      const ref=this.npcMeta[prefix+'0'];
+      const meta=this.npcMeta[prefix+frame]||ref;
+      if (!meta||!ref) continue;
+      // cùng tỉ lệ cho mọi khung: chiều cao theo khung đứng (khung quỳ thấp hơn thật)
+      const h=unit*ACTOR*(n.kind==='soldier'?.74:.66)*meta.h/ref.h;
+      const w=h*meta.w/meta.h;
+      const end=n.kind==='civilian'?Math.min(1,(n.length-n.d)/1.2):1;
+      const alpha=Math.max(0,Math.min(n.fade,end));
+      const r=.2;
+      out.push({
+        id:'__npc'+n.seed, npc:n, at:s,
+        minX:at.x-r,maxX:at.x+r,minY:at.y-r,maxY:at.y+r,
+        sortY:s.y,
+        draw:()=>{
+          const {ctx}=this;
+          ctx.save();
+          ctx.globalAlpha=alpha*.85;
+          ctx.translate(s.x+unit*.1,s.y+unit*.02);
+          ctx.scale(1,.34);
+          ctx.drawImage(this.smokeSprite,-h*.24,-h*.24,h*.48,h*.48);
+          ctx.restore();
+          ctx.save();
+          ctx.globalAlpha=alpha;
+          ctx.translate(s.x,s.y+bob);
+          if (flip) ctx.scale(-1,1);
+          const bx=meta.baseX??meta.botX;
+          ctx.drawImage(this.npcSheet,meta.x,meta.y,meta.w,meta.h,-w*bx,-h*meta.botY,w,h);
+          ctx.restore();
+        }
+      });
+    }
+    return out;
+  }
+
+  // ---------- Khói, tàn lửa, bụi tro ----------
+  newDust(anywhere) {
+    return {x:Math.random()*(this.width||1000),y:anywhere?Math.random()*(this.height||700):-5,
+      vx:-6-Math.random()*10,vy:6+Math.random()*10,size:.8+Math.random()*1.6,a:.12+Math.random()*.2,seed:Math.random()*6};
+  }
+
+  updateParticles(dt,fires) {
+    const scale=this.unit/132;
+    if (!this.reduced) {
+      for (const f of fires) {
+        if (Math.random()<dt*(f.size>30*scale?3.2:1.8)) this.smoke.push({wx:f.wx,wy:f.wy,ox:f.ox,oy:f.oy-f.size/scale*.6,
+          vx:-6-Math.random()*8,vy:-22-Math.random()*10,age:0,life:3.2+Math.random()*1.6,size:f.size/scale*(.5+Math.random()*.3),seed:Math.random()*6});
+        if (Math.random()<dt*2.6) this.embers.push({wx:f.wx,wy:f.wy,ox:f.ox+(Math.random()-.5)*f.size/scale*.4,oy:f.oy-f.size/scale*.4,
+          vx:(Math.random()-.5)*20,vy:-40-Math.random()*40,age:0,life:.9+Math.random()*.8,seed:Math.random()*6});
+      }
+    }
+    for (const list of [this.smoke,this.embers]) {
+      for (let i=list.length-1;i>=0;i--) {
+        const p=list[i];
+        p.age+=dt;
+        if (p.age>=p.life) { list.splice(i,1); continue; }
+        p.ox+=p.vx*dt+Math.sin(p.age*2+p.seed)*dt*6;
+        p.oy+=p.vy*dt;
+      }
+    }
+    if (this.smoke.length>220) this.smoke.splice(0,this.smoke.length-220);
+    if (this.embers.length>160) this.embers.splice(0,this.embers.length-160);
+    for (const d of this.dust) {
+      d.x+=(d.vx+Math.sin(this.age*.6+d.seed)*4)*dt;
+      d.y+=d.vy*dt;
+      if (d.y>this.height+5||d.x<-5) Object.assign(d,this.newDust(false),{x:Math.random()*this.width*1.2});
+    }
+  }
+
+  paintSmoke() {
+    const {ctx,unit,width,height}=this;
+    const scale=unit/132;
+    ctx.save();
+    for (const p of this.smoke) {
+      const base=this.city.screen({x:p.wx,y:p.wy},width,height,unit);
+      const k=p.age/p.life;
+      const s=p.size*scale*(1+k*2.4);
+      const x=base.x+p.ox*scale, y=base.y+p.oy*scale;
+      if (x<-s||x>width+s||y<-s||y>height+s) continue;
+      ctx.globalAlpha=Math.min(1,k*5)*(1-k)*.75;
+      ctx.drawImage(this.smokeSprite,x-s,y-s,s*2,s*2);
+    }
+    ctx.restore();
+  }
+
+  paintEmbers() {
+    const {ctx,unit,width,height}=this;
+    const scale=unit/132;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    for (const p of this.embers) {
+      const base=this.city.screen({x:p.wx,y:p.wy},width,height,unit);
+      const k=p.age/p.life;
+      ctx.globalAlpha=(1-k)*(.6+.4*Math.sin(p.age*30+p.seed));
+      ctx.fillStyle=k<.4?'#ffd58a':'#ff7a2a';
+      ctx.fillRect(base.x+p.ox*scale,base.y+p.oy*scale,2,2);
+    }
+    ctx.globalCompositeOperation='source-over';
+    for (const d of this.dust) {
+      ctx.globalAlpha=d.a;
+      ctx.fillStyle='#d8ccb4';
+      ctx.fillRect(d.x,d.y,d.size,d.size);
+    }
+    ctx.restore();
+  }
+
+  // ---------- Ánh sáng: lớp tối đục lỗ theo nguồn sáng, rồi quầng ấm cộng sáng ----------
+  paintLighting(lights,time) {
+    const {ctx,width,height,unit}=this;
+    const lc=this.lightCtx, L=this.lightCanvas, s=1/LIGHT_RES;
+    lc.globalCompositeOperation='copy';
+    lc.fillStyle=`rgba(${AMBIENT[0]},${AMBIENT[1]},${AMBIENT[2]},${AMBIENT[3]})`;
+    lc.fillRect(0,0,L.width,L.height);
+    lc.globalCompositeOperation='destination-out';
+    for (const l of lights) {
+      lc.globalAlpha=Math.min(1,l.power);
+      const rx=l.r, ry=l.r*.72;
+      lc.drawImage(this.holeSprite,(l.x-rx)*s,(l.y-ry-l.r*.18)*s,rx*2*s,ry*2*s);
+    }
+    lc.globalAlpha=1;
+    ctx.save();
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(L,0,0,L.width*LIGHT_RES,L.height*LIGHT_RES);
+    // quầng ấm: trên mặt đất quanh chân nguồn sáng và quanh ngọn lửa
+    ctx.globalCompositeOperation='screen';
+    for (const l of lights) {
+      if (l.hero) continue;
+      const sprite=this.glowSprite(l.color);
+      ctx.globalAlpha=.34*Math.min(1,l.power);
+      const gr=l.r*1.1;
+      ctx.drawImage(sprite,l.x-gr,l.y-gr*.55,gr*2,gr*1.1);
+      ctx.globalAlpha=.5*Math.min(1,l.power);
+      const cr=l.r*(l.fire?.42:.28);
+      ctx.drawImage(sprite,l.sx-cr,l.sy-cr,cr*2,cr*2);
+    }
+    ctx.restore();
+    ctx.drawImage(this.vignette,0,0,width,height);
+  }
+
+  // ---------- Bản đồ nhỏ & nhiệm vụ ----------
+  paintMinimap(game,enemyWorld) {
+    const c=this.minimap;
+    if (!c||!this.city.groundCanvas) return;
+    const W=c.clientWidth||200, H=c.clientHeight||100;
+    const dpr=Math.min(devicePixelRatio,2);
+    if (c.width!==Math.round(W*dpr)) { c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); this.miniBg=null; }
+    const span=(MAP_WIDTH+MAP_HEIGHT)*48;
+    const k=Math.min(c.width/span,c.height/((MAP_WIDTH+MAP_HEIGHT)*24));
+    const ox=(c.width-span*k)/2+MAP_HEIGHT*48*k, oy=(c.height-(MAP_WIDTH+MAP_HEIGHT)*24*k)/2;
+    const P=(x,y)=>({x:ox+(x-y)*48*k,y:oy+(x+y)*24*k});
+    if (!this.miniBg) {
+      const bg=document.createElement('canvas'); bg.width=c.width; bg.height=c.height;
+      const g=bg.getContext('2d');
+      g.save();
+      const q=k/WORLD_PX;
+      g.setTransform(48*q,24*q,-48*q,24*q,ox,oy);
+      g.drawImage(this.city.groundCanvas,0,0);
+      g.restore();
+      g.fillStyle='rgba(8,10,20,.35)'; g.fillRect(0,0,bg.width,bg.height);
+      for (const p of this.city.props) {
+        if (!['building','wall','gate','story'].includes(p.kind)) continue;
+        const a=P(p.minX,p.minY), b=P(p.maxX,p.minY), cc=P(p.maxX,p.maxY), d=P(p.minX,p.maxY);
+        g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.lineTo(cc.x,cc.y); g.lineTo(d.x,d.y); g.closePath();
+        g.fillStyle=p.kind==='building'?'#6b3a2a':p.kind==='story'?'#4a6a5a':'#8a5a3a'; g.fill();
+      }
+      this.miniBg=bg;
+    }
+    const g=c.getContext('2d');
+    g.setTransform(1,0,0,1,0,0);
+    g.drawImage(this.miniBg,0,0);
+    const dot=(x,y,r,color)=>{const p=P(x,y); g.beginPath(); g.arc(p.x,p.y,r*dpr,0,Math.PI*2); g.fillStyle=color; g.fill();};
+    for (const n of this.npcs) { const at=routePoint(n.pts,n.d); dot(at.x,at.y,1.1,n.kind==='soldier'?'#e0573f':'#d8d0b8'); }
+    const gz=this.city.markers.gateZone;
+    const blink=.5+.5*Math.sin(this.age*4);
+    dot(gz.x,gz.y,3.2,`rgba(255,215,120,${.4+blink*.5})`);
+    if (enemyWorld) dot(enemyWorld.x,enemyWorld.y,2.4,'#ff5a3c');
+    const pl=this.city.player;
+    dot(pl.x,pl.y,3,'#0d1a12');
+    dot(pl.x,pl.y,2.2,'#9ff7c4');
+    // khung tầm nhìn
+    const vw=this.width/(this.unit/132)/2, vh=this.height/(this.unit/132)/2;
+    const cam=this.city.camera;
+    g.strokeStyle='rgba(255,236,190,.55)'; g.lineWidth=dpr;
+    g.strokeRect(ox+(cam.x-vw)*k,oy+(cam.y-vh*1.14)*k,vw*2*k,vh*2*k);
+  }
+
+  updateQuest(game) {
+    if (typeof document==='undefined') return;
+    const el=document.getElementById('questList');
+    if (!el) return;
+    const roam=this.city.freeRoam;
+    const gz=this.city.markers.gateZone, pl=this.city.player;
+    const dist=Math.round(Math.hypot(gz.x-pl.x,gz.y-pl.y));
+    const choiceText=game.choice==='engineers'?'Đã hạ cầu hàng, đón đội kỹ sư':game.choice==='civilians'?'Đã mở đường hầm cho đoàn dân':'Chọn: hạ cầu hàng hay mở đường hầm';
+    const won=game.phase==='won';
+    const items=[
+      [roam?'active':'done', roam?`Đi tới Cổng thành MU · còn ${dist} ô`:'Đến Cổng thành MU'],
+      [roam?'todo':won||game.kills>=4?'done':'active', `Hạ binh xung kích MU2026 (${game.kills}/4)`],
+      [game.choice?'done':game.phase==='choice'?'active':'todo', choiceText],
+      [won?'active':'todo', 'Tiến vào thành phố, tới trạm năng lượng']
+    ];
+    const key=items.map(i=>i.join(':')).join('|');
+    if (key===this.questKey) return;
+    this.questKey=key;
+    el.innerHTML='';
+    for (const [state,text] of items) {
+      const li=document.createElement('li');
+      li.className=state;
+      li.textContent=text;
+      el.appendChild(li);
+    }
+  }
+
   render(game,dt) {
     if (!this.width || !this.height) return;
-    const {ctx,dpr,unit} = this;
+    const {ctx,dpr,unit,width,height} = this;
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    const roam=this.city.freeRoam;
+    const effectDt=!roam&&game.phase==='paused'?0:dt;
     const clockTime = this.reduced ? 0 : this.age;
     this.city.follow(dt);
-    this.city.paintGround(ctx,this.width,this.height,unit,clockTime);
+    this.city.setGateOpen(game.phase==='won');
+    this.city.paintGround(ctx,width,height,unit,clockTime);
     if (!this.sprites) return;
-    const objects=this.city.drawables(ctx,this.width,this.height,unit,clockTime);
-    if (this.city.freeRoam) {
-      this.frames++;
-      const at=this.city.screen(this.city.player,this.width,this.height,unit);
-      this.city.paintMarker(ctx,this.width,this.height,unit,clockTime);
-      this.age+=dt;
+    this.frames++;
+    this.age+=effectDt;
+    const objects=this.city.drawables(ctx,width,height,unit,clockTime);
+    const fires=this.city.fires(width,height,unit);
+    const fireById=new Map(fires.map(f=>[f.id,f]));
+    for (const o of objects) {
+      const f=fireById.get(o.id);
+      if (!f) continue;
+      const draw=o.draw;
+      o.draw=()=>{draw(); this.paintFlame(f.x,f.y,f.size,clockTime,f.seed);};
+    }
+    this.updateNpcs(effectDt);
+    this.updateParticles(effectDt,fires);
+    const npcs=this.npcDrawables(clockTime);
+    objects.push(...npcs);
+    const r=0.22, size=unit*ACTOR;
+    let player, enemy=null, enemyWorld=null, playing=false, guarded=false, wind=false, enemyDead=true;
+
+    if (roam) {
+      player=this.city.screen(this.city.player,width,height,unit);
       this.playerPose=this.city.walking&&Math.floor(this.city.walkClock*8)%2?'walk':'idle';
-      const r=0.22, size=unit*1.38;
+      const at=player;
       objects.push({
         id:'__player',
         minX:this.city.player.x-r,maxX:this.city.player.x+r,
@@ -252,85 +707,103 @@ export class SpriteScene {
         screenBox:{l:at.x-size*.5,r:at.x+size*.5,t:at.y-size*.925,b:at.y+size*.1},
         draw:()=>this.paintActor(at,this.playerPose,this.city.facingLeft)
       });
-      for(const item of sortIsometricDrawables(objects)) item.draw();
-      this.paintName(at,'Ronaldo',1,'#b7f3cb',false);
-      return;
-    }
-    this.frames++;
-    if (game.time<this.previousTime) this.reset();
-    this.previousTime=game.time;
-    const playing=game.phase==='playing';
-    const effectDt=game.phase==='paused'?0:dt;
-    this.age+=effectDt;
-    this.swingAge+=effectDt;
-    const dashTime=game.dashUntil-game.time;
-    const dash=dashTime>0?Math.sin((1-Math.min(1,dashTime/DASH_DURATION))*Math.PI):0;
-    this.playerOffset=dash*(game.dashDirection==='left'?-1:1)*(this.reduced?.67:1.45);
-    const {player,enemy} = this.positions(game);
-    const attack=this.swingAge<.32;
-    const guarded=game.guard&&playing;
-    const duck=game.crouch&&playing;
-    this.playerPose=game.phase==='lost'?'down':duck?'crouch':guarded?'guard':
-      attack?(this.swingAge<.045?'guard':'attack'):dash>.05?'walk':'idle';
-    const enemyDead=game.enemyState==='dead';
-    const staggered=game.time<game.staggerUntil;
-    const wind=game.enemyState==='windup'&&!staggered;
-    const recoil=game.enemyState==='recover'&&game.enemyClock<.29&&!staggered;
-    const walk=game.enemyState==='approach'&&playing;
-    this.enemyPose=enemyDead?'down':wind?'guard':recoil?'attack':walk&&Math.floor(game.enemyClock*8)%2?'walk':'idle';
-
-    this.ring(player.x,player.y,unit*.28,'#a6e1bd',.62);
-    if(wind) this.ring(enemy.x,enemy.y,unit*(.29+game.enemyClock*.19),'#fca44f',.53+game.enemyClock*.26);
-    if(guarded) this.ring(player.x,player.y-unit*.52,unit*.40,'#7befff',.66);
-    const pWorld = {x: this.city.player.x + this.playerOffset * 0.45, y: this.city.player.y - this.playerOffset * 0.35};
-    const eWorld = {x: this.city.player.x + 1.15 + (game.distance - 2.5) * 0.55, y: this.city.player.y - 0.55 - (game.distance - 2.5) * 0.42};
-    const r = 0.22, size = unit * 1.38;
-    if(dash>.1&&!this.reduced) {
+    } else {
+      if (game.time<this.previousTime) this.reset();
+      this.previousTime=game.time;
+      playing=game.phase==='playing';
+      this.swingAge+=effectDt;
+      const dashTime=game.dashUntil-game.time;
+      const dash=dashTime>0?Math.sin((1-Math.min(1,dashTime/DASH_DURATION))*Math.PI):0;
+      this.playerOffset=dash*(game.dashDirection==='left'?-1:1)*(this.reduced?.67:1.45);
+      ({player,enemy} = this.positions(game));
+      const attack=this.swingAge<.32;
+      guarded=game.guard&&playing;
+      const duck=game.crouch&&playing;
+      this.playerPose=game.phase==='lost'?'down':duck?'crouch':guarded?'guard':
+        attack?(this.swingAge<.045?'guard':'attack'):dash>.05?'walk':'idle';
+      enemyDead=game.enemyState==='dead';
+      const staggered=game.time<game.staggerUntil;
+      wind=game.enemyState==='windup'&&!staggered;
+      const recoil=game.enemyState==='recover'&&game.enemyClock<.29&&!staggered;
+      const walk=game.enemyState==='approach'&&playing;
+      this.enemyPose=enemyDead?'down':wind?'guard':recoil?'attack':walk&&Math.floor(game.enemyClock*8)%2?'walk':'idle';
+      const pWorld = {x: this.city.player.x + this.playerOffset * 0.45, y: this.city.player.y - this.playerOffset * 0.35};
+      enemyWorld = {x: this.city.player.x + 1.15 + (game.distance - 2.5) * 0.55, y: this.city.player.y - 0.55 - (game.distance - 2.5) * 0.42};
+      const eWorld=enemyWorld;
+      const p=player, e=enemy;
+      if(dash>.1&&!this.reduced) {
+        objects.push({
+          id:'__ghost',
+          minX:pWorld.x-r,maxX:pWorld.x+r,minY:pWorld.y-r,maxY:pWorld.y+r,
+          sortY:p.y-.1,
+          draw:()=>this.paintActor({x:p.x-this.playerOffset*unit*.28,y:p.y},'walk',false,{alpha:.25})
+        });
+      }
+      if(!enemyDead||game.enemyClock<.91) {
+        const bob=walk&&!this.reduced?-Math.abs(Math.sin(game.enemyClock*12))*unit*.055:0;
+        const opacity=enemyDead&&game.phase==='playing'?Math.min(1,(.91-game.enemyClock)*3):1;
+        objects.push({
+          id:'__enemy',
+          minX:eWorld.x-r,maxX:eWorld.x+r,minY:eWorld.y-r,maxY:eWorld.y+r,
+          sortY:e.y,
+          screenBox:{l:e.x-size*.5,r:e.x+size*.5,t:e.y-size*.925,b:e.y+size*.1},
+          draw:()=>this.paintActor(e,this.enemyPose,true,{alpha:opacity,dy:bob,lean:staggered?-.12:0})
+        });
+      }
+      const lunge=attack?Math.sin(this.swingAge/.32*Math.PI):0;
       objects.push({
-        id:'__ghost',
+        id:'__player',
         minX:pWorld.x-r,maxX:pWorld.x+r,minY:pWorld.y-r,maxY:pWorld.y+r,
-        sortY:player.y-.1,
-        draw:()=>this.paintActor({
-          x:player.x-this.playerOffset*unit*.28,y:player.y
-        },'walk',false,{alpha:.25})
-      });
-    }
-    if(!enemyDead||game.enemyClock<.91) {
-      const bob=walk&&!this.reduced?-Math.abs(Math.sin(game.enemyClock*12))*unit*.055:0;
-      const opacity=enemyDead&&game.phase==='playing'?Math.min(1,(.91-game.enemyClock)*3):1;
-      objects.push({
-        id:'__enemy',
-        minX:eWorld.x-r,maxX:eWorld.x+r,minY:eWorld.y-r,maxY:eWorld.y+r,
-        sortY:enemy.y,
-        screenBox:{l:enemy.x-size*.5,r:enemy.x+size*.5,t:enemy.y-size*.925,b:enemy.y+size*.1},
-        draw:()=>this.paintActor(enemy,this.enemyPose,true,{
-          alpha:opacity,dy:bob,lean:staggered?-.12:0
+        sortY:p.y,
+        screenBox:{l:p.x-size*.5,r:p.x+size*.5,t:p.y-size*.925,b:p.y+size*.1},
+        draw:()=>this.paintActor(p,this.playerPose,false,{
+          dx:lunge*unit*.19,dy:lunge*unit*(this.swingSide==='left'?-.09:-.03),
+          lean:this.swingSide==='left'?lunge*.065:lunge*.13,
+          stretch:!this.reduced&&this.playerPose==='idle'?1+Math.sin(this.age*4)*.014:1
         })
       });
     }
-    const lunge=attack?Math.sin(this.swingAge/.32*Math.PI):0;
-    objects.push({
-      id:'__player',
-      minX:pWorld.x-r,maxX:pWorld.x+r,minY:pWorld.y-r,maxY:pWorld.y+r,
-      sortY:player.y,
-      screenBox:{l:player.x-size*.5,r:player.x+size*.5,t:player.y-size*.925,b:player.y+size*.1},
-      draw:()=>this.paintActor(player,this.playerPose,false,{
-        dx:lunge*unit*.19,dy:lunge*unit*(this.swingSide==='left'?-.09:-.03),
-        lean:this.swingSide==='left'?lunge*.065:lunge*.13,
-        stretch:!this.reduced&&this.playerPose==='idle'?1+Math.sin(this.age*4)*.014:1
-      })
-    });
-    for(const item of sortIsometricDrawables(objects)) item.draw();
-    if(playing) {
-      this.paintName(player,'Ronaldo',game.hp/100,'#b7f3cb',guarded);
-      if(!enemyDead) this.paintName(enemy,'Binh xung kích',game.enemyHp/40,'#ffc18c',wind);
-    }
 
+    // vòng chân dưới nhân vật (trước khi sắp chiều sâu, nằm trên mặt đất)
+    this.ring(player.x,player.y,unit*.26,'#a6e1bd',.55);
+    if(wind) this.ring(enemy.x,enemy.y,unit*(.27+game.enemyClock*.18),'#fca44f',.53+game.enemyClock*.26,1.4);
+    if(roam) this.city.paintMarker(ctx,width,height,unit,clockTime);
+    for(const item of sortIsometricDrawables(objects)) item.draw();
+    this.paintSmoke();
+
+    const lights=this.city.lights(width,height,unit,clockTime);
+    lights.push({x:player.x,y:player.y,sx:player.x,sy:player.y,r:unit*2.6,power:.75,color:[170,200,255],hero:true});
+    if (enemy&&!enemyDead) lights.push({x:enemy.x,y:enemy.y,sx:enemy.x,sy:enemy.y,r:unit*1.4,power:.5,color:[255,120,80],hero:true});
+    for (const ef of this.effects) {
+      const at=ef.style.target==='enemy'&&enemy?enemy:player;
+      const k=1-ef.age/ef.duration;
+      lights.push({x:at.x,y:at.y,sx:at.x,sy:at.y-unit*.5,r:unit*ef.style.strength*1.6,power:k,color:[255,200,140],fire:true});
+    }
+    this.paintLighting(lights,clockTime);
+    this.paintEmbers();
+
+    if(guarded) this.ring(player.x,player.y-unit*.45,unit*.38,'#7befff',.7,1.4);
+    for (const n of npcs) {
+      if (n.npc.kind!=='soldier') continue;
+      const d=Math.hypot(n.at.x-player.x,n.at.y-player.y);
+      if (d<unit*4.2) this.paintName({x:n.at.x,y:n.at.y+unit*ACTOR*.22},'Lính MU2026',1,'#e9866a',false,{small:true,bar:false});
+    }
+    if (roam) this.paintName(player,'Ronaldo',1,'#b7f3cb',false);
+    else if(playing) {
+      this.paintName(player,'Ronaldo',game.hp/100,'#9ff0b8',guarded);
+      if(!enemyDead) this.paintName(enemy,'Binh xung kích',game.enemyHp/40,'#ffab72',wind);
+    }
     for (let index=this.effects.length-1;index>=0;index--) {
       const effect=this.effects[index];
       effect.age+=effectDt;
       if(effect.age>=effect.duration) this.effects.splice(index,1);
-      else this.paintEffect(effect,effect.style.target==='enemy'?enemy:player);
+      else this.paintEffect(effect,effect.style.target==='enemy'&&enemy?enemy:player);
+    }
+    this.miniClock-=dt;
+    if (this.miniClock<=0) {
+      this.miniClock=.12;
+      this.paintMinimap(game,!roam&&!enemyDead?enemyWorld:null);
+      this.updateQuest(game);
     }
   }
 }
