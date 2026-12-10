@@ -1,0 +1,124 @@
+{
+ "perf": {
+  "start": {
+   "fps": 60.3,
+   "worstMs": 16.8,
+   "p95Ms": 16.8
+  },
+  "walk": {
+   "fps": 60.2,
+   "worstMs": 16.8,
+   "p95Ms": 16.8
+  },
+  "chot1": {
+   "label": "chốt 1",
+   "walked": 2.3,
+   "battle": {
+    "fps": 60.5,
+    "worstMs": 16.8,
+    "p95Ms": 16.7
+   },
+   "after": {
+    "encounter": "chot-2",
+    "fighting": false,
+    "cleared": [
+     "chot-1"
+    ],
+    "kills": 2,
+    "total": 11,
+    "carriedHp": 100
+   }
+  },
+  "stadium": {
+   "fps": 60.3,
+   "worstMs": 16.8,
+   "p95Ms": 16.7
+  },
+  "chot2": {
+   "label": "chốt 2",
+   "walked": 2,
+   "battle": {
+    "fps": 60.5,
+    "worstMs": 16.8,
+    "p95Ms": 16.8
+   },
+   "after": {
+    "encounter": "chot-3",
+    "fighting": false,
+    "cleared": [
+     "chot-1",
+     "chot-2"
+    ],
+    "kills": 4,
+    "total": 11,
+    "carriedHp": 100
+   }
+  },
+  "camp": {
+   "fps": 60.3,
+   "worstMs": 16.8,
+   "p95Ms": 16.7
+  },
+  "chot3": {
+   "label": "chốt 3",
+   "walked": 1.8,
+   "battle": {
+    "fps": 60.3,
+    "worstMs": 16.8,
+    "p95Ms": 16.8
+   },
+   "after": {
+    "encounter": "cong",
+    "fighting": false,
+    "cleared": [
+     "chot-1",
+     "chot-2",
+     "chot-3"
+    ],
+    "kills": 7,
+    "total": 11,
+    "carriedHp": 100
+   }
+  },
+  "gate": {
+   "label": "cổng",
+   "walked": 3.3,
+   "battle": {
+    "fps": 60.4,
+    "worstMs": 16.8,
+    "p95Ms": 16.7
+   },
+   "after": {
+    "encounter": null,
+    "fighting": false,
+    "cleared": [
+     "chot-1",
+     "chot-2",
+     "chot-3",
+     "cong"
+    ],
+    "kills": 11,
+    "total": 11,
+    "carriedHp": 90
+   }
+  }
+ },
+ "final": {
+  "phase": "won",
+  "run": {
+   "encounter": null,
+   "fighting": false,
+   "cleared": [
+    "chot-1",
+    "chot-2",
+    "chot-3",
+    "cong"
+   ],
+   "kills": 11,
+   "total": 11,
+   "carriedHp": 90
+  },
+  "choice": "engineers"
+ },
+ "errors": []
+}

@@ -1,0 +1,98 @@
+[
+ {
+  "name": "stand",
+  "file": "mr/khan-dai/mon_00.png",
+  "width": 640
+ },
+ {
+  "name": "standRuin",
+  "file": "mr/khan-dai-sap/mon_00.png",
+  "width": 640
+ },
+ {
+  "name": "floodlight",
+  "file": "mr/den-pha/mon_00.png",
+  "width": 150
+ },
+ {
+  "name": "goal",
+  "file": "mr/do-nat/mon_00.png",
+  "width": 180
+ },
+ {
+  "name": "seats",
+  "file": "mr/do-nat/mon_01.png",
+  "width": 180
+ },
+ {
+  "name": "girder",
+  "file": "mr/do-nat/mon_02.png",
+  "width": 200
+ },
+ {
+  "name": "scoreboard",
+  "file": "mr/do-nat/mon_03.png",
+  "width": 200
+ },
+ {
+  "name": "tent",
+  "file": "mr/leu/mon_00.png",
+  "width": 360
+ },
+ {
+  "name": "tower",
+  "file": "mr/thap/mon_00.png",
+  "width": 240
+ },
+ {
+  "name": "spotlight",
+  "file": "mr/hau-can/mon_00.png",
+  "width": 160
+ },
+ {
+  "name": "generator",
+  "file": "mr/hau-can/mon_01.png",
+  "width": 144
+ },
+ {
+  "name": "ammo",
+  "file": "mr/hau-can/mon_02.png",
+  "width": 160
+ },
+ {
+  "name": "gunPit",
+  "file": "mr/hau-can/mon_04.png",
+  "width": 224
+ },
+ {
+  "name": "fence",
+  "file": "mr/rao/rao-nan.png",
+  "width": 300
+ },
+ {
+  "name": "tank",
+  "file": "mr/tang/mon_00.png",
+  "width": 400
+ },
+ {
+  "name": "barie",
+  "file": "mr/barie-dong/khung.png",
+  "width": 560
+ },
+ {
+  "name": "barieOpen",
+  "file": "mr/barie-mo/khung.png",
+  "width": 560,
+  "geometryFrom": "barie"
+ },
+ {
+  "name": "container",
+  "file": "mr/container/mon_00.png",
+  "width": 330
+ },
+ {
+  "name": "pub",
+  "file": "mr/pub/mon_00.png",
+  "width": 440
+ }
+]

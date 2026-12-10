@@ -1,12 +1,23 @@
-// Simplified, responsive hand controls tuned for real 10-15 FPS webcams:
-// - Exploring: point 1 index finger -> walk 360° in the mirrored pointing direction; open/fist -> stop.
-// - Combat:
-//   * 1 index finger (point) -> ready / neutral
-//   * Fist -> single punch (left/right by screen half, alternating near center; open or point to rearm)
-//   * Open palm -> instant guard (no 120ms lag)
-//   * Victory (V) OR lowered hand (wrist near bottom) -> instant crouch dodge
+// Two-hand controls tuned for real 10-15 FPS webcams. Each hand is identified by which half of
+// the mirrored preview it sits in, so the player's left hand is always the "left" slot.
+// - Left hand (move + defend):
+//   * point -> walk 360° in the street; in combat, pointing sideways dashes once that way
+//   * open -> stop walking / guard (punching with the right hand still works); V -> crouch dodge
+// - Right hand (attack + skills):
+//   * fist -> one punch (the robot alternates fists itself; open or point to rearm)
+//   * hold fist CHARGE_HOLD seconds, then open -> power punch
+//   * three fingers (pinky folded) -> shockwave pulse, once per gesture
+//   * open -> guard as well
 export const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
-export const LOWER_CROUCH_Y = 0.78;
+export const CHARGE_HOLD = 1;
+export const DASH_AXIS = 0.8;
+// Only guards against a misread double clench; the combat rules buffer real quick punches.
+const PUNCH_GAP = 0.2;
+// Đấm theo độ nắm liên tục (0 xòe … 1 nắm chặt) có trễ hai chiều: nắm thêm GRIP_SWING so với lúc mở nhất là đấm,
+// mở ra GRIP_SWING so với lúc nắm chặt nhất (giữ REARM_FRAMES khung) là nạp cú sau. Đấm nhanh chỉ cần mở hờ.
+export const GRIP_SWING = 0.3;
+const GRIP_CLOSED = 0.5, GRIP_OPENED = 0.65, REARM_FRAMES = 2;
+const GRIP_RATIO_OPEN = 1.85, GRIP_RATIO_FIST = 0.85;
 
 const distance=(a,b)=>Math.hypot((a.x-b.x)*4/3,a.y-b.y,(a.z-b.z)*.35);
 function jointAngle(a,b,c){
@@ -20,6 +31,12 @@ export function validHand(lm){
     &&distance(lm[0],lm[9])>.025;
 }
 
+// Raw-image x >= .5 is the left half of the mirrored preview, i.e. the player's left hand.
+// Only a fallback: with two hands visible the one further left on screen is the left hand,
+// wherever the pair sits, because players naturally keep both hands near the centre.
+export const handSide=lm=>lm[0].x>=.5?'left':'right';
+const HAND_MEMORY=.6;
+
 export function classifyHand(lm){
   if(!validHand(lm))return 'unknown';
   const fingers=[5,9,13,17].map(base=>{
@@ -32,12 +49,28 @@ export function classifyHand(lm){
     return {extended,curled:!extended,tightCurl};
   });
   const extendedCount=fingers.filter(f=>f.extended).length;
-  // 4 fingers open (or 3+ with relaxed pinky) -> open palm guard (no hard 3-finger gesture).
+  // Three fingers only when the pinky is folded deep into the palm (tip nearer the wrist than its
+  // middle joint); a relaxed, half-bent pinky still reads as an open guard.
+  const pinkyFolded=distance(lm[20],lm[0])<distance(lm[18],lm[0])*.95;
+  if(fingers[0].extended&&fingers[1].extended&&fingers[2].extended&&!fingers[3].extended&&pinkyFolded)return 'three';
   if(extendedCount>=3&&fingers[0].extended&&fingers[1].extended)return 'open';
-  if(fingers.every(f=>f.tightCurl&&!f.extended))return 'fist';
+  // A real fist seen knuckles-on is noisy: no straight finger and at least three clearly bent is enough.
+  if(!extendedCount&&fingers.filter(f=>f.tightCurl).length>=3)return 'fist';
   if(fingers[0].extended&&fingers[1].extended&&fingers[2].curled&&fingers[3].curled)return 'victory';
   if(fingers[0].extended&&fingers.slice(1).every(f=>f.curled))return 'point';
   return 'unknown';
+}
+
+// Độ nắm của bàn tay: lấy ngón mở nhất trong ba ngón trỏ, giữa, áp út (ngón út hay lỏng nên bỏ).
+// Mỗi ngón đo (đầu ngón→cổ tay) ÷ (gốc ngón→cổ tay): ~1,9 khi duỗi, ~0,7 khi nắm; không đổi theo cỡ hay góc xoay tay.
+export function gripOf(lm){
+  if(!validHand(lm))return null;
+  let grip=1;
+  for(const base of [5,9,13]){
+    const ratio=distance(lm[base+3],lm[0])/Math.max(.001,distance(lm[base],lm[0]));
+    grip=Math.min(grip,Math.max(0,Math.min(1,(GRIP_RATIO_OPEN-ratio)/(GRIP_RATIO_OPEN-GRIP_RATIO_FIST))));
+  }
+  return grip;
 }
 
 // Extract 2D screen-space direction vector (mirrored preview) from the extended index finger.
@@ -63,114 +96,156 @@ export function directionLabel(dir){
   return 'CHỈ LÊN PHẢI ↗';
 }
 
-const LABELS={
-  open:'XÒE TAY · ĐỠ',
-  fist:'NẮM TAY · ĐẤM',
-  victory:'CHỮ V · CÚI NÉ',
-  point:'MỘT NGÓN · SẴN SÀNG',
-  lower:'HẠ TAY THẤP · CÚI NÉ',
-  unknown:'CHƯA RÕ CỬ CHỈ'
+const LEFT_LABELS={
+  open:'XÒE · ĐỠ',victory:'CHỮ V · CÚI NÉ',point:'MỘT NGÓN · SẴN SÀNG',
+  side:'CHỈ NGANG · LƯỚT',fist:'NẮM · CHỜ',three:'BA NGÓN · CHỜ',unknown:'CHƯA RÕ'
 };
+const RIGHT_LABELS={
+  fist:'NẮM · ĐẤM',charged:'NẠP ĐẦY · XÒE ĐỂ TUNG',open:'XÒE · ĐỠ',three:'BA NGÓN · SÓNG XUNG KÍCH',
+  point:'MỘT NGÓN · SẴN SÀNG',victory:'CHỮ V · CHỜ',unknown:'CHƯA RÕ'
+};
+const sideOf=dir=>dir&&Math.abs(dir.x)>=DASH_AXIS?(dir.x>0?'right':'left'):null;
 
 export class HandInput {
   constructor(){this.reset();}
   reset(){
     this.baseline=null;
-    this.lastPunch={left:-10,right:-10};
-    this.nextCenterHand='left';
+    this.lastSeen={left:null,right:null};
     this.clearGestures();
   }
   clearGestures(){
     this.slots={left:{},right:{}};
-    this.globalArmed=false;
-    this.fistHeld=false;
+    this.punchArmed=false;
+    this.lastPunchAt=-10;
+    this.fistSince=null;
+    this.dashArmed=false;
+    this.gripLow=null;this.gripHigh=null;this.openFrames=0;
+  }
+  // Returns a side for every landmark set: 'left', 'right' or null (an extra hand that is ignored).
+  assignSides(landmarks,time=null){
+    const list=(landmarks||[]).map((lm,index)=>({lm,index})).filter(h=>validHand(h.lm));
+    const sides=(landmarks||[]).map(()=>null);
+    if(list.length>=2){
+      // Keep the two biggest (closest) hands, then order them across the screen.
+      const pair=list.sort((a,b)=>distance(b.lm[0],b.lm[9])-distance(a.lm[0],a.lm[9])).slice(0,2)
+        .sort((a,b)=>b.lm[0].x-a.lm[0].x);
+      sides[pair[0].index]='left';sides[pair[1].index]='right';
+    }else if(list.length===1){
+      const {lm,index}=list[0],p=lm[0];
+      const recent=['left','right'].filter(side=>time!==null&&this.lastSeen?.[side]&&time-this.lastSeen[side].time<=HAND_MEMORY);
+      const gap=side=>Math.hypot(p.x-this.lastSeen[side].x,p.y-this.lastSeen[side].y);
+      let side=handSide(lm);
+      if(recent.length===2)side=gap('left')<=gap('right')?'left':'right';
+      else if(recent.length===1&&gap(recent[0])<.3)side=recent[0];
+      sides[index]=side;
+    }
+    if(time!==null&&this.lastSeen)for(const [i,side] of sides.entries())
+      if(side)this.lastSeen[side]={x:landmarks[i][0].x,y:landmarks[i][0].y,time};
+    return sides;
   }
   valid(data){return Array.isArray(data?.landmarks)&&data.landmarks.some(validHand);}
   calibrate(data){if(!this.valid(data))return false;this.baseline=true;this.clearGestures();return true;}
 
   update(data,time){
-    const empty={valid:false,guard:false,crouch:false,neutral:false,punches:[],dash:null,pulse:false,move:null,moveLabel:null,label:'CHƯA THẤY BÀN TAY',rawLabel:'CHƯA THẤY BÀN TAY'};
+    const empty={valid:false,guard:false,crouch:false,neutral:false,punch:false,power:false,charge:0,
+      dash:null,pulse:false,move:null,moveLabel:null,hands:{left:null,right:null},sides:[],
+      label:'CHƯA THẤY BÀN TAY',rawLabel:'CHƯA THẤY BÀN TAY'};
     if(!this.baseline||!this.valid(data)){this.clearGestures();return empty;}
 
-    const hands=data.landmarks.filter(validHand).map(lm=>({
-      lm,
-      gesture:classifyHand(lm),
-      lowered:lm[0].y>=LOWER_CROUCH_Y&&lm[9].y>=LOWER_CROUCH_Y-.20
-    }));
+    const visible={},sides=this.assignSides(data.landmarks,time);
+    for(const [i,side] of sides.entries())if(side)visible[side]={lm:data.landmarks[i],gesture:classifyHand(data.landmarks[i])};
 
-    const visible={};
-    for(const hand of hands){
-      const {lm}=hand;
-      const side=lm[0].x>=.5?'left':'right';
-      const previous=visible[side]?.lm;
-      if(!previous||distance(lm[0],lm[9])>distance(previous[0],previous[9]))visible[side]=hand;
-    }
-
-    const punches=[],active=[],raw=[];
-    const singleHand=hands.length===1;
-
+    // Debounce each hand. Guard, crouch and fist act on the first frame (a fist only fires when
+    // armed, so a one-frame misread cannot punch twice); point, three and unclear shapes need ~70 ms.
     for(const side of ['left','right']){
-      if(!visible[side]){this.slots[side]={};continue;}
-      const slot=this.slots[side],{gesture,lm,lowered}=visible[side];
-      raw.push(lowered&&gesture!=='point'?'lower':gesture);
-
-      // Instant defense response (0ms delay for open/victory); 120ms anti-flicker for fist punches; 80ms for point neutral.
-      if(slot.candidate!==gesture){slot.candidate=gesture;slot.since=time;slot.stable='unknown';}
-      const holdTime=(gesture==='open'||gesture==='victory')?0:(gesture==='point'?.08:.12);
-      if(time-slot.since>=holdTime){
-        const changed=slot.stable!==gesture;
-        slot.stable=gesture;
-        if(gesture==='fist'){
-          const canPunch=slot.armed||(singleHand&&this.globalArmed&&!this.fistHeld);
-          if(changed&&canPunch){
-            // If hand sits near the middle with 1 hand, alternate left/right so combos feel natural;
-            // clearly left or right picks that exact hand (ready for Stage 3 armor rule).
-            let punchSide=side;
-            if(singleHand&&lm[0].x>.43&&lm[0].x<.57){
-              punchSide=this.nextCenterHand;
-              this.nextCenterHand=this.nextCenterHand==='left'?'right':'left';
-            }
-            if(time-this.lastPunch[punchSide]>=.45){
-              punches.push(punchSide);
-              this.lastPunch[punchSide]=time;
-            }
-          }
-          slot.armed=false;
-          if(singleHand){this.globalArmed=false;this.fistHeld=true;}
-        }else if(['point','open','victory'].includes(gesture)){
-          slot.armed=true;
-          if(singleHand){this.globalArmed=true;this.fistHeld=false;}
-        }
+      const hand=visible[side];
+      if(!hand){this.slots[side]={};continue;}
+      const slot=this.slots[side];
+      slot.changed=false;
+      if(slot.candidate!==hand.gesture){
+        slot.candidate=hand.gesture;slot.since=time;
+        // Leaving a guard or crouch drops the defence at once instead of waiting for the next gesture.
+        if(slot.stable==='open'||slot.stable==='victory'){slot.previous=slot.stable;slot.stable='unknown';slot.changed=true;}
       }
-      active.push(slot.stable||'unknown');
+      const holdTime=['open','victory','fist'].includes(hand.gesture)?0:.07;
+      if(time-slot.since>=holdTime&&slot.stable!==hand.gesture){
+        slot.previous=slot.stable;slot.stable=hand.gesture;slot.changed=true;
+      }
+    }
+    if(!visible.right){this.punchArmed=false;this.fistSince=null;this.gripLow=this.gripHigh=null;this.openFrames=0;}
+    if(!visible.left)this.dashArmed=false;
+
+    // Left hand: walk, dash, guard, crouch.
+    const L=visible.left,left=L?this.slots.left.stable||'unknown':null;
+    const crouch=left==='victory';
+    // Walking follows the raw finger for responsiveness; a dash needs the debounced point.
+    const leftDir=L&&L.gesture==='point'?pointDirection(L.lm):null;
+    const dashSide=left==='point'?sideOf(leftDir):null;
+    let dash=null;
+    if(L){
+      if(dashSide){if(this.dashArmed){dash=dashSide;this.dashArmed=false;}}
+      else this.dashArmed=true;
     }
 
-    // Crouch: victory (V) gesture OR lowering hand into bottom crouch zone (unless actively pointing).
-    const loweredCrouch=hands.some(h=>h.lowered&&h.gesture!=='point');
-    const crouch=active.includes('victory')||loweredCrouch;
-    const guard=!crouch&&active.includes('open');
-    const neutral=active.includes('point')&&!guard&&!crouch;
+    // Right hand: punch, power punch, pulse, guard.
+    const R=visible.right,right=R?this.slots.right.stable||'unknown':null,rs=this.slots.right;
+    const grip=R?gripOf(R.lm):null;
+    let punch=false,power=false,pulse=false,charge=0;
+    // Thả nắm (bộ nhận dáng rời NẮM, hoặc độ nắm mở ra đủ): giữ trên CHARGE_HOLD giây thì là đấm nạp lực.
+    const release=()=>{
+      if(this.fistSince===null)return;
+      power=power||time-this.fistSince>=CHARGE_HOLD;
+      this.fistSince=null;
+    };
+    const arm=()=>{
+      if(!this.punchArmed){this.punchArmed=true;this.gripLow=grip;this.gripHigh=null;this.openFrames=0;}
+    };
+    if(R){
+      if(rs.changed&&rs.previous==='fist')release();
+      if(this.punchArmed){
+        this.gripLow=Math.min(this.gripLow??grip,grip);
+        // Dáng NẮM chỉ tính khi độ nắm cũng cao: tay khép hờ bị nhận nhầm là NẮM (nhấp nháy) không tự đấm.
+        const clenched=grip>=GRIP_CLOSED&&((right==='fist'&&rs.changed)||grip-this.gripLow>=GRIP_SWING);
+        if(clenched&&time-this.lastPunchAt>=PUNCH_GAP){
+          punch=true;this.lastPunchAt=time;
+          this.punchArmed=false;this.gripHigh=grip;this.gripLow=null;this.openFrames=0;
+          this.fistSince=time;
+        }
+      }else{
+        this.gripHigh=Math.max(this.gripHigh??grip,grip);
+        // Mở hờ cũng nạp lại: chỉ cần mở ra đủ GRIP_SWING và giữ REARM_FRAMES khung (một khung nhiễu không tính).
+        this.openFrames=this.gripHigh-grip>=GRIP_SWING&&grip<=GRIP_OPENED?this.openFrames+1:0;
+        if(this.openFrames>=REARM_FRAMES){release();arm();}
+        else if(right==='fist'&&rs.changed&&this.fistSince===null)this.fistSince=time;
+      }
+      // Dáng nào không phải nắm (kể cả tay thả lỏng chưa rõ dáng) cũng nạp lại cú sau.
+      if(right&&right!=='fist'){if(grip<=GRIP_OPENED)arm();if(right==='three'&&rs.changed)pulse=true;}
+      if(this.fistSince!==null&&!this.punchArmed)charge=Math.min(1,(time-this.fistSince)/CHARGE_HOLD);
+    }
 
-    const pointHand=hands.find(hand=>hand.gesture==='point');
-    const move=(!guard&&!active.includes('victory')&&pointHand)?pointDirection(pointHand.lm):null;
+    const guard=!crouch&&(left==='open'||right==='open');
+    const neutral=!guard&&!crouch&&(right==='point'||(left==='point'&&!dashSide));
+    const move=leftDir;
 
-    const label=loweredCrouch&&!active.includes('victory')
-      ?LABELS.lower
-      :active.map(g=>LABELS[g]||LABELS.unknown).join(' + ');
-    const rawLabel=raw.map(g=>LABELS[g]||LABELS.unknown).join(' + ');
-
+    const leftLabel=g=>!L?'CHƯA THẤY':g==='point'&&dashSide?LEFT_LABELS.side:LEFT_LABELS[g]||LEFT_LABELS.unknown;
+    const rightLabel=g=>!R?'CHƯA THẤY':g==='fist'&&charge>=1?RIGHT_LABELS.charged:RIGHT_LABELS[g]||RIGHT_LABELS.unknown;
     return {
       valid:true,
       crouch,
       guard,
       neutral,
-      dash:null,
-      pulse:false,
+      // Guarding with the left hand does not stop the right hand punching; crouching does.
+      punch:punch&&right!=='open'&&!crouch,
+      power:power&&!crouch,
+      charge,
+      dash,
+      pulse:pulse&&!crouch,
       move,
       moveLabel:move?directionLabel(move):null,
-      punches:guard||crouch?[]:punches,
-      label,
-      rawLabel
+      hands:{left,right},
+      sides,
+      label:`TRÁI: ${leftLabel(left)} · PHẢI: ${rightLabel(right)}`,
+      rawLabel:`TRÁI: ${leftLabel(L?.gesture)} · PHẢI: ${rightLabel(R?.gesture)}`
     };
   }
 }

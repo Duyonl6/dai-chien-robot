@@ -3,6 +3,11 @@ const DASH_COOLDOWN = 1.8;
 const PULSE_COOLDOWN = 5;
 const COMBO_WINDOW = 1.6;
 const COMBO_STAGGER = 0.45;
+export const POWER_COOLDOWN = 4;
+export const PUNCH_GAP = 0.3;
+// A punch asked for too early (gap or dash) is kept this long and thrown as soon as it is allowed.
+const PUNCH_BUFFER = 0.35;
+const POWER_DAMAGE = 20;
 
 // Simulation clock is independent from wall time: pause and story choices freeze every combat timer.
 export class Combat {
@@ -26,7 +31,11 @@ export class Combat {
     this.dashUntil = -1;
     this.dashReadyAt = 0;
     this.pulseReadyAt = 0;
+    this.powerReadyAt = 0;
+    this.queuedPunch = null;
   }
+  // Camera play punches with one hand, so the robot alternates its fists automatically.
+  nextHand() { return this.lastHand === 'left' ? 'right' : 'left'; }
   start() { if (this.phase === 'ready') this.phase = 'playing'; }
   choose(option) {
     if (this.phase !== 'choice' || !['engineers', 'civilians'].includes(option)) return false;
@@ -46,6 +55,7 @@ export class Combat {
       this.guardAt = -100;
       this.comboHit = null;
       this.dashUntil = -1;
+      this.queuedPunch = null;
     }
   }
   resume() { if (this.phase === 'paused') { this.guardAt = -100; this.phase = 'playing'; } }
@@ -54,25 +64,45 @@ export class Combat {
     if (guard && !this.guard && !crouch) this.guardAt = this.time;
     this.guard = guard && !crouch; this.crouch = crouch;
   }
-  punch(hand) {
-    if (this.phase !== 'playing' || this.guard || this.crouch ||
-        this.time < this.dashUntil || this.time - this.lastPunch < 0.45) return false;
+  // Guarding with the other hand does not block a punch, but the punch spends the guard's
+  // perfect-timing window so punching cannot be used to keep a perfect guard primed.
+  punch(hand, {power = false} = {}) {
+    if (this.phase !== 'playing') return false;
+    if (this.time < this.dashUntil || this.time - this.lastPunch < PUNCH_GAP) {
+      this.queuedPunch = {hand, power, until: this.time + PUNCH_BUFFER};
+      return false;
+    }
+    this.queuedPunch = null;
+    if (this.crouch) { this.message = 'ĐANG CÚI NÉ — BỎ CHỮ V ĐỂ ĐẤM'; return false; }
+    if (power) {
+      // A power punch that cannot land keeps its charge, like an out-of-range pulse.
+      if (this.time < this.powerReadyAt) { this.message = 'ĐẤM NẠP LỰC ĐANG HỒI'; return false; }
+      if (this.distance > 2.7 || this.enemyState === 'dead' || this.enemyHp <= 0) {
+        this.message = 'ĐỊCH NGOÀI TẦM ĐẤM NẠP LỰC'; return false;
+      }
+    }
     this.lastPunch = this.time; this.lastHand = hand;
+    if (this.guard) this.guardAt = -100;
     this.events.push({type: 'swing', hand});
     if (this.distance > 2.7 || this.enemyState === 'dead' || this.enemyHp <= 0) {
       this.comboHit = null;
+      if (this.enemyState === 'approach') this.message = 'ĐẤM HỤT — ĐỊCH CHƯA VÀO TẦM';
       return false;
     }
-    const charged = this.time < this.bonusUntil;
-    const damage = charged ? 20 : 10;
-    this.bonusUntil = -1; this.enemyHp = Math.max(0, this.enemyHp - damage);
-    this.message = charged ? 'PHẢN KÍCH ×2' : 'Trúng đích';
-    this.events.push({type: 'hit', damage, charged});
+    const counter = this.time < this.bonusUntil;
+    const charged = power || counter;
+    const damage = power ? POWER_DAMAGE : counter ? 20 : 10;
+    if (power) this.powerReadyAt = this.time + POWER_COOLDOWN;
+    else this.bonusUntil = -1;
+    this.enemyHp = Math.max(0, this.enemyHp - damage);
+    this.message = power ? 'ĐẤM NẠP LỰC' : counter ? 'PHẢN KÍCH ×2' : 'Trúng đích';
+    this.events.push({type: 'hit', damage, charged, power});
     const previous = this.comboHit;
     if (this.enemyHp && previous && previous.hand !== hand && this.time - previous.time <= COMBO_WINDOW) {
       this.comboHit = null;
       this.staggerUntil = this.time + COMBO_STAGGER;
-      this.message = charged ? 'PHẢN KÍCH ×2 · COMBO ĐỔI TAY' : 'COMBO ĐỔI TAY · ĐỊCH KHỰNG LẠI';
+      this.message = power ? 'ĐẤM NẠP LỰC · COMBO ĐỔI TAY'
+        : counter ? 'PHẢN KÍCH ×2 · COMBO ĐỔI TAY' : 'COMBO ĐỔI TAY · ĐỊCH KHỰNG LẠI';
       this.events.push({type: 'combo'});
     } else {
       this.comboHit = {hand, time: this.time};
@@ -96,7 +126,7 @@ export class Combat {
     return true;
   }
   pulse() {
-    if (this.phase !== 'playing' || this.guard || this.crouch || this.time < this.dashUntil ||
+    if (this.phase !== 'playing' || this.crouch || this.time < this.dashUntil ||
         this.time < this.pulseReadyAt || this.enemyState === 'dead') return false;
     if (this.distance > 4.5) {
       this.message = 'ĐỊCH NGOÀI TẦM SÓNG XUNG KÍCH';
@@ -118,6 +148,14 @@ export class Combat {
     const previousTime = this.time;
     this.time += dt;
     this.enemyClock += Math.max(0, this.time - Math.max(previousTime, this.staggerUntil));
+    const queued = this.queuedPunch;
+    if (queued) {
+      if (this.time > queued.until) this.queuedPunch = null;
+      else if (this.time >= this.dashUntil && this.time - this.lastPunch >= PUNCH_GAP) {
+        this.queuedPunch = null;
+        this.punch(queued.hand, {power: queued.power});
+      }
+    }
     if (this.time < this.staggerUntil) return;
     if (this.enemyState === 'approach') {
       this.distance = Math.max(2.5, this.distance - dt * 2.1);

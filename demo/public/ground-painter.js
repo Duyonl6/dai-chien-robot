@@ -104,12 +104,12 @@ function paintLayer(target, texture, tilesPerTexture, mask, {alpha = 1, offset =
 
 // layout: {ground, width, height}; tex: {dirt:[], cobble:[], asphalt:[], grass:[]}; decals: [{img, kind}]
 // materials: hằng MATERIALS của city-map; scatter: danh sách vết rải sẵn [{x,y,kind,size,rot}]
-export function buildGroundCanvas({ground, width, height, materials, textures, decals = [], scatter = []}) {
+export function buildGroundCanvas({ground, width, height, materials, textures, decals = [], scatter = [], pitch = null}) {
   const W = width * WORLD_PX, H = height * WORLD_PX;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
-  const {ASPHALT, SIDEWALK, DIRT, GRASS} = materials;
+  const {ASPHALT, SIDEWALK, DIRT, GRASS, PITCH, MUD} = materials;
 
   // 1. Đất nện phủ toàn bộ, hai biến thể hòa theo nhiễu lớn
   // đất: tấm chi tiết (sỏi, vệt bánh xe, gạch vụn) làm nền, tấm trơn loang thành mảng để bớt lặp
@@ -121,8 +121,24 @@ export function buildGroundCanvas({ground, width, height, materials, textures, d
   }
 
   // 2. Cỏ khô (lan rộng hơn chút ra đất), 3. đá lát, 4. nhựa đường
-  const isGrass = t => !t || t.material === GRASS;
+  // bùn đất trại quân (thiếu ảnh thì dùng đất tối màu)
+  if (MUD !== undefined) {
+    const isMud = t => t && t.material === MUD;
+    const mudMask = maskCanvas(materialMask(ground, width, height, isMud, {seed: 5, rough: 0.34}));
+    if (textures.mud?.[0]) paintLayer(canvas, textures.mud[0], 9, mudMask);
+    else {
+      const tmp = document.createElement('canvas'); tmp.width = width; tmp.height = height;
+      const tctx = tmp.getContext('2d'); tctx.fillStyle = 'rgba(40,30,18,0.45)'; tctx.fillRect(0, 0, width, height);
+      tctx.globalCompositeOperation = 'destination-in'; tctx.drawImage(mudMask, 0, 0, width, height);
+      ctx.drawImage(tmp, 0, 0, W, H);
+    }
+  }
+  const isGrass = t => !t || t.material === GRASS || (PITCH !== undefined && t.material === PITCH && !textures.pitch?.[0]);
   paintLayer(canvas, textures.grass[0], 9, maskCanvas(materialMask(ground, width, height, isGrass, {seed: 11, rough: 0.38})));
+  if (PITCH !== undefined && textures.pitch?.[0]) {
+    const isPitch = t => t && t.material === PITCH;
+    paintLayer(canvas, textures.pitch[0], 8, maskCanvas(materialMask(ground, width, height, isPitch, {seed: 13, rough: 0.22, grow: 0.04})));
+  }
   const isCobble = t => t && t.material === SIDEWALK;
   paintLayer(canvas, textures.cobble[0], 6, maskCanvas(materialMask(ground, width, height, isCobble, {seed: 23, rough: 0.30, grow: -0.04})));
   const isRoad = t => t && t.material === ASPHALT;
@@ -170,6 +186,27 @@ export function buildGroundCanvas({ground, width, height, materials, textures, d
     }
   }
   ctx.restore();
+
+  // 5b. Vạch vôi sân bóng: mờ, đứt quãng, cháy loang
+  if (pitch) {
+    const P = v => v * WORLD_PX;
+    const line = new Path2D();
+    const {x0, y0, x1, y1} = pitch, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hh = (y1 - y0);
+    line.rect(P(x0), P(y0), P(x1 - x0), P(y1 - y0));
+    line.moveTo(P(mx), P(y0)); line.lineTo(P(mx), P(y1));
+    line.moveTo(P(mx + 1.8), P(my)); line.arc(P(mx), P(my), P(1.8), 0, Math.PI * 2);
+    for (const [ex, dir] of [[x0, 1], [x1, -1]]) {
+      line.rect(dir > 0 ? P(ex) : P(ex - 3.2), P(my - hh * 0.3), P(3.2), P(hh * 0.6));
+      line.rect(dir > 0 ? P(ex) : P(ex - 1.2), P(my - hh * 0.14), P(1.2), P(hh * 0.28));
+    }
+    const chalk = document.createElement('canvas'); chalk.width = W; chalk.height = H;
+    const cc = chalk.getContext('2d');
+    cc.strokeStyle = '#e6e0c6'; cc.lineWidth = WORLD_PX * 0.12; cc.setLineDash([WORLD_PX * 0.9, WORLD_PX * 0.25, WORLD_PX * 0.4, WORLD_PX * 0.3]);
+    cc.stroke(line);
+    cc.globalCompositeOperation = 'destination-in';
+    cc.drawImage(noiseCanvas(width, height, 0.5, 97), 0, 0, W, H);
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.drawImage(chalk, 0, 0); ctx.restore();
+  }
 
   // 6. Vết cháy, nứt, gạch vụn (ảnh nhìn từ trên, xoay ngẫu nhiên)
   for (const d of scatter) {
@@ -234,6 +271,8 @@ export function planScatter(ground, width, height, materials, hotspots = []) {
     else if (t.material === materials.DIRT && r < 0.1) out.push({x: jx, y: jy, kind: r < 0.03 ? 'crack' : 'debris', size: 0.9 + r * 8, rot});
     else if (t.material === materials.SIDEWALK && r < 0.07) out.push({x: jx, y: jy, kind: 'debris', size: 0.9 + r * 9, rot});
     else if (t.material === materials.GRASS && r < 0.05) out.push({x: jx, y: jy, kind: 'debris', size: 0.8 + r * 10, rot, alpha: 0.75});
+    else if (t.material === materials.PITCH && r < 0.06) out.push({x: jx, y: jy, kind: r < 0.03 ? 'scorch' : 'debris', size: 1.2 + r * 14, rot, alpha: 0.8});
+    else if (t.material === materials.MUD && r < 0.12) out.push({x: jx, y: jy, kind: r < 0.07 ? 'track' : 'mud', size: r < 0.07 ? 2.6 : 1.4 + r * 8, rot: r < 0.07 ? (hash2(x, y, 81) < 0.5 ? 0 : Math.PI / 2) : rot, alpha: 0.85});
     else if (r > 0.993) out.push({x: jx, y: jy, kind: 'crater', size: 1.8, rot});
   }
   for (const h of hotspots) out.push({x: h.x, y: h.y, kind: 'scorch', size: h.size ?? 2.6, rot: hash2(Math.round(h.x), Math.round(h.y), 79) * 6.28, alpha: 0.85});

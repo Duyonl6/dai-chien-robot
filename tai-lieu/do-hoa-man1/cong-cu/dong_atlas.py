@@ -70,6 +70,12 @@ def main(cfg_path, out_img, out_json, atlas_w=2048):
         x, y, w, h = rects[name]
         atlas[y:y + h, x:x + w] = im
         meta[name] = dict(x=x, y=y, w=w, h=h, **bottom_geometry(im[..., 3]))
+    # geometryFrom: hình trạng thái thứ hai (vd barie mở) dùng chung điểm neo ngang với hình gốc để không nhảy khi đổi
+    for item in cfg:
+        src = item.get('geometryFrom')
+        if src:
+            for k in ('botX', 'baseX', 'leftX', 'rightX'):
+                meta[item['name']][k] = meta[src][k]
     cv2.imwrite(out_img, atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])
     json.dump(meta, open(out_json, 'w'), indent=1)
     print(out_img, atlas.shape, len(meta))

@@ -233,7 +233,7 @@ kbd {background:#453829;border-color:#7a674d;color:var(--text)}
 }
 @media(max-height:860px) and (min-width:721px) {
   .sidebar .controls {
-    max-height:165px;
+    max-height:300px;
     overflow:auto;
   }
 }
@@ -373,6 +373,13 @@ kbd {background:#453829;border-color:#7a674d;color:var(--text)}
   border-radius:3px;
 }
 body:has(.viewport.exploring) .key-controls {display:none}
+
+/* Two-hand control legend: colours match the hand skeletons in the camera frame. */
+.control-group h3 {font-size:9px;letter-spacing:.08em;margin:6px 0 2px;font-weight:700}
+.control-group.left-hand h3 {color:#7bf4cc}
+.control-group.right-hand h3 {color:#ffb36b}
+.control-group.right-hand .control-icon {border-color:#b5835a;color:#ffb36b}
+.control .cooldown {display:inline-block;margin-left:3px;padding:0 4px;border:1px solid #4d6a62;border-radius:3px}
 
 /* Bảng nhiệm vụ + bản đồ nhỏ kiểu nhập vai (màn 1 vẽ lại) */
 .quest,.minimap {position:absolute;z-index:1;pointer-events:none;background:linear-gradient(#2a2016e6,#1a140de6);border:1px solid #8a6a3c;box-shadow:0 0 0 1px #00000080,0 6px 18px #0008;border-radius:2px}

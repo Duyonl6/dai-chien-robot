@@ -1,5 +1,5 @@
 import {DASH_DURATION} from './game-core.js';
-import {CityMap, sortIsometricDrawables, MAP_WIDTH, MAP_HEIGHT} from './city-map.js';
+import {CityMap, sortIsometricDrawables, MAP_WIDTH, MAP_HEIGHT, ENCOUNTER_ORDER} from './city-map.js';
 import {WORLD_PX} from './ground-painter.js';
 
 // Cảnh màn 1 kiểu nhập vai 2.5D vẽ tay: Manchester đêm mất điện, ánh sáng chủ yếu từ lửa và đèn dầu.
@@ -28,21 +28,33 @@ const FX = {
 
 // Đường chạy của quân lính và dân thường (không đánh được), toạ độ ô.
 const NPC_ROUTES = [
-  {kind:'soldier', loop:true, pts:[[48.4,14.2],[54.6,14.2],[54.6,31.8],[49.6,31.8]]},
-  {kind:'soldier', loop:true, pts:[[54.6,31.8],[49.6,31.8],[48.4,14.2],[54.6,14.2]]},
-  {kind:'soldier', loop:false, pts:[[38.6,20.7],[47.6,20.7]]},
-  {kind:'soldier', loop:false, pts:[[50.4,16.6],[50.4,29.4]]},
-  {kind:'soldier', loop:false, pts:[[44.6,10.6],[44.6,17.8]]},
-  {kind:'soldier', loop:false, pts:[[52.0,30.6],[60.6,30.6]]},
-  {kind:'civilian', pts:[[3.6,9.2],[17.6,9.2],[17.6,36.2],[44.0,36.2]]},
-  {kind:'civilian', pts:[[44.0,9.0],[35.6,9.0],[35.6,36.4],[3.6,36.4]]},
-  {kind:'civilian', look:'woman', pts:[[17.4,4.6],[17.4,40.0]]},
-  {kind:'civilian', pts:[[35.4,40.0],[35.4,4.6]]},
-  {kind:'civilian', look:'boy', pts:[[4.0,24.6],[16.6,24.6],[16.6,36.0],[30.0,36.0]]},
-  {kind:'civilian', pts:[[30.0,8.8],[18.4,8.8],[18.4,21.0],[4.0,21.0]]},
-  {kind:'civilian', look:'woman', pts:[[22.0,36.6],[34.6,36.6],[34.6,25.0],[44.0,25.0]]},
-  {kind:'civilian', pts:[[42.0,36.0],[36.2,36.0],[36.2,10.0],[24.0,10.0]]}
+  // lính MU2026: tuần quanh trại quân, sân tập trung, quảng trường cổng, sân vận động
+  {kind:'soldier', loop:true, pts:[[62.2,9.6],[76.6,9.6],[76.6,31.0],[62.2,31.0]]},
+  {kind:'soldier', loop:true, pts:[[76.6,31.0],[62.2,31.0],[62.2,9.6],[76.6,9.6]]},
+  {kind:'soldier', loop:true, pts:[[62.2,42.2],[76.6,42.2],[76.6,61.6],[62.2,61.6]]},
+  {kind:'soldier', loop:false, pts:[[66.2,14.8],[66.2,26.4]]},
+  {kind:'soldier', loop:false, pts:[[81.4,30.2],[89.2,30.2]]},
+  {kind:'soldier', loop:false, pts:[[81.4,44.2],[89.2,44.2]]},
+  {kind:'soldier', loop:false, pts:[[86.0,18.6],[86.0,24.4]]},
+  {kind:'soldier', loop:false, pts:[[92.4,24.6],[100.4,24.6]]},
+  {kind:'soldier', loop:false, pts:[[93.8,30.8],[93.8,43.2]]},
+  {kind:'soldier', loop:false, pts:[[92.2,50.4],[100.2,50.4]]},
+  {kind:'soldier', loop:false, pts:[[31.8,6.4],[57.6,6.4]]},
+  {kind:'soldier', loop:false, pts:[[40.8,15.2],[51.0,15.2]]},
+  {kind:'soldier', loop:false, pts:[[32.0,23.6],[32.0,27.6]]},
+  // dân thường chạy trên phố khu A và phía nam sân vận động
+  {kind:'civilian', pts:[[3.6,20.0],[26.8,20.0]]},
+  {kind:'civilian', look:'woman', pts:[[12.0,6.4],[12.0,63.0]]},
+  {kind:'civilian', pts:[[21.0,63.0],[21.0,22.6],[4.0,22.6]]},
+  {kind:'civilian', look:'boy', pts:[[4.0,53.0],[26.8,53.0]]},
+  {kind:'civilian', pts:[[26.0,40.6],[3.6,40.6]]},
+  {kind:'civilian', look:'woman', pts:[[3.6,33.0],[26.0,33.0]]},
+  {kind:'civilian', pts:[[21.4,6.4],[21.4,63.0]]},
+  {kind:'civilian', pts:[[41.5,64.0],[41.5,41.0],[57.6,41.0]]},
+  {kind:'civilian', look:'boy', pts:[[57.6,40.6],[31.8,40.6]]},
+  {kind:'civilian', pts:[[31.8,31.6],[57.6,31.6]]}
 ];
+
 
 function loadImage(url) {
   const image = new Image();
@@ -170,7 +182,6 @@ export class SpriteScene {
     this.playerOffset = 0;
     this.previousTime = 0;
     this.city.setChoice(null);
-    this.city.setGateOpen(false);
   }
 
   event(event) {
@@ -255,10 +266,11 @@ export class SpriteScene {
     ctx.restore();
   }
 
-  paintActor(at,pose,flipped,{alpha=1,dx=0,dy=0,lean=0,stretch=1}={}) {
+  // flipped: quay mặt sang trái; enemy: dùng bảng màu địch (mặc định theo flipped như bản cũ)
+  paintActor(at,pose,flipped,{alpha=1,dx=0,dy=0,lean=0,stretch=1,enemy=flipped}={}) {
     const {ctx,sprites,enemySprites,unit} = this;
     if (!sprites) return;
-    const sheet=flipped?enemySprites:sprites;
+    const sheet=enemy?enemySprites:sprites;
     const cell=POSE[pose];
     const size=unit*ACTOR;
     ctx.save();
@@ -488,6 +500,28 @@ export class SpriteScene {
     return out;
   }
 
+  // ---------- Binh gác ở chốt (đứng chờ; vào trận thì lên từng tên) ----------
+  guardDrawables(game) {
+    if (!this.enemySprites) return [];
+    const out=[], {unit,width,height}=this, run=this.run;
+    const active=this.city.activeEncounter();
+    for (const id of ENCOUNTER_ORDER) {
+      if (this.city.isCleared(id)) continue;
+      const guards=this.city.encounters[id].guards;
+      let count=guards.length;
+      if (id===active&&run?.fighting) count=Math.max(0,guards.length-game.kills-(game.phase==='won'?0:1));
+      for (let i=guards.length-count;i<guards.length;i++) {
+        const [x,y]=guards[i];
+        const s=this.city.screen({x,y},width,height,unit);
+        if (s.x<-80||s.x>width+80||s.y<-40||s.y>height+160) continue;
+        const r=.22, bob=Math.sin(this.age*2.2+i*1.7)*unit*.012;
+        out.push({id:`__guard-${id}-${i}`, guard:true, at:s, minX:x-r,maxX:x+r,minY:y-r,maxY:y+r, sortY:s.y,
+          draw:()=>this.paintActor(s,i%2&&!this.reduced&&Math.sin(this.age*1.3+i)>.6?'guard':'idle',true,{dy:bob})});
+      }
+    }
+    return out;
+  }
+
   // ---------- Khói, tàn lửa, bụi tro ----------
   newDust(anywhere) {
     return {x:Math.random()*(this.width||1000),y:anywhere?Math.random()*(this.height||700):-5,
@@ -584,8 +618,16 @@ export class SpriteScene {
       ctx.globalAlpha=.34*Math.min(1,l.power);
       const gr=l.r*1.1;
       ctx.drawImage(sprite,l.x-gr,l.y-gr*.55,gr*2,gr*1.1);
+      if (l.cone) {
+        // tia đèn pha: hình quạt từ đầu đèn tới vũng sáng, mờ dần
+        const dx=l.x-l.sx, dy=l.y-l.sy, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len, w=l.r*.75;
+        const g=ctx.createLinearGradient(l.sx,l.sy,l.x,l.y);
+        g.addColorStop(0,'rgba(236,240,255,.32)'); g.addColorStop(1,'rgba(236,240,255,.06)');
+        ctx.globalAlpha=1; ctx.fillStyle=g;
+        ctx.beginPath(); ctx.moveTo(l.sx-nx*3,l.sy-ny*3); ctx.lineTo(l.x+nx*w,l.y+ny*w*.5); ctx.lineTo(l.x-nx*w,l.y-ny*w*.5); ctx.closePath(); ctx.fill();
+      }
       ctx.globalAlpha=.5*Math.min(1,l.power);
-      const cr=l.r*(l.fire?.42:.28);
+      const cr=l.r*(l.fire?.42:l.cone?.12:.28);
       ctx.drawImage(sprite,l.sx-cr,l.sy-cr,cr*2,cr*2);
     }
     ctx.restore();
@@ -625,9 +667,14 @@ export class SpriteScene {
     g.drawImage(this.miniBg,0,0);
     const dot=(x,y,r,color)=>{const p=P(x,y); g.beginPath(); g.arc(p.x,p.y,r*dpr,0,Math.PI*2); g.fillStyle=color; g.fill();};
     for (const n of this.npcs) { const at=routePoint(n.pts,n.d); dot(at.x,at.y,1.1,n.kind==='soldier'?'#e0573f':'#d8d0b8'); }
-    const gz=this.city.markers.gateZone;
     const blink=.5+.5*Math.sin(this.age*4);
-    dot(gz.x,gz.y,3.2,`rgba(255,215,120,${.4+blink*.5})`);
+    const active=this.city.activeEncounter();
+    for (const id of ENCOUNTER_ORDER) {
+      const enc=this.city.encounters[id];
+      if (this.city.isCleared(id)) { dot(enc.zone.x,enc.zone.y,2,'#7fe0a8'); continue; }
+      for (const [x,y] of enc.guards) dot(x,y,1.5,'#ff5a3c');
+      if (id===active) dot(enc.zone.x,enc.zone.y,3.2,`rgba(255,215,120,${.4+blink*.5})`);
+    }
     if (enemyWorld) dot(enemyWorld.x,enemyWorld.y,2.4,'#ff5a3c');
     const pl=this.city.player;
     dot(pl.x,pl.y,3,'#0d1a12');
@@ -642,18 +689,22 @@ export class SpriteScene {
   updateQuest(game) {
     if (typeof document==='undefined') return;
     const el=document.getElementById('questList');
-    if (!el) return;
-    const roam=this.city.freeRoam;
-    const gz=this.city.markers.gateZone, pl=this.city.player;
-    const dist=Math.round(Math.hypot(gz.x-pl.x,gz.y-pl.y));
-    const choiceText=game.choice==='engineers'?'Đã hạ cầu hàng, đón đội kỹ sư':game.choice==='civilians'?'Đã mở đường hầm cho đoàn dân':'Chọn: hạ cầu hàng hay mở đường hầm';
-    const won=game.phase==='won';
-    const items=[
-      [roam?'active':'done', roam?`Đi tới Cổng thành MU · còn ${dist} ô`:'Đến Cổng thành MU'],
-      [roam?'todo':won||game.kills>=4?'done':'active', `Hạ binh xung kích MU2026 (${game.kills}/4)`],
-      [game.choice?'done':game.phase==='choice'?'active':'todo', choiceText],
-      [won?'active':'todo', 'Tiến vào thành phố, tới trạm năng lượng']
-    ];
+    if (!el||!this.run) return;
+    const run=this.run, city=this.city, roam=city.freeRoam, pl=city.player;
+    const active=city.activeEncounter();
+    const items=run.encounters.map(enc=>{
+      const done=city.isCleared(enc.id), isActive=enc.id===active;
+      const k=done?enc.enemies:isActive&&run.fighting?Math.min(game.kills,enc.enemies):0;
+      let text=`${enc.label} (${k}/${enc.enemies})`;
+      if (isActive&&roam) {
+        const z=city.encounters[enc.id].zone;
+        text=`Tới ${enc.short} · còn ${Math.round(Math.hypot(z.x-pl.x,z.y-pl.y))} ô · ${enc.enemies} địch`;
+      }
+      return [done?'done':isActive?'active':'todo',text];
+    });
+    const choiceText=game.choice==='engineers'?'Đã hạ cầu hàng, đón đội kỹ sư':game.choice==='civilians'?'Đã mở đường hầm cho đoàn dân':'Ở cổng: chọn hạ cầu hàng hay mở đường hầm';
+    items.push([game.choice?'done':game.phase==='choice'?'active':'todo',choiceText]);
+    items.push([run.finished?'active':'todo','Tiến vào thành phố, tới trạm năng lượng']);
     const key=items.map(i=>i.join(':')).join('|');
     if (key===this.questKey) return;
     this.questKey=key;
@@ -674,7 +725,6 @@ export class SpriteScene {
     const effectDt=!roam&&game.phase==='paused'?0:dt;
     const clockTime = this.reduced ? 0 : this.age;
     this.city.follow(dt);
-    this.city.setGateOpen(game.phase==='won');
     this.city.paintGround(ctx,width,height,unit,clockTime);
     if (!this.sprites) return;
     this.frames++;
@@ -692,6 +742,8 @@ export class SpriteScene {
     this.updateParticles(effectDt,fires);
     const npcs=this.npcDrawables(clockTime);
     objects.push(...npcs);
+    const guards=this.guardDrawables(game);
+    objects.push(...guards);
     const r=0.22, size=unit*ACTOR;
     let player, enemy=null, enemyWorld=null, playing=false, guarded=false, wind=false, enemyDead=true;
 
@@ -705,7 +757,7 @@ export class SpriteScene {
         minY:this.city.player.y-r,maxY:this.city.player.y+r,
         sortY:at.y,
         screenBox:{l:at.x-size*.5,r:at.x+size*.5,t:at.y-size*.925,b:at.y+size*.1},
-        draw:()=>this.paintActor(at,this.playerPose,this.city.facingLeft)
+        draw:()=>this.paintActor(at,this.playerPose,this.city.facingLeft,{enemy:false})
       });
     } else {
       if (game.time<this.previousTime) this.reset();
@@ -787,6 +839,10 @@ export class SpriteScene {
       if (n.npc.kind!=='soldier') continue;
       const d=Math.hypot(n.at.x-player.x,n.at.y-player.y);
       if (d<unit*4.2) this.paintName({x:n.at.x,y:n.at.y+unit*ACTOR*.22},'Lính MU2026',1,'#e9866a',false,{small:true,bar:false});
+    }
+    for (const g of guards) {
+      const d=Math.hypot(g.at.x-player.x,g.at.y-player.y);
+      if (d<unit*5.5) this.paintName(g.at,'Binh xung kích',1,'#ffab72',false,{small:true,bar:true});
     }
     if (roam) this.paintName(player,'Ronaldo',1,'#b7f3cb',false);
     else if(playing) {

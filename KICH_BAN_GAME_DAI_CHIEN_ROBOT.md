@@ -1,6 +1,6 @@
 # ĐẠI CHIẾN ROBOT: PHÒNG TUYẾN CUỐI CÙNG
 
-**Phiên bản 1.7 — ba màn chơi 2D, điều khiển bằng cử chỉ bàn tay và lựa chọn xuyên màn — 09/12/2026.** Bản 1.7 ghi vào thiết kế ba cơ chế đã có trong demo màn 1: combo đổi tay, lướt ngang và sóng xung kích, kèm luật áp dụng ở màn 2 và màn 3. Bản 1.6 vá logic cốt truyện (trục chủ đề của ba kết, câu loa ở đầu game, vai người chơi, nhịp màn 2, điểm kích hoạt pha hai, lợi thế cho nhánh sơ tán, dấu vết hai quyết định đầu trong kết C) và được giữ ở file BAN_CU_v1.6.
+**Phiên bản 1.9 — ba màn chơi 2D, điều khiển bằng cử chỉ bàn tay và lựa chọn xuyên màn — 10/12/2026.** Bản 1.9 mở rộng màn 1 theo ba quyết định của Duy ngày 10/12: map lớn gấp đôi (110×70 ô) có rẽ nhánh, thêm sân vận động MU đổ nát và trại quân MU2026, ba chốt chặn dọc đường trước trận cổng, tổng 11 địch vẫn đánh từng tên một; máu mang qua các trận, phá chốt hồi 20 máu, thua thì đánh lại đúng chốt đó. Bản 1.8 (giữ ở file BAN_CU_v1.8) chia vai hai bàn tay: tay trái đi lại và phòng thủ, tay phải đánh và dùng chiêu; robot tự đổi tay đấm, thêm đấm nạp lực, lướt bằng cách chỉ ngang, và đổi luật giáp boss thành chuỗi hai cú liền nhau. Bản 1.7 (giữ ở file BAN_CU_v1.7) ghi vào thiết kế ba cơ chế đã có trong demo màn 1: combo đổi tay, lướt ngang và sóng xung kích, kèm luật áp dụng ở màn 2 và màn 3. Bản 1.6 vá logic cốt truyện (trục chủ đề của ba kết, câu loa ở đầu game, vai người chơi, nhịp màn 2, điểm kích hoạt pha hai, lợi thế cho nhánh sơ tán, dấu vết hai quyết định đầu trong kết C) và được giữ ở file BAN_CU_v1.6.
 
 Phạm vi hiện hành theo yêu cầu mới của Duy: vẫn cần ba màn chơi, cơ chế mức trung bình và có sáng tạo. Theo yêu cầu ngày 09/12, chuyển điều khiển từ toàn thân sang cử chỉ bàn tay. Các bản cũ được giữ trong file BAN_CU tương ứng. Hiện có demo 2D trên trình duyệt cho màn 1. Màn 2 và 3 mới có thiết kế.
 
@@ -8,9 +8,9 @@ Phạm vi hiện hành theo yêu cầu mới của Duy: vẫn cần ba màn chơ
 
 Một game hành động 2D nhìn chéo từ trên xuống, một người chơi điều khiển robot khổng lồ bằng cử chỉ bàn tay. Cả ba màn dùng bản đồ vẽ sẵn và sprite 2D theo phong cách game PC cổ điển. Ba màn có tên, bối cảnh và điều kiện hoàn thành riêng: Cổng thành phố → Trạm năng lượng → Quảng trường trung tâm. Mỗi màn là một màn chơi độc lập, không chỉ là ba đợt địch trên cùng màn.
 
-Dùng chung một robot, ba hành động cơ bản đấm/đỡ/cúi né cùng hai kỹ năng có thời gian hồi là lướt ngang và sóng xung kích, một hệ thống nhận diện bàn tay, hai vai trò địch thường và một boss. Chỉ có một địch đang giao chiến tại mỗi thời điểm để giảm xử lý chọn mục tiêu và đường đi. Các màn dùng chung bộ công trình/robot/hiệu ứng, đổi bố cục, màu và đạo cụ chủ đạo.
+Dùng chung một robot, ba hành động cơ bản đấm/đỡ/cúi né cùng ba kỹ năng có thời gian hồi là lướt ngang, đấm nạp lực và sóng xung kích, một hệ thống nhận diện bàn tay, hai vai trò địch thường và một boss. Chỉ có một địch đang giao chiến tại mỗi thời điểm để giảm xử lý chọn mục tiêu và đường đi. Các màn dùng chung bộ công trình/robot/hiệu ứng, đổi bố cục, màu và đạo cụ chủ đạo.
 
-Điểm sáng tạo gồm: đỡ đúng nhịp để phản kích; combo đổi tay làm địch khựng; phản đạn để bảo vệ công trình; boss có giáp buộc đổi tay đánh. Tất cả dựa trên bộ cử chỉ chung ở mục 3, không thêm hệ thống nhận diện cử chỉ mới cho từng màn. Lướt và sóng xung kích là lựa chọn phòng thủ thêm cho người chơi, không bắt buộc để qua màn.
+Điểm sáng tạo gồm: chia vai hai bàn tay (trái thủ, phải công); đỡ đúng nhịp để phản kích; combo hai cú liền làm địch khựng; phản đạn để bảo vệ công trình; boss có giáp chỉ thủng trước chuỗi hai cú liền hoặc đấm nạp lực. Tất cả dựa trên bộ cử chỉ chung ở mục 3, không thêm hệ thống nhận diện cử chỉ mới cho từng màn. Lướt, đấm nạp lực và sóng xung kích là lựa chọn thêm cho người chơi, không bắt buộc để qua màn.
 
 ## 2. Căn cứ đề bài và cốt truyện
 
@@ -30,7 +30,7 @@ Câu chuyện đi qua ba quyết định trong lúc chơi. Mỗi quyết định
 
 ### Màn 1 · Cổng thành phố
 
-Bốn binh xung kích MU2026 chặn đường vào trạm năng lượng. Sau khi Ronaldo hạ binh thứ hai, pin dự phòng của cổng chỉ còn đủ cho một thao tác. AN nhận hai cuộc gọi từ hai phía cổng.
+MU2026 dựng ba chốt chặn trên đại lộ Chester, qua sân vận động bỏ hoang và trại quân của chúng, rồi bốn binh xung kích giữ cổng thành chặn đường vào trạm năng lượng. Ở trận cổng, sau khi Ronaldo hạ binh thứ hai, pin dự phòng của cổng chỉ còn đủ cho một thao tác. AN nhận hai cuộc gọi từ hai phía cổng.
 
 > **AN.** “Năm đó cổng chỉ giữ được người, còn thành phố thì mất. Lần này ta phải chọn giữ cho ai trước.”
 
@@ -39,7 +39,7 @@ Bốn binh xung kích MU2026 chặn đường vào trạm năng lượng. Sau kh
 | **Hạ cầu hàng, đón đội kỹ sư** | Những người từng lắp hệ thống khiên vào được trạm. Họ có chìa khóa bảo trì để vô hiệu quyền MU2026 khi bảng điều khiển độc lập có điện. Ở màn 2, sau khi hạ địch thứ ba, họ sửa máy phát một lần, cộng 20 độ bền, tối đa 100. Đường hầm sơ tán vẫn khóa; dân vẫn an toàn trong khu trú ẩn nhưng chưa ra được. |
 | **Mở đường hầm, đưa đoàn dân ra ngoài** | Đội hướng dẫn đưa đoàn đầu tiên qua cổng và xác nhận tuyến đường dùng được bằng tay. Sang màn 2, họ dùng bộ đàm báo sớm phát đầu tiên của mỗi pháo thủ 0,4 giây. Đội kỹ sư cùng chìa khóa vẫn kẹt phía bên kia khu phong tỏa. |
 
-Binh thứ ba và thứ tư xuất hiện sau khi người chơi xác nhận. Đầu màn 2, người chơi thấy ngay kết quả trên bộ đàm và bảng nhiệm vụ. Đội kỹ sư bị kẹt vẫn liên lạc được qua radio, vì vậy việc ưu tiên đoàn dân không đồng nghĩa họ đã thiệt mạng.
+Binh thứ ba và thứ tư của trận cổng xuất hiện sau khi người chơi xác nhận. Đầu màn 2, người chơi thấy ngay kết quả trên bộ đàm và bảng nhiệm vụ. Đội kỹ sư bị kẹt vẫn liên lạc được qua radio, vì vậy việc ưu tiên đoàn dân không đồng nghĩa họ đã thiệt mạng.
 
 ### Màn 2 · Trạm năng lượng
 
@@ -64,7 +64,7 @@ KẺ PHÁ THÀNH nhận ra Ronaldo từ bản ghi ở cổng. Nó cho rằng ng�
 >
 > **AN.** “Tôi có bản báo cáo đó. Phần cuối ghi đoàn người đã ra đủ. Trước đây tôi chỉ đọc đến dòng vi phạm.”
 
-Boss vẫn vung tay, quét tia rồi mở lõi. Người chơi phải đổi tay đánh khi lớp giáp chặn cú đấm vừa dùng.
+Boss vẫn vung tay, quét tia rồi mở lõi. Lớp giáp chặn cú đấm lẻ; người chơi phải đánh hai cú liền hoặc dùng đấm nạp lực để xuyên giáp.
 
 Pha hai bắt đầu khi máu boss lần đầu còn 80 trở xuống. Nếu Ronaldo còn sống, trận đấu tạm dừng và tín hiệu của MU2026 mời Ronaldo vào mạng phòng thủ dự phòng. Một bên là phần cứng cũ của Ronaldo. Bên kia là hai lớp lá chắn có thể cứu người chơi khỏi những cú đánh kế tiếp.
 
@@ -136,37 +136,52 @@ Các khác biệt nhỏ trong cùng kết thúc kể bằng một dòng bộ đ�
 
 ## 3. Bộ điều khiển dùng chung
 
-Camera chỉ cần thấy một hoặc hai bàn tay, không cần đầu, chân hoặc tư thế đứng. Dùng MediaPipe Hand Landmarker, 21 khớp mỗi bàn tay. Robot dùng hoạt ảnh chiến đấu theo cử chỉ, không ánh xạ chuyển động cơ thể.
+Camera cần thấy cả hai bàn tay, không cần đầu, chân hoặc tư thế đứng. Dùng MediaPipe Hand Landmarker, 21 khớp mỗi bàn tay, chạy ngay trong trình duyệt (khoảng 30 khung/giây trên GPU, mỗi khung khoảng 25 ms); server Python cục bộ là đường dự phòng. Robot dùng hoạt ảnh chiến đấu theo cử chỉ, không ánh xạ chuyển động cơ thể.
 
-| Người chơi | Robot và tác dụng |
-|---|---|
-| Giơ một ngón trỏ, các ngón còn lại co | Trạng thái chờ, bỏ đỡ/né; dùng trước khi vào trận hoặc tiếp tục |
-| Nắm bàn tay | Một cú đấm; nửa trái/phải của ảnh camera đã phản chiếu chọn tay robot trái/phải |
-| Xòe bàn tay, duỗi bốn ngón | Giữ đỡ; bắt đầu đúng nhịp sẽ đỡ hoàn hảo |
-| Duỗi ngón trỏ và giữa thành chữ V, co hai ngón còn lại | Giữ cúi né |
-| Giữ chữ V bằng một tay và đưa tay nhanh sang trái hoặc phải | Lướt ngang theo hướng tay đi trong ảnh xem trước |
-| Duỗi ngón trỏ, giữa và áp út, co ngón út | Tung sóng xung kích khi địch ở gần |
+**Chia vai hai tay.** Khi thấy hai bàn tay, tay nằm bên trái trên ảnh xem trước (đã phản chiếu như gương) là tay trái, tay còn lại là tay phải, dù cả hai cùng ở gần giữa khung; không dùng nhãn suy đoán tay của mô hình. Khi chỉ thấy một tay, tay đó giữ vai của tay gần nó nhất trong 0,6 giây vừa qua; quá thời gian đó thì chia theo nửa khung. Xương tay trái màu xanh, tay phải màu cam. Thấy hơn hai bàn tay thì lấy hai tay to nhất (gần camera nhất).
 
-Cử chỉ phải ổn định ít nhất 120 ms để xác nhận. Giữ nắm tay không tự lặp đòn: mở tay hoặc giơ một ngón rồi nắm lại, cách tối thiểu 0,5 giây. Ưu tiên lướt → cúi né → đỡ → sóng xung kích → đấm khi hai tay làm cử chỉ khác nhau; đang lướt, đỡ, cúi hoặc tung sóng thì không phát cú đấm trong cùng khung hình. Trái/phải tính theo ảnh xem trước, không theo nhãn suy đoán tay của mô hình; một bàn tay có thể đổi nửa khung để chọn tay đánh.
+| Tay | Cử chỉ | Robot và tác dụng |
+|---|---|---|
+| Trái | Giơ một ngón trỏ | Ngoài phố: đi theo hướng ngón trỏ chỉ (360°). Trong trận: chỉ lên là thế chờ |
+| Trái | Chỉ ngón trỏ ngang sang trái hoặc phải | Trong trận: lướt ngang theo hướng chỉ |
+| Trái | Xòe bàn tay | Ngoài phố: dừng. Trong trận: giữ đỡ; bắt đầu đúng nhịp sẽ đỡ hoàn hảo. Tay phải vẫn đấm được trong lúc này |
+| Trái | Chữ V | Giữ cúi né |
+| Phải | Nắm bàn tay | Một cú đấm; robot tự đổi tay mỗi cú (trái, phải, trái…) |
+| Phải | Giữ nắm 1 giây tới khi vòng sáng quanh tay đầy, rồi xòe ra | Đấm nạp lực |
+| Phải | Duỗi ngón trỏ, giữa và áp út, gập hẳn ngón út vào lòng | Tung sóng xung kích khi địch ở gần |
+| Phải | Xòe bàn tay | Giữ đỡ như tay trái |
+| Phải | Giơ một ngón trỏ | Thế chờ; dùng trước khi vào trận hoặc sau khi tiếp tục |
 
-Lướt được nhận khi chỉ một tay giữ chữ V và cổ tay đi ngang ít nhất 15% bề rộng khung trong khoảng 0,12–0,34 giây, quãng ngang lớn hơn 1,6 lần quãng dọc. Đi chậm, đi dọc hoặc ngắt quãng thì chỉ là cúi né. Mỗi lần vuốt chỉ lướt một lần; phải đổi sang cử chỉ khác trước khi vuốt tiếp. Sóng xung kích bắn một lần mỗi lần giơ ba ngón; phải đổi sang cử chỉ khác rồi giơ ba ngón lại mới bắn tiếp.
+Đỡ, cúi né và nắm tay nhận ngay ở khung hình đầu tiên; đổi sang cử chỉ khác thì bỏ thế thủ ngay. Một ngón, ba ngón và dáng tay chưa rõ cần ổn định 70 ms. Giữ nắm tay không tự lặp đòn: mở tay (xòe, một ngón hoặc chỉ thả lỏng nửa chừng) rồi nắm lại. Hai cú đấm cách tối thiểu 0,3 giây; cú nắm sớm hơn được giữ 0,35 giây và tự đánh ngay khi đủ khoảng cách, nên đấm nhanh không bị mất cú. Đỡ bằng tay trái không chặn cú đấm tay phải, nhưng cú đấm làm mất cửa sổ đỡ hoàn hảo đang mở. Đang cúi né thì không đấm và màn hình báo “Đang cúi né — bỏ chữ V để đấm”. Không còn cúi né bằng cách hạ tay thấp, vì tay để nghỉ ở dưới khung bị tính là cúi liên tục và chặn mọi cú đấm. Ngón út chỉ cong nhẹ vẫn tính là xòe tay để đỡ; phải gập ngón út hẳn vào lòng mới là ba ngón.
 
-Đỡ hoàn hảo: đòn chạm trong 0,6 giây đầu của lần xòe tay. Phải đổi khỏi cử chỉ xòe trước khi tạo cửa sổ mới. Cửa sổ này cần thử với camera thật. Người chơi có thể ngồi; menu dùng chuột, Esc tạm dừng; bàn phím J/K đấm trái/phải, Space đỡ, S hoặc ↓ cúi, ←/→ lướt, F sóng xung kích vẫn dùng để thử.
+Lướt được nhận khi ngón trỏ trái chỉ gần như nằm ngang (thành phần ngang ít nhất 80% hướng chỉ). Mỗi lần chỉ ngang lướt một lần; phải chỉ lên hoặc đổi cử chỉ rồi mới lướt tiếp. Đấm nạp lực phát khi tay phải rời thế nắm sau khi đã giữ đủ 1 giây; xòe ra để phát thì cũng vào thế đỡ ngay sau cú đấm. Giữ chưa đủ 1 giây thì chỉ có cú đấm thường lúc nắm. Sóng xung kích bắn một lần mỗi lần giơ ba ngón. Mất dấu tay phải thì xóa phần đã nạp.
 
-**Hai kỹ năng có thời gian hồi**, dùng chung cho cả ba màn trừ chỗ mục 5 và 6 ghi khác:
+Đỡ hoàn hảo: đòn chạm trong 0,6 giây đầu của lần xòe tay khi chơi bàn phím, 0,78 giây khi chơi camera để bù độ trễ nhận diện. Phải đổi khỏi cử chỉ xòe trước khi tạo cửa sổ mới. Cửa sổ này cần thử với camera thật. Người chơi có thể ngồi; menu dùng chuột, Esc tạm dừng; bàn phím J/K đấm trái/phải, Space đỡ, S hoặc ↓ cúi, ←/→ lướt, giữ L 1 giây rồi thả để đấm nạp lực, F sóng xung kích vẫn dùng để thử.
+
+**Ba kỹ năng có thời gian hồi**, dùng chung cho cả ba màn trừ chỗ mục 5 và 6 ghi khác:
 
 | Kỹ năng | Tác dụng | Giới hạn |
 |---|---|---|
 | Lướt ngang | Robot dịch sang bên 0,55 giây. Đòn cận chiến chạm trúng trong lúc lướt bị né hoàn toàn, không mất máu. | Hồi 1,8 giây. Không đấm hoặc tung sóng trong lúc lướt. Không nạp phản kích như đỡ hoàn hảo. |
-| Sóng xung kích | Khi địch trong tầm 4,5 (tầm đấm là 2,7), ngắt đòn đang báo trước, đẩy địch lùi 2 đơn vị và buộc địch tiến lại từ đầu. Không gây sát thương. | Hồi 5 giây. Địch ngoài tầm thì báo “Địch ngoài tầm sóng xung kích” và không tốn lượt hồi. Không dùng khi đang đỡ, cúi hoặc lướt. Xóa chuỗi combo và trạng thái khựng của địch. |
+| Sóng xung kích | Khi địch trong tầm 4,5 (tầm đấm là 2,7), ngắt đòn đang báo trước, đẩy địch lùi 2 đơn vị và buộc địch tiến lại từ đầu. Không gây sát thương. | Hồi 5 giây. Địch ngoài tầm thì báo “Địch ngoài tầm sóng xung kích” và không tốn lượt hồi. Không dùng khi đang cúi hoặc lướt. Xóa chuỗi combo và trạng thái khựng của địch. |
+| Đấm nạp lực | Một cú đấm 20 sát thương, đánh bằng tay robot kế tiếp nên vẫn tính vào chuỗi combo. Không tiêu phần thưởng phản kích; thưởng còn lại cho cú đấm thường sau đó. | Hồi 4 giây. Địch ngoài tầm đấm 2,7 hoặc đang hồi thì báo và không tốn lượt hồi. Không dùng khi đang cúi hoặc lướt. |
 
 ## 4. Màn 1 — Cổng thành phố
 
-**Mục tiêu:** hạ bốn binh xung kích để mở đường tới trạm năng lượng.
+**Mục tiêu:** phá ba chốt MU2026 rồi hạ bốn binh xung kích ở cổng thành (tổng 11 địch) để mở đường tới trạm năng lượng.
 
-Bối cảnh: khu phố Manchester United năm 2046 có đại lộ, ngã tư và cổng thành. Góc nhìn 2D chéo từ trên xuống. Người chơi đi qua phố tới điểm giao chiến; camera theo Ronaldo. Khi vào trận, robot giữ vị trí ở cổng và từng binh xung kích tiến vào tầm đánh. Địch tiếp theo xuất hiện sau khi địch trước chết và nghỉ 1,1 giây.
+Bối cảnh: khu phố Manchester United năm 2046 trong đêm mất điện, map 110×70 ô đi từ tây sang đông, đi bộ từ đầu tới cổng khoảng 1,5–2 phút. Góc nhìn 2D chéo từ trên xuống, camera theo Ronaldo.
 
-Đầu màn hiện: “Ronaldo, phá vòng vây MU2026! Hạ 4 binh xung kích để mở đường tới trạm năng lượng.” Lần đầu vào game có bảng hướng dẫn ba động tác cơ bản, hai kỹ năng lướt và sóng xung kích, cùng phần hiệu chỉnh; không tách thành màn chơi thứ tư.
+| Khu | Nội dung | Trận |
+|---|---|---|
+| A · Phố Stretford | Nhà gạch, quán rượu góc phố, đại lộ và hai phố song song | **Chốt 1 · Trạm kiểm soát Chester Road**: 2 binh |
+| B · Sân vận động đổ nát | Khán đài bắc + tây còn nguyên, nam + đông sập, sân cỏ cháy, 4 cột đèn pha, khung thành, bảng điểm vỡ. Có thể đi xuyên sân (vào khe khán đài nam, ra khe đông) hoặc vòng đại lộ | **Chốt 2 · Cổng tây trại quân**: 2 binh |
+| C · Trại quân MU2026 | Rào thép gai, lều, tháp canh có đèn pha quét, bãi xe tăng, container, máy phát, ụ súng, nền bùn có vết xích. Hai nhánh: khu lều phía bắc, bãi xe tăng phía nam | **Chốt 3 · Phòng tuyến trong trại**: 3 binh |
+| D · Quảng trường cổng thành | Cầu hàng, cửa hầm, tường thành | **Cổng thành MU**: 4 binh, lựa chọn sau binh thứ 2 |
+
+Mỗi chốt có barie chắn ngang cả bề rộng map, chỉ mở khe barie khi chốt đã phá, nên không có đường vòng. Đi vào vùng trước barie là vào trận ở chốt đó; chốt chưa tới lượt thì không kích hoạt. Trong trận, robot giữ vị trí ở chốt và từng binh tiến vào tầm đánh, các binh gác còn lại đứng chờ phía sau. Địch tiếp theo xuất hiện sau khi địch trước chết và nghỉ 1,1 giây. Phá xong chốt: barie mở, hồi 20 máu (tối đa 100), Ronaldo đi tiếp tự do; nút “Đến chốt kế” tự bám đường tới chốt sau.
+
+Đầu màn hiện: “Giữ cổng mở. Bên ngoài vẫn còn người.” Ba chốt MU2026 chặn đường tới cổng thành — phá từng chốt một. Lần đầu vào game có bảng hướng dẫn vai hai tay, ba động tác cơ bản, ba kỹ năng lướt, đấm nạp lực và sóng xung kích, cùng phần hiệu chỉnh; không tách thành màn chơi thứ tư.
 
 Binh xung kích có 40 máu. Chu kỳ khi vào tầm: giơ tay báo trước 1,2 giây → đánh ngang một lần → nghỉ hai giây. Đấm thường gây 10 sát thương; đỡ thường giảm đòn địch từ 10 còn 5; cúi né đúng thì không mất máu.
 
@@ -174,15 +189,15 @@ Binh xung kích có 40 máu. Chu kỳ khi vào tầm: giơ tay báo trước 1,2
 
 Lần đầu đỡ hoàn hảo, hiện: “Đúng nhịp! Đấm để phản kích.” Người chơi vẫn có thể hoàn thành màn bằng đấm thường; phản kích là cách chơi hiệu quả hơn.
 
-**Điểm sáng tạo: combo đổi tay.** Hai cú đấm trúng liên tiếp vào cùng một địch bằng hai tay khác nhau, cách nhau không quá 1,6 giây, làm địch khựng 0,45 giây. Trong lúc khựng, đồng hồ đòn của địch đứng yên nên đòn đang báo trước bị lùi lại. Cú đấm thứ hai có thể là cú phản kích ×2. Cú hạ gục không tạo khựng. Đấm hụt, tung sóng xung kích hoặc địch mới xuất hiện thì chuỗi bắt đầu lại. Màn hình hiện “Combo đổi tay · Địch khựng lại”. Cơ chế này dạy sớm thói quen đổi tay mà boss màn 3 bắt buộc.
+**Điểm sáng tạo: combo đổi tay.** Hai cú đấm trúng liên tiếp vào cùng một địch bằng hai tay robot khác nhau, cách nhau không quá 1,6 giây, làm địch khựng 0,45 giây. Trong lúc khựng, đồng hồ đòn của địch đứng yên nên đòn đang báo trước bị lùi lại. Cú đấm thứ hai có thể là cú phản kích ×2. Cú hạ gục không tạo khựng. Đấm hụt, tung sóng xung kích hoặc địch mới xuất hiện thì chuỗi bắt đầu lại. Màn hình hiện “Combo đổi tay · Địch khựng lại”. Khi chơi camera, robot tự đổi tay mỗi cú nên combo chính là nắm tay phải hai lần liền trong 1,6 giây; chơi bàn phím thì phải bấm J rồi K hoặc ngược lại. Cơ chế này dạy sớm nhịp hai cú liền mà giáp boss màn 3 đòi hỏi.
 
-Lướt và sóng xung kích dùng theo bảng ở mục 3. Lướt đúng lúc đòn chạm hiện “Lướt né thành công”. Sóng xung kích là cách lấy lại nhịp khi lỡ thời điểm đỡ.
+Lướt, đấm nạp lực và sóng xung kích dùng theo bảng ở mục 3. Lướt đúng lúc đòn chạm hiện “Lướt né thành công”. Sóng xung kích là cách lấy lại nhịp khi lỡ thời điểm đỡ.
 
-**Đồ họa màn 1 (vẽ lại ngày 09/12, không đổi luật).** Phong cách nhập vai 2.5D vẽ tay đầu những năm 2000, lấy chất chung của thể loại, không chép ảnh hay giao diện của game nào. Đêm Manchester mất điện: đèn điện tắt, ánh sáng chủ yếu từ xe cháy, thùng phuy lửa, chậu lửa và đèn dầu; lửa lập lòe, khói và tàn lửa bay, cảnh tối dần ra mép. Bản đồ mở: đại lộ, phố ngang dọc, quảng trường đá lát trước cổng, các bãi đất và cỏ khô; nhà gạch đỏ dồn ra mép khối phố. Mặt đất là một tấm liền ghép từ vân đất, đá lát, nhựa đường, cỏ vẽ tay, mép vật liệu răng cưa, rải vết cháy, nứt, hố đạn, gạch vụn. Nhà, cổng, tường, xe, bao cát, thùng lửa, cây là hình rời nên vẫn che khuất theo chiều sâu và chặn đường theo ô. Ba vật có hai trạng thái: cổng thành mở khi thắng màn, cầu hàng hạ khi chọn đón kỹ sư, cửa hầm mở và sáng xanh khi chọn sơ tán dân. Lính MU2026 tuần tra quảng trường và trạm kiểm soát, dân thường chạy trên phố; họ chỉ là cảnh nền, không đánh được. Nhân vật nhỏ lại, khung nhìn rộng hơn. Đòn trúng có lửa bùng, sét, vòng sóng sáng và số sát thương bay lên; tên và thanh máu hiện trên đầu.
+**Đồ họa màn 1 (vẽ lại ngày 09/12; mở rộng 10/12 thêm sân vận động, trại quân, đèn pha quét, ba barie đóng/mở).** Phong cách nhập vai 2.5D vẽ tay đầu những năm 2000, lấy chất chung của thể loại, không chép ảnh hay giao diện của game nào. Đêm Manchester mất điện: đèn điện tắt, ánh sáng chủ yếu từ xe cháy, thùng phuy lửa, chậu lửa và đèn dầu; lửa lập lòe, khói và tàn lửa bay, cảnh tối dần ra mép. Bản đồ mở: đại lộ, phố ngang dọc, quảng trường đá lát trước cổng, các bãi đất và cỏ khô; nhà gạch đỏ dồn ra mép khối phố. Mặt đất là một tấm liền ghép từ vân đất, đá lát, nhựa đường, cỏ vẽ tay, mép vật liệu răng cưa, rải vết cháy, nứt, hố đạn, gạch vụn. Nhà, cổng, tường, xe, bao cát, thùng lửa, cây là hình rời nên vẫn che khuất theo chiều sâu và chặn đường theo ô. Ba vật có hai trạng thái: cổng thành mở khi thắng màn, cầu hàng hạ khi chọn đón kỹ sư, cửa hầm mở và sáng xanh khi chọn sơ tán dân. Lính MU2026 tuần tra quảng trường và trạm kiểm soát, dân thường chạy trên phố; họ chỉ là cảnh nền, không đánh được. Nhân vật nhỏ lại, khung nhìn rộng hơn. Đòn trúng có lửa bùng, sét, vòng sóng sáng và số sát thương bay lên; tên và thanh máu hiện trên đầu.
 
-Sau binh thứ hai, dừng trước khi sinh địch tiếp theo để người chơi xác nhận đón đội kỹ sư hoặc mở đường hầm. Lựa chọn quyết định phần hỗ trợ ở trạm và các phương án sau trận boss. Chi tiết ở mục 2.
+Ở trận cổng, sau binh thứ hai, dừng trước khi sinh địch tiếp theo để người chơi xác nhận đón đội kỹ sư hoặc mở đường hầm. Lựa chọn quyết định phần hỗ trợ ở trạm và các phương án sau trận boss. Chi tiết ở mục 2.
 
-Hạ đủ bốn địch và robot còn máu thì màn hoàn thành. Hiện: “Đã phá vòng vây! Trạm năng lượng đang bị tấn công. Ronaldo, tiến vào thành phố!” cùng nút “Màn tiếp theo”.
+Hạ đủ bốn binh ở cổng (đủ 11 địch cả màn) và robot còn máu thì màn hoàn thành; cổng thành mở. Hiện: “Đã phá vòng vây! Trạm năng lượng đang bị tấn công. Ronaldo, tiến vào thành phố!” cùng nút “Màn tiếp theo”.
 
 ## 5. Màn 2 — Trạm năng lượng
 
@@ -230,11 +245,11 @@ Boss có 160 máu, hai kiểu tấn công luân phiên, sau mỗi đòn đều m
 
 Tia là hiệu ứng trên một vùng ngang cố định, không cần ngắm bắn phức tạp. Mỗi đòn chỉ gây sát thương một lần. Lõi đóng thì boss không nhận sát thương từ đòn đấm. Sau khi đánh xong, boss ngừng tấn công trong cửa sổ lõi mở để người chơi có thời gian phản công.
 
-**Điểm sáng tạo: giáp phản ứng buộc đổi tay.** Cú đấm gây sát thương gần nhất quyết định tay bị giáp khắc chế. Ví dụ đấm trái trúng thì boss hiện “Giáp chặn tay trái — dùng tay phải”; chỉ cú đấm phải tiếp theo mới gây sát thương và chuyển trạng thái giáp ngược lại. Đòn bị chặn không đổi trạng thái này. Cú đầu tiên có thể dùng bất kỳ tay nào. Robot vẫn phát hoạt ảnh khi cú đấm bị giáp chặn, kèm tiếng kim loại và chữ “Đổi tay!”.
+**Điểm sáng tạo: giáp phản ứng.** Giáp chặn mọi cú đấm thường đứng riêng lẻ. Chỉ cú thứ hai của chuỗi hai cú đấm trúng liền nhau, cách nhau không quá 1,6 giây, mới xuyên giáp; cú thứ nhất bị chặn nhưng mở chuỗi. Robot vẫn phát hoạt ảnh khi cú đấm bị chặn, kèm tiếng kim loại và chữ “Đánh liền tay!”. Đấm nạp lực luôn xuyên giáp, nên là cách chắc ăn khi lỡ nhịp. Với bàn phím, hai cú trong chuỗi phải khác tay như combo màn 1; với camera, robot tự đổi tay nên chỉ cần nắm hai lần liền.
 
-Cơ chế giáp là quy tắc nhớ tay vừa đánh, không cần huấn luyện mô hình mới hoặc thêm hệ thống học hành vi. Phản kích đồng bộ từ đỡ hoàn hảo vẫn áp dụng, nhưng cú đấm thưởng chỉ gây sát thương khi lõi đang mở và dùng tay không bị chặn; nếu không hợp lệ, thưởng còn tới hết thời hạn ban đầu.
+Cơ chế giáp là quy tắc đếm chuỗi cú đấm, không cần huấn luyện mô hình mới hoặc thêm hệ thống học hành vi. Phản kích đồng bộ từ đỡ hoàn hảo vẫn áp dụng, nhưng cú đấm thưởng chỉ gây sát thương khi lõi đang mở và là cú xuyên giáp; nếu bị chặn, thưởng còn tới hết thời hạn ban đầu.
 
-Với boss, giáp phản ứng thay vai trò của combo đổi tay: đổi tay đúng thì gây sát thương nhưng boss không khựng, để cửa sổ lõi mở ba giây giữ nguyên nhịp. Boss không bị sóng xung kích đẩy lùi hay ngắt đòn; dùng sóng lên boss hiện “Giáp chặn sóng xung kích” và không tốn lượt hồi. Lướt vẫn tránh được vung tay. Hai lượt chắn của lá chắn MU2026 chỉ tiêu khi đòn thực sự làm mất máu, nên lướt hoặc cúi né thành công không tiêu lượt chắn.
+Với boss, giáp phản ứng thay vai trò của combo: cú xuyên giáp gây sát thương nhưng boss không khựng, để cửa sổ lõi mở ba giây giữ nguyên nhịp. Trong ba giây đó người chơi có đủ thời gian cho một chuỗi hai cú và một cú nạp lực nếu đã sẵn. Boss không bị sóng xung kích đẩy lùi hay ngắt đòn; dùng sóng lên boss hiện “Giáp chặn sóng xung kích” và không tốn lượt hồi. Lướt vẫn tránh được vung tay. Hai lượt chắn của lá chắn MU2026 chỉ tiêu khi đòn thực sự làm mất máu, nên lướt hoặc cúi né thành công không tiêu lượt chắn.
 
 Pha một, trên 80 máu: mỗi đòn báo trước 1,5 giây. Pha hai, từ 80 máu trở xuống: giáp đổi màu và báo trước còn 1,2 giây. Giữ nguyên hai kiểu đòn, cửa sổ lõi mở mặc định ba giây và luật giáp; không tạo bộ chiêu mới.
 
@@ -244,13 +259,13 @@ Khi boss hết máu và Ronaldo còn sống, dừng giao tranh và phát cảnh 
 
 ## 7. Tài nguyên, tiến trình và giao diện
 
-Máu người chơi 100 ở đầu mỗi màn. Không hồi tự động trong màn. Khi qua màn đặt lại 100 máu và xóa đòn đang chờ, đạn, thưởng phản kích, trạng thái giáp; chỉ màn 2 có độ bền máy phát, đặt lại 100 khi bắt đầu hoặc thử lại màn đó.
+Máu người chơi 100 ở đầu mỗi màn. Không hồi tự động trong màn. Riêng màn 1, máu mang qua các trận chốt; phá một chốt hồi 20 máu, tối đa 100. Khi qua màn đặt lại 100 máu và xóa đòn đang chờ, đạn, thưởng phản kích, trạng thái giáp; chỉ màn 2 có độ bền máy phát, đặt lại 100 khi bắt đầu hoặc thử lại màn đó.
 
-Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
+Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Ở màn 1, thua tại một chốt thì nút là “Thử lại chốt”: đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
 
 Một điểm hạ địch chỉ được ghi một lần. Khi hết máu robot/máy phát cùng lúc đạt mục tiêu cuối, xử lý sát thương của bước mô phỏng rồi xét thua trước thắng. Địch chết hoặc màn kết thúc ngừng mọi đòn đang chờ. Các thanh tiến độ khởi động là theo số địch, không chạy thêm theo thời gian.
 
-Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thay bộ đếm bằng thanh máu boss. Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Dùng tay trái/phải”. Bảng điều khiển bên cạnh hiện thời gian hồi còn lại của lướt và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả hai kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận. Trong màn chơi có bảng nhiệm vụ (đến cổng → hạ 4 binh → chọn giữ cổng cho ai → tiến vào thành phố, việc đang làm được tô sáng) và bản đồ nhỏ góc phải hiện Ronaldo, cổng, lính tuần và khung tầm nhìn.
+Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thay bộ đếm bằng thanh máu boss. Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Đánh liền tay!”. Bảng điều khiển bên cạnh chia hai cột tay trái/tay phải và hiện thời gian hồi còn lại của lướt, đấm nạp lực và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả ba kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận. Trong màn chơi có bảng nhiệm vụ (chốt 1 → chốt 2 → chốt 3 → cổng thành, mỗi dòng ghi số địch đã hạ / tổng; rồi chọn giữ cổng cho ai → tiến vào thành phố; việc đang làm được tô sáng) và bản đồ nhỏ góc phải hiện Ronaldo, cổng, lính tuần, binh gác các chốt (đỏ), chốt đã phá (xanh) và khung tầm nhìn. Bộ đếm “địch đã hạ” của màn 1 tính trên 11.
 
 Thành tích cuối hiển thị trạng thái hoàn thành chiến dịch, kết cục, ba quyết định, tổng số lần đỡ hoàn hảo và thời gian chiến đấu. Khi thử lại, hoàn nguyên lựa chọn và hỗ trợ của màn hiện tại, đồng thời giữ quyết định của các màn đã qua. Các chỉ số chiến đấu có hiệu lực trong trận. Kết cục dựa trên ba quyết định đã ghi.
 
@@ -260,13 +275,13 @@ Bật camera → đưa ít nhất một bàn tay vào khung → Sẵn sàng → 
 
 Khi không thấy tay hợp lệ, xóa trạng thái cử chỉ và bỏ đỡ/né ngay. Sau 0,8 giây mất dấu, tạm dừng toàn bộ mô phỏng. Đưa tay vào khung, chọn Tiếp tục rồi giơ một ngón trỏ; không phát đòn từ nắm tay đang giữ khi tay hiện lại. Rời cửa sổ hoặc chuyển trang cũng tạm dừng. Tắt camera giải phóng thiết bị.
 
-Mốc 120 ms, 0,8 giây và các ngưỡng góc ngón tay là giá trị ban đầu. Đã kiểm tự động và luồng camera bằng ảnh mẫu; độ nhạy, góc tay và độ trễ với người chơi thật chưa được xác minh. Cần chơi thử trước khi chốt.
+Mốc 70 ms, 0,3 giây giữa hai cú đấm, 0,8 giây và các ngưỡng góc ngón tay là giá trị ban đầu. Đã kiểm tự động và luồng camera bằng ảnh mẫu; độ nhạy, góc tay và độ trễ với người chơi thật chưa được xác minh. Cần chơi thử trước khi chốt.
 
 ## 9. Khối lượng thực hiện và tài nguyên dùng lại
 
 - Một hệ thống nhận diện cử chỉ bàn tay và điều khiển robot dùng xuyên suốt.
 - Một bộ hành động đấm/đỡ/cúi né; phản kích và phản đạn dựa trên thời điểm đỡ sẵn có.
-- Hai kỹ năng có thời gian hồi (lướt, sóng xung kích) và combo đổi tay, đều chạy trên cùng bộ nhận diện bàn tay; đã có trong demo màn 1.
+- Ba kỹ năng có thời gian hồi (lướt, đấm nạp lực, sóng xung kích) và combo đổi tay, đều chạy trên cùng bộ nhận diện bàn tay chia vai hai tay; đã có trong demo màn 1.
 - Hai vai trò địch thường: xung kích và pháo thủ; có thể dùng chung mô hình đổi màu/đạo cụ.
 - Một boss, hai kiểu đòn, một trạng thái nhớ tay vừa đánh.
 - Ba màn có bố cục và mục tiêu riêng, cùng bộ mô-đun thành phố. Chỉ cần thêm cổng ở màn 1, máy phát ở màn 2, thiết bị gây nhiễu ở màn 3.
@@ -277,12 +292,12 @@ Khối lượng gameplay được giữ ở mức vừa phải theo thiết kế
 
 ## 10. Thứ tự làm và nghiệm thu
 
-1. Nhận diện nắm/xòe/chữ V/một ngón/ba ngón và vuốt chữ V; xử lý mất dấu, đòn một lần và hoạt ảnh robot.
-2. Hoàn thành một binh cận chiến với ba hành động, đỡ hoàn hảo, combo đổi tay, lướt và sóng xung kích; lắp thành màn 1.
+1. Nhận diện nắm/xòe/chữ V/một ngón/ba ngón, chia vai hai tay theo nửa khung và hướng chỉ ngang; xử lý mất dấu, đòn một lần và hoạt ảnh robot.
+2. Hoàn thành một binh cận chiến với ba hành động, đỡ hoàn hảo, combo đổi tay, lướt, đấm nạp lực và sóng xung kích; lắp thành màn 1.
 3. Thêm một loại đạn có thể phản lại, độ bền máy phát và điều kiện màn 2.
 4. Dùng lại đỡ/cúi né, thêm lõi mở và giáp nhớ tay để làm boss màn 3.
 5. Nối ba quyết định vào thời điểm giữa màn, áp dụng hỗ trợ theo lựa chọn và phát cảnh kết tương ứng khi thắng boss.
 
-Kiểm tra: đấm giữ tay không lặp; đỡ giữ tay không liên tục nhận hoàn hảo; chỉ hai cú trúng bằng hai tay khác nhau trong 1,6 giây mới làm địch khựng; lướt né được đòn cận chiến và chờ đủ 1,8 giây mới lướt lại; vuốt chậm, dọc hoặc ngắt quãng không lướt; sóng xung kích ngoài tầm không tốn lượt hồi, ba ngón giữ nguyên chỉ bắn một lần; lướt né đạn làm máy phát mất 20; lướt không thoát tia quét; boss không bị sóng đẩy lùi; phản đạn chỉ đổi hướng một lần; cúi né đạn gây đúng sát thương máy phát; boss chỉ nhận đòn đúng tay khi lõi mở; mất dấu giữa lúc đạn bay không gây thiệt hại; thử lại màn đặt lại đúng trạng thái. Thử nhiều lần từng động tác và đo độ trễ trước khi chốt thông số.
+Kiểm tra: đấm giữ tay không lặp; đỡ giữ tay không liên tục nhận hoàn hảo; tay trái không đấm, tay phải không lướt hoặc cúi; chỉ hai cú trúng bằng hai tay robot khác nhau trong 1,6 giây mới làm địch khựng; lướt né được đòn cận chiến và chờ đủ 1,8 giây mới lướt lại; chỉ ngang giữ nguyên chỉ lướt một lần; giữ nắm dưới 1 giây không ra đấm nạp lực, mất dấu tay phải xóa phần đã nạp, đấm nạp lực ngoài tầm không tốn lượt hồi; xòe tay với ngón út cong nhẹ vẫn là đỡ, không bắn sóng; sóng xung kích ngoài tầm không tốn lượt hồi, ba ngón giữ nguyên chỉ bắn một lần; lướt né đạn làm máy phát mất 20; lướt không thoát tia quét; boss không bị sóng đẩy lùi; phản đạn chỉ đổi hướng một lần; cúi né đạn gây đúng sát thương máy phát; boss chỉ nhận cú thứ hai của chuỗi hoặc đấm nạp lực khi lõi mở; mất dấu giữa lúc đạn bay không gây thiệt hại; thử lại màn đặt lại đúng trạng thái. Thử nhiều lần từng động tác và đo độ trễ trước khi chốt thông số.
 
 Tiêu chí hoàn thành gồm chơi liên tiếp ba màn, thử lại độc lập, điều khiển robot bằng camera và nhận đúng hậu quả ở mỗi màn. Đối chiếu đủ tám chuỗi quyết định với bảng ở mục 2. Kiểm thêm lần sửa máy phát sau địch thứ ba, dấu báo sớm ở từng pháo thủ, cảnh báo tia quét sớm 0,3 giây, hai lượt chắn, thời gian mở lõi đầu pha hai, bảng danh sách trạm tạm ở bốn biến thể kết C và việc khôi phục trạng thái khi thử lại. Hết máu là thất bại trong trận. Cả ba cảnh kết được mở từ trạng thái thắng trận boss. Các nhánh này hiện ở giai đoạn thiết kế.

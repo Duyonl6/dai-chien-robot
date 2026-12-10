@@ -129,3 +129,35 @@ test('stage 1 choice pauses after second enemy, records engineers or civilians, 
   assert.equal(g.choice,null);
   assert.equal(g.phase,'ready');
 });
+test('power punch deals 20, keeps the counter bonus, and only spends its cooldown when it lands',()=>{
+  const g=new Combat();g.start();
+  assert.equal(g.punch('left',{power:true}),false);
+  assert.equal(g.powerReadyAt,0,'out of range keeps the charge');
+  assert.match(g.message,/NGOÀI TẦM/);
+  advance(g,2.2);advance(g,.8);g.input(true,false);advance(g,.45);g.input(false,false);
+  assert.ok(g.time<g.bonusUntil);
+  assert.ok(g.punch('right',{power:true}));
+  assert.equal(g.enemyHp,20);assert.ok(g.time<g.bonusUntil,'power punch does not consume the counter');
+  advance(g,.5);
+  assert.equal(g.punch('left',{power:true}),false);
+  assert.match(g.message,/ĐANG HỒI/);
+  assert.ok(g.punch('left'));assert.equal(g.enemyHp,0,'the stored counter still doubles the next normal punch');
+  g.reset();assert.equal(g.powerReadyAt,0);
+});
+test('camera punches alternate the robot fists so two quick hits make a combo',()=>{
+  const g=inRange();
+  assert.equal(g.nextHand(),'right');assert.ok(g.punch(g.nextHand()));
+  assert.equal(g.nextHand(),'left');advance(g,.5);assert.ok(g.punch(g.nextHand()));
+  assert.ok(g.time<g.staggerUntil);
+});
+test('a punch thrown too soon is buffered and lands as soon as the gap allows',()=>{
+  const g=inRange();
+  assert.ok(g.punch('right'));
+  advance(g,.1);
+  assert.equal(g.punch('left'),false);assert.equal(g.enemyHp,30);
+  advance(g,.25);
+  assert.equal(g.enemyHp,20,'buffered punch landed');assert.equal(g.lastHand,'left');
+  advance(g,.1);assert.equal(g.punch('right'),false);
+  g.pause();g.resume();advance(g,1);
+  assert.equal(g.enemyHp,20,'pausing drops the buffered punch');
+});

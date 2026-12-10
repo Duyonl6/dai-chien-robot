@@ -1,0 +1,47 @@
+[
+ {
+  "name": "track-0",
+  "file": "mr/vet-trai/mon_00.png",
+  "width": 256
+ },
+ {
+  "name": "track-1",
+  "file": "mr/vet-trai/mon_01.png",
+  "width": 256
+ },
+ {
+  "name": "track-2",
+  "file": "mr/vet-trai/mon_02.png",
+  "width": 256
+ },
+ {
+  "name": "track-3",
+  "file": "mr/vet-trai/mon_03.png",
+  "width": 256
+ },
+ {
+  "name": "mud-4",
+  "file": "mr/vet-trai/mon_04.png",
+  "width": 128
+ },
+ {
+  "name": "mud-5",
+  "file": "mr/vet-trai/mon_05.png",
+  "width": 128
+ },
+ {
+  "name": "mud-6",
+  "file": "mr/vet-trai/mon_06.png",
+  "width": 128
+ },
+ {
+  "name": "mud-7",
+  "file": "mr/vet-trai/mon_07.png",
+  "width": 128
+ },
+ {
+  "name": "mud-8",
+  "file": "mr/vet-trai/mon_08.png",
+  "width": 128
+ }
+]

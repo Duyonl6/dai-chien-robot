@@ -1,47 +1,28 @@
 // Bản đồ màn 1 (Manchester United — Cổng thành, 2046), phong cách nhập vai 2.5D vẽ tay.
-// 1. Nền liền một tấm (ground-painter.js): texture đất / đá lát / nhựa đường / cỏ khô vẽ tay, mép răng cưa, vết cháy, nứt, gạch vụn
-// 2. Đồ vật rời từ atlas m1-props.webp (+ json đo chân hình thoi), mỗi món có trạng thái (cổng đóng/mở, cầu kéo/hạ, hầm đóng/mở)
-// 3. Sắp chiều sâu topo, va chạm theo ô, đường BFS tới cổng, điểm sinh địch và mốc cốt truyện v1.6
-// 4. Map mở: đại lộ, quảng trường trước cổng, khu đất trống; nhà gạch dồn ra mép khối phố
+// 1. Nền liền một tấm (ground-painter.js): texture đất / đá lát / nhựa đường / cỏ khô / sân cỏ cháy / bùn trại vẽ tay
+// 2. Đồ vật rời từ atlas m1-props.webp + m1-props2.webp (+ json đo chân hình thoi), có trạng thái (cổng, cầu hàng, hầm, barie)
+// 3. Sắp chiều sâu topo, va chạm theo ô (lưới tra nhanh), đường BFS, 4 trận: 3 chốt chặn + cổng thành (v1.9)
+// 4. Bố cục 110×70 ô ở stage1-layout.js: phố Stretford → sân vận động đổ nát → trại quân MU2026 → cổng thành
 
 import {WORLD_PX, buildGroundCanvas, planScatter, hash2} from './ground-painter.js';
+import {MAP_WIDTH, MAP_HEIGHT, BOUNDS, MATERIALS, PITCH_RECT, ENCOUNTER_GEOMETRY, STAGE1_MARKERS,
+  baseMaterialAt, roadMarkingAt, placeProps} from './stage1-layout.js';
 
-export const MAP_WIDTH = 76;
-export const MAP_HEIGHT = 48;
+export {MAP_WIDTH, MAP_HEIGHT, MATERIALS, STAGE1_MARKERS, ENCOUNTER_GEOMETRY};
 export const TILE_WIDTH = 96;
 export const TILE_HEIGHT = 48;
 const REFERENCE_UNIT = 132;
 const WALK_SPEED = 7.4;
 const WALK_RADIUS = 0.28;
+export const ENCOUNTER_ORDER = Object.freeze(Object.keys(ENCOUNTER_GEOMETRY));
 
-export const MATERIALS = Object.freeze({
-  ASPHALT: 0,
-  SIDEWALK: 1,
-  DIRT: 2,
-  GRASS: 3
-});
-
-export const STAGE1_MARKERS = Object.freeze({
-  playerStart: {x: 10.2, y: 23.0, label: 'Điểm xuất phát Ronaldo'},
-  gateZone: {x: 58.6, y: 22.8, label: 'Cổng thành phố MU'},
-  cargoBridge: {x: 63.9, y: 13.7, label: 'Cầu hàng · Đội kỹ sư'},
-  evacTunnel: {x: 63.9, y: 31.2, label: 'Đường hầm sơ tán'},
-  occlusionTree: {x: 12.8, y: 26.8, label: 'Cây khô thử che khuất'},
-  occlusionWall: {x: 23.6, y: 28.2, label: 'Góc tường thử che khuất'},
-  enemySpawns: [
-    {id: 'enemy-1', x: 61.9, y: 21.6, label: 'Địch 1 · Xung kích'},
-    {id: 'enemy-2', x: 61.9, y: 24.2, label: 'Địch 2 · Xung kích'},
-    {id: 'enemy-3', x: 60.9, y: 19.4, label: 'Địch 3 · Sau lựa chọn'},
-    {id: 'enemy-4', x: 60.9, y: 26.2, label: 'Địch 4 · Đợt cuối'}
-  ]
-});
-
-// sprite: tên trong m1-props.json; flip: lật ngang (đổi trục dài x <-> y).
+// sprite: tên trong m1-props.json / m1-props2.json; flip: lật ngang (đổi trục dài x <-> y).
 // Công trình: chân hình thoi khớp đúng ô (wTiles theo trục x, hTiles theo trục y).
 // Vật nhỏ (point): rộng cố định theo điểm ảnh ở tỉ lệ chuẩn, đặt theo tâm chân.
-// light: nguồn sáng {color, r (ô), power, flicker, ox, oy (tỉ lệ trong ảnh)}; fire: có lửa động.
+// light: nguồn sáng {color, r (ô), power, flicker, ox, oy (tỉ lệ trong ảnh)}; fire: có lửa động; spot: đèn pha quét.
 const FIRE = {color: [255, 150, 64], r: 5.2, power: 1, flicker: 1};
 const LAMP = {color: [255, 186, 100], r: 3.8, power: 0.8, flicker: 0.25};
+const SPOT = {color: [236, 240, 255], r: 1.6, power: 0.55, flicker: 0};
 export const PROP_TYPES = Object.freeze({
   house: {sprite: 'house', wTiles: 5.4, hTiles: 2.0, solid: true, kind: 'building', label: 'Dãy nhà gạch đỏ'},
   houseSE: {sprite: 'house', flip: true, wTiles: 2.0, hTiles: 5.4, solid: true, kind: 'building', label: 'Dãy nhà gạch đỏ'},
@@ -49,11 +30,36 @@ export const PROP_TYPES = Object.freeze({
   grandHouseSE: {sprite: 'grand', flip: true, wTiles: 3.0, hTiles: 3.6, solid: true, kind: 'building', label: 'Tòa góc 3 tầng'},
   workshop: {sprite: 'workshop', wTiles: 5.4, hTiles: 2.0, solid: true, kind: 'building', label: 'Xưởng gạch cũ'},
   workshopSE: {sprite: 'workshop', flip: true, wTiles: 2.0, hTiles: 5.4, solid: true, kind: 'building', label: 'Xưởng gạch cũ'},
+  pub: {sprite: 'pub', wTiles: 3.6, hTiles: 3.0, solid: true, kind: 'building', label: 'Quán rượu góc phố'},
   gate: {sprite: 'gate', openSprite: 'gateOpen', flip: true, wTiles: 1.5, hTiles: 6.2, solid: true, kind: 'gate', label: 'Cổng thành MU'},
   wall: {sprite: 'wall', flip: true, wTiles: 0.45, hTiles: 3.55, solid: true, kind: 'wall', label: 'Tường thành gạch'},
   wallSE: {sprite: 'wall', wTiles: 3.55, hTiles: 0.45, solid: true, kind: 'wall', label: 'Tường thành gạch'},
   cargoDock: {sprite: 'dock', openSprite: 'dockDown', flip: true, wTiles: 1.4, hTiles: 4.6, solid: true, kind: 'story', animated: true, label: 'Cầu hàng · Đội kỹ sư'},
   tunnelHatch: {sprite: 'tunnel', openSprite: 'tunnelOpen', wTiles: 2.5, hTiles: 3.0, solid: true, kind: 'story', animated: true, label: 'Cửa hầm sơ tán'},
+  // Sân vận động đổ nát
+  stand: {sprite: 'stand', wTiles: 7.0, hTiles: 2.8, solid: true, kind: 'building', light: {...FIRE, r: 3.2, power: 0.6, ox: 0.44, oy: 0.52}, label: 'Khán đài sân vận động'},
+  standW: {sprite: 'stand', flip: true, wTiles: 2.8, hTiles: 7.0, solid: true, kind: 'building', light: {...FIRE, r: 3.2, power: 0.6, ox: 0.44, oy: 0.52}, label: 'Khán đài sân vận động'},
+  standRuin: {sprite: 'standRuin', wTiles: 7.0, hTiles: 2.8, solid: true, kind: 'ruin', label: 'Khán đài sập'},
+  standRuinE: {sprite: 'standRuin', flip: true, wTiles: 2.8, hTiles: 7.0, solid: true, kind: 'ruin', label: 'Khán đài sập'},
+  floodlight: {sprite: 'floodlight', point: 150, wTiles: 0.9, hTiles: 0.9, solid: true, kind: 'lamp', label: 'Cột đèn pha sân vận động đã tắt'},
+  goal: {sprite: 'goal', point: 150, wTiles: 0.7, hTiles: 0.7, solid: true, kind: 'debris', label: 'Khung cầu môn cong vênh'},
+  seats: {sprite: 'seats', point: 120, wTiles: 0.8, hTiles: 0.8, solid: true, kind: 'debris', label: 'Đống ghế khán đài'},
+  girder: {sprite: 'girder', point: 150, wTiles: 0.9, hTiles: 0.9, solid: true, kind: 'debris', label: 'Dầm thép gãy'},
+  scoreboard: {sprite: 'scoreboard', point: 170, wTiles: 1.0, hTiles: 1.0, solid: true, kind: 'debris', label: 'Bảng tỉ số vỡ'},
+  // Trại quân MU2026
+  tent: {sprite: 'tent', flip: true, wTiles: 3.0, hTiles: 2.4, solid: true, kind: 'building', light: {...LAMP, r: 2.2, power: 0.45, oy: 0.55}, label: 'Lều quân sự MU2026'},
+  tower: {sprite: 'tower', wTiles: 1.6, hTiles: 1.6, solid: true, kind: 'tower', spot: {angle: 2.6, sweep: 0.8, speed: 0.5, len: 7}, label: 'Tháp canh MU2026'},
+  spotlight: {sprite: 'spotlight', point: 110, wTiles: 0.8, hTiles: 0.8, solid: true, kind: 'lamp', label: 'Đèn pha di động'},
+  fence: {sprite: 'fence', wTiles: 3.2, hTiles: 0.4, solid: true, kind: 'fence', label: 'Hàng rào thép gai'},
+  fenceSE: {sprite: 'fence', flip: true, wTiles: 0.4, hTiles: 3.2, solid: true, kind: 'fence', label: 'Hàng rào thép gai'},
+  tank: {sprite: 'tank', wTiles: 4.0, hTiles: 2.2, solid: true, kind: 'vehicle', label: 'Xe tăng MU2026'},
+  tankSE: {sprite: 'tank', flip: true, wTiles: 2.2, hTiles: 4.0, solid: true, kind: 'vehicle', label: 'Xe tăng MU2026'},
+  barie: {sprite: 'barie', openSprite: 'barieOpen', flip: true, wTiles: 1.4, hTiles: 8.6, solid: false, kind: 'checkpoint', label: 'Barie chốt MU2026'},
+  container: {sprite: 'container', wTiles: 3.6, hTiles: 1.4, solid: true, kind: 'depot', label: 'Container quân sự'},
+  generator: {sprite: 'generator', point: 104, wTiles: 0.7, hTiles: 0.7, solid: true, kind: 'depot', label: 'Máy phát điện'},
+  ammo: {sprite: 'ammo', point: 112, wTiles: 0.8, hTiles: 0.8, solid: true, kind: 'depot', label: 'Chồng thùng đạn'},
+  gunPit: {sprite: 'gunPit', wTiles: 1.8, hTiles: 1.8, solid: true, kind: 'barrier', label: 'Ụ súng bao cát'},
+  // Đồ cũ (bản 09/12)
   armoredVan: {sprite: 'van', wTiles: 1.6, hTiles: 2.4, solid: true, kind: 'vehicle', label: 'Xe thiết giáp MU2026'},
   armoredVanSE: {sprite: 'van', flip: true, wTiles: 2.4, hTiles: 1.6, solid: true, kind: 'vehicle', label: 'Xe thiết giáp MU2026'},
   carWreck: {sprite: 'car', wTiles: 2.6, hTiles: 0.95, solid: true, kind: 'vehicle', light: {...FIRE, r: 3.6, ox: 0.6, oy: 0.45}, fire: {ox: 0.6, oy: 0.5, size: 0.3}, label: 'Xe con cháy'},
@@ -77,6 +83,7 @@ export const PROP_TYPES = Object.freeze({
   treeBurnt: {sprite: 'treeBurnt', point: 118, wTiles: 0.56, hTiles: 0.56, solid: true, kind: 'tree', label: 'Cây cháy đen'},
   treeAutumn: {sprite: 'treeAutumn', point: 146, wTiles: 0.56, hTiles: 0.56, solid: true, kind: 'tree', label: 'Cây lá úa'}
 });
+export {SPOT};
 
 export function propBox(item) {
   const def = PROP_TYPES[item.type];
@@ -91,173 +98,21 @@ export function unproject(x, y) {
   return {x: x / TILE_WIDTH + y / TILE_HEIGHT, y: y / TILE_HEIGHT - x / TILE_WIDTH};
 }
 
-
-
 function hashTile(x, y) {
   return Math.abs((x * 37 + y * 53 + x * y * 13 + 7) % 6);
 }
 
-// Map mở: đại lộ chính chạy tới cổng, hai phố ngang, hai phố dọc phía tây, còn lại là quảng trường
-// đá lát trước cổng và các bãi đất trống, bãi cỏ khô; nhà gạch dồn ra mép khối phố.
-function baseMaterialAt(x, y) {
-  const mainBoulevard = y >= 20 && y <= 25 && x >= 1 && x <= 65;
-  const westCross = x >= 16 && x <= 19 && y >= 4 && y <= 43;
-  const parkCross = x >= 34 && x <= 37 && y >= 4 && y <= 43;
-  const gateCross = x >= 60 && x <= 62 && y >= 11 && y <= 34;
-  const northStreet = y >= 8 && y <= 10 && x >= 3 && x <= 44;
-  const southStreet = y >= 35 && y <= 37 && x >= 3 && x <= 44;
-  if (mainBoulevard || westCross || parkCross || gateCross || northStreet || southStreet) return MATERIALS.ASPHALT;
+const STAGE1_PROPS = placeProps(PROP_TYPES);
 
-  // Vỉa hè đá lát dọc đại lộ và phố; quảng trường đá lát trước cổng.
-  const boulevardWalk = (y === 18 || y === 19 || y === 26 || y === 27) && x >= 2 && x <= 45;
-  const crossWalk =
-    ([14, 15, 20, 21, 32, 33, 38, 39].includes(x) && y >= 4 && y <= 43) ||
-    ((y === 7 || y === 11 || y === 34 || y === 38) && x >= 3 && x <= 44);
-  const gatePlaza = x >= 46 && x <= 65 && y >= 12 && y <= 33 &&
-    !((x - 52) ** 2 / 30 + (y - 15) ** 2 / 6 < 1) && !((x - 51) ** 2 / 26 + (y - 30) ** 2 / 7 < 1);
-  if (boulevardWalk || crossWalk || gatePlaza) {
-    if (x === 12 && y === 26) return MATERIALS.GRASS;
-    return MATERIALS.SIDEWALK;
-  }
-
-  // Bãi cỏ khô: công viên cũ, khoảnh vườn, ngoại ô.
-  const southPark = x >= 22 && x <= 31 && y >= 29 && y <= 33;
-  const northPark = x >= 40 && x <= 45 && y >= 12 && y <= 17;
-  const westGarden = x >= 4 && x <= 9 && y >= 31 && y <= 33;
-  const plazaLawn = (x - 52) ** 2 / 30 + (y - 15) ** 2 / 6 < 1 || (x - 51) ** 2 / 26 + (y - 30) ** 2 / 7 < 1;
-  const outskirts = x <= 2 || x >= 68 || y <= 2 || y >= 44;
-  if (southPark || northPark || westGarden || plazaLawn || outskirts) return MATERIALS.GRASS;
-
-  // Còn lại: bãi đất nện trống (đất mở, đi lại tự do).
-  return MATERIALS.DIRT;
+// Dải chặn của chốt chưa phá (cả dải), hoặc phần ngoài khe barie (luôn chặn).
+export function stripBlocks(strip, cleared, x, y, r = WALK_RADIUS) {
+  if (!strip || x + r <= strip.x0 || x - r >= strip.x1) return false;
+  return !cleared || y - r < strip.y0 || y + r > strip.y1;
 }
 
-function roadMarkingAt(x, y, material) {
-  if (material !== MATERIALS.ASPHALT) return null;
-  if ((x === 64 || x === 65) && y >= 20 && y <= 25) return 'hazard';
-  const inCrossX = (x >= 16 && x <= 19) || (x >= 34 && x <= 37) || (x >= 60 && x <= 62);
-  const inBoulevard = y >= 20 && y <= 25;
-  if ([15, 20, 33, 38, 59].includes(x) && inBoulevard) return 'crosswalkX';
-  if ((y === 19 || y === 26) && inCrossX) return 'crosswalkY';
-  if (!(inCrossX && inBoulevard)) {
-    if (y === 22 && x >= 3 && x <= 58 && x % 2 === 1 && ![15, 20, 33, 38].includes(x)) return 'dashX';
-    if ([17, 35].includes(x) && y >= 5 && y <= 42 && y % 2 === 0 && (y < 19 || y > 26)) return 'dashY';
-    if (y === 25 && [8, 25, 43, 57].includes(x)) return 'manhole';
-  }
-  return null;
+function outOfBounds(x, y, r = WALK_RADIUS) {
+  return x < BOUNDS.minX + r || y < BOUNDS.minY + r || x > BOUNDS.maxX - r || y > BOUNDS.maxY - r;
 }
-
-function lot(id, type, x0, y0, extra = {}) {
-  const def = PROP_TYPES[type];
-  return {id, type, x: x0 + def.wTiles / 2, y: y0 + def.hTiles / 2, ...extra};
-}
-
-function pin(id, type, cx, cy, extra = {}) {
-  return {id, type, x: cx, y: cy, ...extra};
-}
-
-const STAGE1_PROPS = [
-  // === Rìa bắc (sau phố Bắc, y 2..6): dãy nhà nhìn ra phố ===
-  lot('sky-n1', 'house', 3.4, 4.4),
-  lot('sky-n2', 'grandHouse', 9.4, 3.2),
-  lot('sky-n3', 'house', 22.2, 4.4),
-  lot('sky-n4', 'grandHouse', 27.8, 3.2),
-  lot('sky-n5', 'workshop', 39.6, 4.4),
-  // === Rìa nam (sau phố Nam, y 39..43) ===
-  lot('sky-s1', 'house', 3.4, 39.4),
-  lot('sky-s2', 'grandHouse', 9.4, 39.4),
-  lot('sky-s3', 'workshop', 22.2, 39.4),
-  lot('sky-s4', 'house', 27.8, 41.6),
-  lot('sky-s5', 'house', 39.6, 39.4),
-
-  // === Khối tây bắc (x 4..13, y 12..17): một dãy nhà, còn lại là bãi đất ===
-  lot('b-wn-house', 'house', 4.4, 12.2),
-  pin('tree-wn-1', 'tree', 11.6, 13.2),
-  lot('crates-wn', 'crates', 9.2, 15.2),
-  // === Khối tây nam (x 4..13, y 28..33): tòa góc + cây thử che khuất ===
-  lot('b-ws-grand', 'grandHouse', 9.6, 29.2),
-  pin('demo-tree-1', 'tree', 12.8, 26.8),
-  pin('tree-ws-yard', 'treeBurnt', 6.2, 30.0),
-  // === Khối giữa bắc (x 22..31, y 12..17): xưởng cũ, bãi đất trống phía trước ===
-  lot('b-mn-work', 'workshop', 24.4, 12.2),
-  pin('tree-mn-1', 'treeAutumn', 22.8, 16.4),
-  pin('tree-mn-2', 'tree', 30.4, 16.2),
-  // === Khối giữa nam: góc tường thử che khuất + vườn cỏ khô ===
-  lot('demo-wall-se', 'wallSE', 22.0, 28.0),
-  lot('demo-wall-sw', 'wall', 22.0, 28.45),
-  pin('demo-tree-2', 'treeAutumn', 24.4, 30.4),
-  pin('tree-park-2', 'tree', 27.4, 31.4),
-  lot('b-ms-grand', 'grandHouse', 27.9, 29.0),
-  // === Bãi cỏ bắc trạm kiểm soát (x 40..45) ===
-  pin('tree-cn-1', 'treeBurnt', 41.4, 13.6),
-  pin('tree-cn-2', 'tree', 44.2, 16.4),
-  lot('b-cs-grand', 'grandHouseSE', 40.4, 29.0),
-
-  // === Ngoại ô ===
-  pin('tree-out-w1', 'tree', 1.6, 17.6),
-  pin('tree-out-w2', 'treeBurnt', 1.6, 28.4),
-  pin('tree-out-e1', 'tree', 69.5, 7.5),
-  pin('tree-out-e2', 'treeAutumn', 70.5, 42.5),
-
-  // === Đèn dầu dọc đại lộ (mất điện: đèn điện tắt, chỉ còn đèn dầu) ===
-  pin('lamp-1', 'lamp', 8.2, 19.1),
-  pin('lamp-2', 'lamp', 14.6, 19.1),
-  pin('lamp-3', 'deadLamp', 21.4, 19.1),
-  pin('lamp-4', 'lamp', 28.0, 19.1),
-  pin('lamp-5', 'lamp', 39.4, 19.1),
-  pin('lamp-6', 'lamp', 47.0, 18.6),
-  pin('lamp-7', 'lamp', 55.2, 18.6),
-  pin('lamp-8', 'deadLamp', 8.2, 26.8),
-  pin('lamp-9', 'lamp', 21.0, 26.8),
-  pin('lamp-10', 'lamp', 32.6, 26.8),
-  pin('lamp-11', 'lamp', 39.2, 26.8),
-  pin('lamp-12', 'lamp', 55.2, 27.2),
-  pin('lamp-13', 'lamp', 49.0, 13.0),
-  pin('lamp-14', 'lamp', 49.0, 32.6),
-
-  // === Đống đổ nát dọc đường: xe cháy, thùng lửa, chậu lửa ===
-  lot('wreck-1', 'carWreck', 5.0, 16.0),
-  lot('wreck-2', 'carWreckSE', 30.6, 22.3),
-  lot('wreck-3', 'carWreck', 42.0, 23.8),
-  lot('bus-1', 'busWreck', 46.6, 26.8),
-  pin('fire-1', 'fireBarrel', 13.6, 17.4),
-  pin('fire-2', 'fireBarrel', 24.0, 26.2),
-  pin('fire-3', 'barrelGroup', 31.0, 17.4),
-  pin('fire-4', 'brazier', 47.6, 19.2),
-  pin('fire-5', 'fireBarrel', 52.6, 27.0),
-  pin('fire-6', 'brazier', 58.0, 18.2),
-  pin('fire-7', 'fireBarrel', 58.2, 27.8),
-  pin('fire-8', 'barrelGroup', 6.4, 34.2),
-  pin('fire-9', 'brazier', 56.2, 19.6),
-  pin('fire-10', 'brazier', 56.2, 26.2),
-  pin('tyres-1', 'tyres', 27.0, 17.0),
-  pin('tyres-2', 'tyres', 45.2, 29.6),
-  lot('crates-1', 'crates', 52.4, 17.6),
-
-  // === Trạm kiểm soát MU2026 giữa đại lộ ===
-  lot('van-check', 'armoredVanSE', 43.6, 18.6),
-  lot('bar-mid-n', 'barrierSE', 29.6, 19.0),
-  lot('bar-mid-s', 'sandbags', 41.0, 26.9),
-  lot('concrete-1', 'concrete', 36.8, 17.6),
-  pin('alarm-check', 'alarm', 49.8, 26.6, {phase: 0.5}),
-  pin('alarm-mid', 'alarm', 38.4, 18.7, {phase: 1.9}),
-  pin('hog-1', 'hedgehog', 53.6, 20.2),
-  pin('hog-2', 'hedgehog', 53.6, 25.8),
-
-  // === Cổng thành, cầu hàng (đội kỹ sư) và đường hầm (đoàn dân) ===
-  lot('story-bridge', 'cargoDock', 63.0, 11.4),
-  lot('story-tunnel', 'tunnelHatch', 62.6, 29.8),
-  lot('van-gate', 'armoredVan', 58.6, 13.6),
-  lot('bar-gate-n', 'barrier', 63.8, 17.4),
-  lot('bar-gate-s', 'barrier', 63.8, 26.8),
-  pin('alarm-gate-n', 'alarm', 64.9, 19.0, {phase: 0.0}),
-  pin('alarm-gate-s', 'alarm', 64.9, 26.9, {phase: 1.5}),
-  lot('gate-wall-n2', 'wall', 66.25, 12.8),
-  lot('gate-wall-n1', 'wall', 66.25, 16.35),
-  lot('city-gate', 'gate', 66.0, 19.9),
-  lot('gate-wall-s1', 'wall', 66.25, 26.1),
-  lot('gate-wall-s2', 'wall', 66.25, 29.65)
-];
 
 export function buildStage1Layout() {
   const materials = Array.from({length: MAP_HEIGHT}, (_, y) =>
@@ -295,19 +150,45 @@ export function buildStage1Layout() {
     const rx = def.wTiles / 2, ry = def.hTiles / 2;
     return {...def, ...item, rx, ry, minX: item.x - rx, maxX: item.x + rx, minY: item.y - ry, maxY: item.y + ry};
   });
+  const propGrid = buildPropGrid(props);
 
+  // Lớp đi được tĩnh (chốt coi như đóng): chỉ để xem lớp và kiểm thử
   const walkable = Array.from({length: MAP_HEIGHT}, (_, y) =>
     Array.from({length: MAP_WIDTH}, (_, x) => {
-      if (x < 3 || y < 6 || x > 65 || y > 39) return false;
       const cx = x + 0.5, cy = y + 0.5;
-      return !props.some(p => p.solid && Math.abs(cx - p.x) < p.rx + WALK_RADIUS && Math.abs(cy - p.y) < p.ry + WALK_RADIUS);
+      if (outOfBounds(cx, cy)) return false;
+      if (Object.values(ENCOUNTER_GEOMETRY).some(g => stripBlocks(g.strip, false, cx, cy))) return false;
+      return !gridHit(propGrid, props, cx, cy, false);
     }));
 
   return {
     width: MAP_WIDTH,
     height: MAP_HEIGHT,
-    layers: {ground, props, walkable, animated: props.filter(p => p.animated), markers: STAGE1_MARKERS}
+    layers: {ground, props, walkable, propGrid, animated: props.filter(p => p.animated), markers: STAGE1_MARKERS}
   };
+}
+
+// Lưới tra nhanh: mỗi ô giữ chỉ số các đồ vật đặc mà chân (nở thêm bán kính đi) chạm tới.
+function buildPropGrid(props) {
+  const grid = Array.from({length: MAP_WIDTH * MAP_HEIGHT}, () => []);
+  props.forEach((p, i) => {
+    if (!p.solid) return;
+    const x0 = Math.max(0, Math.floor(p.minX - WALK_RADIUS)), x1 = Math.min(MAP_WIDTH - 1, Math.floor(p.maxX + WALK_RADIUS));
+    const y0 = Math.max(0, Math.floor(p.minY - WALK_RADIUS)), y1 = Math.min(MAP_HEIGHT - 1, Math.floor(p.maxY + WALK_RADIUS));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y * MAP_WIDTH + x].push(i);
+  });
+  return grid;
+}
+
+function gridHit(grid, props, x, y, gateOpen) {
+  const cx = Math.floor(x), cy = Math.floor(y);
+  if (cx < 0 || cy < 0 || cx >= MAP_WIDTH || cy >= MAP_HEIGHT) return false;
+  for (const i of grid[cy * MAP_WIDTH + cx]) {
+    const p = props[i];
+    if (p.type === 'gate' && gateOpen) continue;
+    if (Math.abs(x - p.x) < p.rx + WALK_RADIUS && Math.abs(y - p.y) < p.ry + WALK_RADIUS) return true;
+  }
+  return false;
 }
 
 // Topological isometric depth sort: handles point objects (trees, lamps) & rectangular structures (walls, houses, gate).
@@ -388,7 +269,9 @@ function loadJson(name) {
   return fetch(new URL('./assets/' + name, import.meta.url).href).then(r => r.json());
 }
 
-const GROUND_FILES = {dirt: ['m1-dat.webp', 'm1-dat-2.webp'], cobble: ['m1-da-lat.webp'], asphalt: ['m1-nhua.webp'], grass: ['m1-co.webp']};
+const GROUND_FILES = {dirt: ['m1-dat.webp', 'm1-dat-2.webp'], cobble: ['m1-da-lat.webp'], asphalt: ['m1-nhua.webp'], grass: ['m1-co.webp'],
+  pitch: ['m1-san-co.webp'], mud: ['m1-bun-trai.webp']};
+const OPTIONAL_GROUND = new Set(['pitch', 'mud']);
 
 export class CityMap {
   constructor({headless = false} = {}) {
@@ -399,7 +282,10 @@ export class CityMap {
     this.ground = built.layers.ground;
     this.props = built.layers.props;
     this.walkable = built.layers.walkable;
+    this.propGrid = built.layers.propGrid;
     this.markers = built.layers.markers;
+    this.encounters = ENCOUNTER_GEOMETRY;
+    this.cleared = new Set();
     this.tileCache = new Map();
     this.showLayers = false;
     this.stageChoice = null; // null | 'engineers' | 'civilians'
@@ -411,21 +297,26 @@ export class CityMap {
       this.ready = Promise.resolve();
     } else {
       const entries = Object.entries(GROUND_FILES);
+      // ảnh mới của bản mở rộng nạp kiểu "có thì dùng": thiếu ảnh nào thì món đó tạm không vẽ, game vẫn chạy
+      const optional = promise => promise.catch(() => null);
       this.ready = Promise.all([
-        Promise.all(entries.map(([, files]) => Promise.all(files.map(load)))),
+        Promise.all(entries.map(([key, files]) => Promise.all(files.map(f => OPTIONAL_GROUND.has(key) ? optional(load(f)) : load(f))))),
         load('m1-vet.webp'), loadJson('m1-vet.json'),
-        load('m1-props.webp'), loadJson('m1-props.json')
-      ]).then(([groundImages, decalSheet, decalMeta, propSheet, propMeta]) => {
-        const textures = Object.fromEntries(entries.map(([key], i) => [key, groundImages[i]]));
-        const decals = Object.entries(decalMeta).map(([name, m]) => {
+        load('m1-props.webp'), loadJson('m1-props.json'),
+        optional(load('m1-props2.webp')), optional(loadJson('m1-props2.json')),
+        optional(load('m1-vet2.webp')), optional(loadJson('m1-vet2.json'))
+      ]).then(([groundImages, decalSheet, decalMeta, propSheet, propMeta, propSheet2, propMeta2, decalSheet2, decalMeta2]) => {
+        const textures = Object.fromEntries(entries.map(([key], i) => [key, groundImages[i].filter(Boolean)]));
+        const cut = (sheet, meta) => Object.entries(meta || {}).map(([name, m]) => {
           const c = document.createElement('canvas');
           c.width = m.w; c.height = m.h;
-          c.getContext('2d').drawImage(decalSheet, m.x, m.y, m.w, m.h, 0, 0, m.w, m.h);
+          c.getContext('2d').drawImage(sheet, m.x, m.y, m.w, m.h, 0, 0, m.w, m.h);
           return {img: c, kind: name.split('-')[0]};
         });
+        const decals = [...cut(decalSheet, decalMeta), ...(decalSheet2 ? cut(decalSheet2, decalMeta2) : [])];
         this.groundCanvas = buildGroundCanvas({
           ground: this.ground, width: this.width, height: this.height, materials: MATERIALS,
-          textures, scatter: this.scatter,
+          textures, scatter: this.scatter, pitch: PITCH_RECT,
           // vết dầu đen bị bỏ: ở tầm nhìn này trông như vũng mực
           decals: decals.filter(d => d.kind !== 'oil').map(d => ({...d, kind: d.kind === 'ash' ? 'scorch' : ['glass', 'paper', 'leaves'].includes(d.kind) ? 'debris' : d.kind}))
         });
@@ -437,7 +328,10 @@ export class CityMap {
         this.tileCache.set('ground', this.groundCanvas);
         this.outsideFill = true;
         this.propSheet = propSheet;
-        this.propMeta = propMeta;
+        // gộp hai atlas: mỗi mục nhớ tờ ảnh của nó
+        this.propMeta = {};
+        for (const [name, m] of Object.entries(propMeta)) this.propMeta[name] = {...m, sheet: propSheet};
+        if (propSheet2 && propMeta2) for (const [name, m] of Object.entries(propMeta2)) this.propMeta[name] = {...m, sheet: propSheet2};
       });
     }
     this.reset();
@@ -453,6 +347,44 @@ export class CityMap {
     this.freeRoam = true;
     this.stageChoice = null;
     this.gateOpen = false;
+    this.cleared = new Set();
+  }
+
+  // ---- Trận dọc đường (v1.9) ----
+  activeEncounter() {
+    return ENCOUNTER_ORDER.find(id => !this.cleared.has(id)) ?? null;
+  }
+
+  // Trận phải đánh nếu Ronaldo đang đứng trong vùng vào trận của chốt kế tiếp
+  atEncounter() {
+    const id = this.activeEncounter();
+    if (!id) return null;
+    const t = this.encounters[id].trigger, p = this.player;
+    return p.x >= t.x0 && p.x <= t.x1 && p.y >= t.y0 && p.y <= t.y1 ? id : null;
+  }
+
+  // Đưa Ronaldo vào đúng chỗ đứng đánh của trận
+  snapToEncounter(id) {
+    const z = this.encounters[id].zone;
+    this.player = {x: z.x, y: z.y};
+    this.path = [];
+    this.walking = false;
+  }
+
+  clearEncounter(id) {
+    this.cleared.add(id);
+    if (id === 'cong') this.gateOpen = true;
+  }
+
+  isCleared(id) {
+    return this.cleared.has(id);
+  }
+
+  routeToObjective() {
+    const id = this.activeEncounter();
+    if (!id) return false;
+    const z = this.encounters[id].zone;
+    return this.routeTo(z.x, z.y);
   }
 
   setChoice(choice) {
@@ -460,11 +392,11 @@ export class CityMap {
   }
 
   blocked(x, y) {
-    if (x < 3 + WALK_RADIUS || y < 6 + WALK_RADIUS || x > 65.5 - WALK_RADIUS || y > 39.5 - WALK_RADIUS) {
-      return true;
+    if (outOfBounds(x, y)) return true;
+    for (const id of ENCOUNTER_ORDER) {
+      if (stripBlocks(this.encounters[id].strip, this.cleared.has(id), x, y)) return true;
     }
-    return this.props.some(prop =>
-      prop.solid && !(prop.type === 'gate' && this.gateOpen) && Math.abs(x - prop.x) < prop.rx + WALK_RADIUS && Math.abs(y - prop.y) < prop.ry + WALK_RADIUS);
+    return gridHit(this.propGrid, this.props, x, y, this.gateOpen);
   }
 
   routeTo(x, y) {
@@ -547,7 +479,7 @@ export class CityMap {
   }
 
   atGate() {
-    return Math.hypot(this.player.x - this.markers.gateZone.x, this.player.y - this.markers.gateZone.y) < 0.85;
+    return this.atEncounter() === 'cong';
   }
 
   nearestOcclusion() {
@@ -595,6 +527,7 @@ export class CityMap {
     if (prop.type === 'gate') return this.gateOpen;
     if (prop.type === 'cargoDock') return this.stageChoice === 'engineers';
     if (prop.type === 'tunnelHatch') return this.stageChoice === 'civilians';
+    if (prop.type === 'barie') return this.cleared.has(prop.encounter);
     return false;
   }
 
@@ -672,9 +605,9 @@ export class CityMap {
           if (prop.flip) {
             ctx.translate(left + drawW, top);
             ctx.scale(-1, 1);
-            ctx.drawImage(this.propSheet, meta.x, meta.y, meta.w, meta.h, 0, 0, drawW, drawH);
+            ctx.drawImage(meta.sheet, meta.x, meta.y, meta.w, meta.h, 0, 0, drawW, drawH);
           } else {
-            ctx.drawImage(this.propSheet, meta.x, meta.y, meta.w, meta.h, left, top, drawW, drawH);
+            ctx.drawImage(meta.sheet, meta.x, meta.y, meta.w, meta.h, left, top, drawW, drawH);
           }
           ctx.restore();
           if (prop.type === 'alarm') {
@@ -717,6 +650,17 @@ export class CityMap {
       let light = prop.light;
       if (prop.type === 'alarm') light = {color: [255, 60, 40], r: 2.2, power: 0.25 + this.alarmPulse(prop, time) * 0.55, flicker: 0, oy: 0.1};
       if (prop.kind === 'story' && this.propOpen(prop)) light = {color: [120, 255, 190], r: 3.4, power: 0.7, flicker: 0, oy: 0.4};
+      if (prop.spot) {
+        // đèn pha quét: vũng sáng trên đất chạy qua lại, tia sáng từ đầu đèn tới vũng
+        const sp = prop.spot, seed = prop.x * 1.3 + prop.y * 0.7;
+        const a = sp.angle + Math.sin(time * sp.speed + seed) * sp.sweep;
+        const tip = this.screen({x: prop.x + Math.cos(a) * sp.len, y: prop.y + Math.sin(a) * sp.len}, width, height, unit);
+        const rect = this.spriteRect(prop, width, height, unit);
+        const src = rect ? {x: rect.left + rect.drawW * 0.5, y: rect.top + rect.drawH * 0.1} : this.screen(prop, width, height, unit);
+        const pr = SPOT.r * TILE_WIDTH * 0.62 * scale;
+        const onScreen = [tip, src].some(q => q.x > -pr && q.x < width + pr && q.y > -pr && q.y < height + pr);
+        if (onScreen) out.push({x: tip.x, y: tip.y, sx: src.x, sy: src.y, r: pr, color: SPOT.color, power: SPOT.power, cone: true, prop});
+      }
       if (!light) continue;
       const rect = this.spriteRect(prop, width, height, unit);
       const foot = this.screen(prop, width, height, unit);
