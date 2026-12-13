@@ -304,8 +304,10 @@ export class CityMap {
         load('m1-vet.webp'), loadJson('m1-vet.json'),
         load('m1-props.webp'), loadJson('m1-props.json'),
         optional(load('m1-props2.webp')), optional(loadJson('m1-props2.json')),
-        optional(load('m1-vet2.webp')), optional(loadJson('m1-vet2.json'))
-      ]).then(([groundImages, decalSheet, decalMeta, propSheet, propMeta, propSheet2, propMeta2, decalSheet2, decalMeta2]) => {
+        optional(load('m1-vet2.webp')), optional(loadJson('m1-vet2.json')),
+        // đồ vật đi phố vẽ bằng Flow (đợt 6): thùng vỡ, xe hỏng 3 mức, rương, đống đổ nát, xe tiếp tế, dân
+        optional(load('m1-pho.webp')), optional(loadJson('m1-pho.json'))
+      ]).then(([groundImages, decalSheet, decalMeta, propSheet, propMeta, propSheet2, propMeta2, decalSheet2, decalMeta2, propSheet3, propMeta3]) => {
         const textures = Object.fromEntries(entries.map(([key], i) => [key, groundImages[i].filter(Boolean)]));
         const cut = (sheet, meta) => Object.entries(meta || {}).map(([name, m]) => {
           const c = document.createElement('canvas');
@@ -332,6 +334,7 @@ export class CityMap {
         this.propMeta = {};
         for (const [name, m] of Object.entries(propMeta)) this.propMeta[name] = {...m, sheet: propSheet};
         if (propSheet2 && propMeta2) for (const [name, m] of Object.entries(propMeta2)) this.propMeta[name] = {...m, sheet: propSheet2};
+        if (propSheet3 && propMeta3) for (const [name, m] of Object.entries(propMeta3)) this.propMeta[name] = {...m, sheet: propSheet3};
       });
     }
     this.reset();
@@ -344,6 +347,7 @@ export class CityMap {
     this.facingLeft = false;
     this.walkClock = 0;
     this.walking = false;
+    this.facing = {x: 1, y: 0};   // hướng nhìn theo ô (đấm ngoài phố trúng vật trước mặt)
     this.freeRoam = true;
     this.stageChoice = null;
     this.gateOpen = false;
@@ -396,7 +400,18 @@ export class CityMap {
     for (const id of ENCOUNTER_ORDER) {
       if (stripBlocks(this.encounters[id].strip, this.cleared.has(id), x, y)) return true;
     }
+    if (this.extraBlock?.(x, y)) return true;   // đồ vật phố: thùng, xe hỏng, đống đổ nát, rương, xe tiếp tế
     return gridHit(this.propGrid, this.props, x, y, this.gateOpen);
+  }
+
+  // Có vật đặc che giữa hai điểm không (đèn pin lính tuần không chiếu xuyên nhà, tường).
+  sightBlocked(x0, y0, x1, y1) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5);
+    for (let i = 1; i < n; i++) {
+      const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+      if (gridHit(this.propGrid, this.props, x, y, this.gateOpen)) return true;
+    }
+    return false;
   }
 
   routeTo(x, y) {
@@ -442,7 +457,7 @@ export class CityMap {
     return this.routeTo(world.x, world.y);
   }
 
-  move(dt, horizontal, vertical) {
+  move(dt, horizontal, vertical, speed = 1) {
     let dx = 0, dy = 0;
     if (horizontal || vertical) {
       const projected = unproject(horizontal, vertical);
@@ -461,7 +476,7 @@ export class CityMap {
     const len = Math.hypot(dx, dy);
     this.walking = false;
     if (!len) return;
-    const step = horizontal || vertical ? WALK_SPEED * dt : Math.min(len, WALK_SPEED * dt);
+    const step = horizontal || vertical ? WALK_SPEED * speed * dt : Math.min(len, WALK_SPEED * speed * dt);
     const nx = this.player.x + dx * step / len;
     const ny = this.player.y + dy * step / len;
     const before = {...this.player};
@@ -471,7 +486,9 @@ export class CityMap {
     const deltaY = this.player.y - before.y;
     this.walking = Math.abs(deltaX) + Math.abs(deltaY) > 1e-5;
     if (this.walking) {
-      this.walkClock += dt;
+      this.walkClock += dt * speed;
+      const m = Math.hypot(deltaX, deltaY);
+      this.facing = {x: deltaX / m, y: deltaY / m};
       if (Math.abs(deltaX - deltaY) > 0.001) this.facingLeft = deltaX < deltaY;
     } else {
       this.path.length = 0;

@@ -54,7 +54,7 @@ Mở game là vào **màn hình chờ**: tranh Ronaldo trước cổng thành (v
 - **Chơi tiếp / Chơi mới**: tiến độ màn 1 được lưu sau mỗi chốt phá xong (chốt đã phá, máu mang sang). Chơi tiếp đặt Ronaldo ở chốt vừa phá. Chơi mới phải bấm hai lần, chỉ xoá tiến độ đang dở, giữ sao và thành tích.
 - **Chọn màn**: Màn 1 hiện sao từng trận; Màn 2, 3 khoá (đang phát triển).
 - **Sao mỗi trận**: ★ phá được; ★★ mất không quá 20 máu; ★★★ mất ≤ 20 máu và số lần đỡ hoàn hảo ≥ số địch. Giữ điểm cao nhất.
-- **Thành tích**: 10 thành tích (chốt đầu tiên, không trầy xước, hạ địch bằng đấm nạp lực, 10 lần đỡ hoàn hảo, 20 combo, hai lựa chọn ở cổng, phá vòng vây, 3 sao cả màn, xong bài luyện). Mở được thì hiện thông báo trên cùng.
+- **Thành tích**: 11 thành tích (hạ Tướng Gác Cổng, chốt đầu tiên, không trầy xước, hạ địch bằng đấm nạp lực, 10 lần đỡ hoàn hảo, 20 combo, hai lựa chọn ở cổng, phá vòng vây, 3 sao cả màn, xong bài luyện). Mở được thì hiện thông báo trên cùng.
 - **Luyện cử chỉ tay**: bãi tập 7 bước (đi, đỡ, cúi, đấm ×3, nạp lực, xung kích, lướt) với hình nộm để đấm thử; làm đúng thì tự qua bước. Chơi bằng bàn phím thì bước hiện phím tương ứng.
 - **Cài đặt**: âm lượng nhạc nền và hiệu ứng; độ nhạy cú đấm (thay `GRIP_SWING`, 0,2–0,4); độ khó Dễ/Thường/Khó (máu địch 30/40/50, sát thương, thời gian vung đòn 1,5/1,2/0,95 giây; Thường = số cũ); ẩn/hiện hình camera; thuận tay trái (đổi vai hai tay).
 
@@ -62,16 +62,25 @@ Dữ liệu lưu trong `localStorage` của trình duyệt (khoá `dcr_save_v1`)
 
 ## Luật màn 1
 
-Bản mở rộng 10/12 (kịch bản v1.9): map 110×70 ô, bốn trận nối nhau, tổng **11 địch**, vẫn đánh từng tên một.
+Kịch bản v2.0 (13/12): map 110×70 ô, bốn trận nối nhau, tổng **16 địch** (13 lính + 2 lính phụ của trùm + trùm), tối đa hai địch cùng lúc.
 
-| Trận | Chỗ | Số địch |
+| Trận | Chỗ | Địch |
 |---|---|---|
-| Chốt 1 · Trạm kiểm soát Chester Road | cuối phố Stretford | 2 |
-| Chốt 2 · Cổng tây trại quân | sau sân vận động đổ nát | 2 |
-| Chốt 3 · Phòng tuyến trong trại | giữa trại quân MU2026 | 3 |
-| Cổng thành MU | quảng trường cổng | 4, chọn cầu hàng / đường hầm sau binh thứ 2 |
+| Chốt 1 · Trạm kiểm soát Chester Road | cuối phố Stretford | xung kích → khiên → liên hoàn |
+| Chốt 2 · Cổng tây trại quân | sau sân vận động đổ nát | súng → (xung kích + súng) → khiên |
+| Chốt 3 · Phòng tuyến trong trại | giữa trại quân MU2026 | nặng → (liên hoàn + súng) → khiên |
+| Cổng thành MU | quảng trường cổng | (nặng + súng) → chọn cầu hàng / đường hầm → **TƯỚNG GÁC CỔNG** |
 
-Mỗi chốt có barie chắn ngang cả map; phá chốt thì barie mở, hồi 20 máu (tối đa 100), đi tiếp tự do. Máu mang qua các trận. Thua ở chốt nào thì **Thử lại chốt** đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Bộ đếm trên cùng tính số địch đã hạ trên 11. Thứ tự trận và luật nằm trong `public/stage1-run.js`, vị trí chốt và đồ vật trong `public/stage1-layout.js`.
+Đòn có bốn màu: vàng đỡ (xòe tay), lam cúi (chữ V), đỏ chỉ lướt, đạn lướt (đỡ thì mất ít máu). Vòng màu quanh vũ khí thu hẹp tới đúng lúc đòn chạm; lần đầu gặp mỗi màu game chậm lại và hiện chữ to.
+
+**Trùm TƯỚNG GÁC CỔNG** (200 máu, sprite vẽ bằng Flow ở `public/assets/boss-sprites.webp`, 3×3 ô 448 px; ảnh gốc và hình tách ở `tai-lieu/do-hoa-man1/boss/`, ghép bằng `cong-cu/ghep_boss.py`):
+- Mở màn 6 giây: trùm nhảy từ tường xuống, rung màn, thẻ tên và lời loa. Phím bất kỳ hoặc nắm tay phải để bỏ qua.
+- Giai đoạn 1 (200→140): 4 mảnh giáp. Đấm lẻ chỉ kêu keng; cú thứ hai của combo đổi tay hoặc đấm nạp lực mới vỡ một mảnh (−15). Vỡ hết thì quỵ gối 2,5 giây.
+- Giai đoạn 2 (140→70): nhảy lên cầu hàng, bắn tên lửa vai (vòng đỏ, chỉ lướt né, −12), gọi Binh khiên rồi Binh xung kích. Hạ đủ hai tên thì nhảy xuống, hết giáp.
+- Giai đoạn 3 (≤70): đỏ rực, báo trước ngắn hơn, chuỗi vàng–lam–đỏ; sau mỗi chuỗi quá nhiệt 2,5 giây (đấm ×1,5).
+- Sóng xung kích không đẩy được trùm, không tốn lượt. Kết liễu bằng đấm nạp lực có quay chậm 0,6 giây. Hạ trùm mở thành tích “Hạ Tướng Gác Cổng”.
+
+Mỗi chốt có barie chắn ngang cả map; phá chốt thì barie mở, hồi 20 máu (tối đa 100), đi tiếp tự do. Máu mang qua các trận. Thua ở chốt nào thì **Thử lại chốt** đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Thua ở trận trùm thì đánh lại **ngay từ trùm** với máu lúc trùm xuất hiện (tối thiểu 50), giữ lựa chọn và hai binh đã hạ. Thứ tự trận và luật nằm trong `public/stage1-run.js`, vị trí chốt và đồ vật trong `public/stage1-layout.js`.
 
 Trong từng trận: robot 100 máu (đầu màn), mỗi địch 40 máu. Đấm thường 10 sát thương. Đỡ thường mất 5 máu, không đỡ mất 10; né đúng không mất máu. Bắt đầu xòe tay trong 0,78 giây (bàn phím 0,6 giây) trước khi đòn tới: đỡ hoàn hảo, không mất máu và nạp cú đấm ×2 trong 3 giây. Giữ xòe không liên tục tạo thưởng. Có thắng/thua, chơi lại và tạm dừng.
 
@@ -80,11 +89,90 @@ Trong từng trận: robot 100 máu (đầu màn), mỗi địch 40 máu. Đấm
 - **Đấm nạp lực** gây 20 sát thương, hồi 4 giây; ngoài tầm thì không tốn lượt hồi và không tiêu thưởng phản kích.
 - **Sóng xung kích** ngắt đòn và đẩy lùi địch ở gần. Có thể dùng lại sau 5 giây. Đổi sang cử chỉ khác trước khi giơ ba ngón lần nữa.
 
-Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map. Trong trận, dùng J/K để đấm trái/phải, Space để đỡ, S hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
+### Lõi năng lượng và thẻ nâng cấp (v2.0 mục 4.5)
+
+- Địch bị hạ rơi **lõi** (binh xung kích 3, lính súng 3, binh khiên 4, binh liên hoàn 4, lính nặng 6; trùm không rơi lõi); lõi bay vào Ronaldo, bộ đếm ◈ nằm cạnh máu. Lõi chỉ được giữ khi phá xong chốt: thua rồi thử lại chốt thì lõi về như lúc vào trận. Phá chốt 3 sao được thêm 5 lõi.
+- Sau chốt 1, 2, 3 hiện **màn chọn thẻ**: 3 thẻ (mỗi ô 70% thẻ thường, 30% thẻ hiếm, viền vàng), chọn 1. Mỗi lần chơi có hạt giống rút thẻ riêng, nên mỗi lần ra bộ thẻ khác nhau. Thẻ đã lấy không ra lại, trừ Nắm đấm thép (chồng được 2 lần).
+- **Đổi bộ thẻ**: lần đầu trong một lần chơi tốn 10 lõi, các lần sau 20 lõi.
+- Điều khiển: phím 1/2/3, hoặc ←/→ rồi Enter, hoặc bấm chuột; R đổi bộ. Camera: chỉ ngón trỏ trái sang ngang để đổi thẻ đang sáng, nắm tay phải để chọn. Bảng chọn ở cổng thành cũng điều khiển được bằng camera như vậy.
+- 16 thẻ (mã ở `public/perks.js`):
+  - Thẻ thường: Nắm đấm thép (+3 sát thương đấm thường, chồng 2), Nhịp tim robot (đỡ hoàn hảo rộng thêm 0,12 giây), Lướt gió (hồi lướt 1,8 → 1,2 giây), Sóng rộng (tầm sóng 4,5 → 6, hồi 5 → 4 giây), Lõi nạp nhanh (giữ nạp 1 → 0,7 giây, hồi nạp lực 4 → 3 giây), Combo dài (cửa sổ combo 2 giây, địch khựng 0,7 giây), Tái chế giáp (hạ địch hồi 3 máu), Nam châm lõi (lõi rơi ×1,5), Đỡ thép (đỡ đòn vàng còn mất 2 máu, đỡ đạn không mất máu), Búa phá khiên (đấm nạp lực +10 lên lính nặng và trùm).
+  - Thẻ hiếm: Phản kích sấm (phản kích 30), Lướt phản đòn (lướt né đòn đỏ, loạt đạn hay tên lửa cũng được thưởng phản kích ×2), Sóng điện (sóng gây 8 sát thương và làm vỡ khiên), Khung gia cố (máu tối đa 120, hồi ngay 20), Khiên gai (đỡ hoàn hảo trả 6 sát thương; giáp trùm chặn được), Cuồng nộ (dưới 30 máu mọi cú đấm +50%).
+- Lõi, thẻ, hạt giống và bộ thẻ đang chờ chọn đều được lưu cho "Chơi tiếp". Thua ở trùm rồi đánh lại thì vẫn giữ lõi đã nhặt ở hai binh giữ cổng.
+
+### Đi phố giữa các chốt (kịch bản v2.0 mục 4.6, `public/street.js`)
+
+- **Đấm ngoài phố**: J/K (hoặc nắm tay phải) đấm vật trước mặt trong 1,5 ô.
+  - 24 thùng gỗ/thùng phuy: vỡ một cú, rơi 1–2 lõi, 15% có bình sửa chữa nhỏ (+10 máu).
+  - 8 xe hỏng: 3 cú thì cháy rồi tắt, +4 lõi. Hai xe chắn lối tắt (khe khán đài nam sân vận động, lối giữa bãi xe tăng): phá xe thì lối mở.
+- **Dân kẹt** (một người mỗi khu, phát tín hiệu trắng trên bản đồ nhỏ khi ở trong 12 ô): đấm 3 cú để cứu.
+  - Mỗi người được cứu cho 5 lõi và chỉ chỗ một rương ẩn.
+  - Người kẹt dưới xe cháy (khu D) cần đủ 3 cú trong 4 giây, chậm thì lửa bùng lại và tính lại từ đầu.
+  - Cứu đủ 4 người trong một lần chơi: thành tích "Không bỏ ai lại" và mở khóa Găng Tesla.
+- **Rương ẩn** (4 cái): chỉ hiện khi tới gần 3 ô hoặc được dân chỉ. Mở ra 10–15 lõi và một vật phẩm.
+  - Túi đầy (6 ô, mỗi loại tối đa 3) thì vật phẩm đổi thành 5 lõi.
+  - Rương sân vận động cho Găng Búa Thủy Lực.
+- **Lính tuần** (5 lính, khu A–C) cầm đèn pin. Nón sáng 60°, dài 6 ô, không chiếu xuyên tường.
+  - Đứng trong nón thì thanh “!” đầy sau 0,8 giây (sát 2 ô: 0,4 giây).
+  - **Lẻn**: giữ Shift, hoặc tay trái giơ chữ V chỉ hướng. Đi 55% tốc độ, nón chỉ thấy 4 ô, thanh đầy sau 1,6 giây.
+  - **Hạ gọn**: đứng sau lưng trong 1,5 ô khi chưa bị phát hiện, đấm một cú được +6 lõi. Năm lần hạ gọn (cộng dồn mọi lần chơi) mở khóa Găng Phản Lực.
+  - **Bị phát hiện** (hoặc đấm từ phía trước): đánh ngay tại chỗ với một lính. Trận này không tính vào 16 địch và không hồi máu. Chốt kế tiếp **báo động**: thêm một lính súng, tối đa một lính mỗi chốt.
+- **Trạm tiếp tế AN** (3 xe, vòng xanh): bước vào vòng thì mở bảng.
+  - Mua Bình sửa chữa 15, Lựu đạn EMP 20, Pin quá tải 18, Tấm chắn ion 12 lõi.
+  - Dùng Bình sửa chữa ngay tại trạm (+30 máu).
+  - Phím số, ↑/↓, Enter, Esc. Camera: chỉ ngón trỏ trái sang ngang để đổi mục, nắm tay phải để chọn.
+  - Có mục "Kho đồ" để đổi găng và chọn đồ cho ô nhanh ngay tại trạm.
+- Hạ trùm lần đầu mở khóa Găng Gác Cổng. Găng mở khóa được giữ mãi.
+- Đồ đã phá, người đã cứu, rương đã mở, lính đã hạ, báo động và túi đồ đều được lưu cho "Chơi tiếp".
+- Hình tạm: thùng, xe, xe tiếp tế lấy từ atlas đồ vật có sẵn; rương, nón đèn pin, bong bóng "Cứu với!" vẽ bằng code. Đợt 6 thay bằng hình vẽ Flow.
+
+### Găng, vật phẩm và kho đồ (kịch bản v2.0 mục 4.7, `public/gloves.js`)
+
+- **Găng**: đeo một đôi, đổi ở kho đồ hoặc trạm tiếp tế (không đổi trong trận). Găng đang đeo được lưu.
+
+  | Găng | Đấm | Cách giữa hai cú | Nạp lực | Đặc tính |
+  |---|---|---|---|---|
+  | Tiêu Chuẩn | 10 | 0,30 giây | 20, giữ 1,0 giây | Cân bằng |
+  | Búa Thủy Lực | 14 | 0,45 giây | 30, giữ 1,2 giây | Lính nặng khựng 1,2 giây khi trúng nạp lực; combo 1,3 giây |
+  | Tesla | 8 | 0,28 giây | 18, giữ 1,0 giây | 5 cú trúng tích điện, cú thứ 6 phóng điện: địch khựng 0,8 giây (kể cả lính nặng), tia điện gây 6 cho tên còn lại |
+  | Phản Lực | 9 | 0,22 giây | 20, giữ 1,0 giây | Combo 2,0 giây; mỗi combo đổi tay rút 0,5 giây hồi lướt |
+  | Gác Cổng | 12 | 0,32 giây | 24, giữ 1,0 giây | Đỡ hoàn hảo đẩy địch cận chiến lùi 1 ô, không tốn sóng xung kích |
+
+  - Thẻ tính chồng lên găng: Lõi nạp nhanh rút thời gian giữ ×0,7, Combo dài cộng 0,4 giây vào combo của găng, phản kích = 2 lần đấm thường của găng (Phản kích sấm ×3).
+- **Ô nhanh**: một ô, chọn đồ ở kho đồ. Đầu mỗi lần chơi có sẵn 1 Bình sửa chữa trong ô nhanh.
+  - Trong trận: phím **Q**, hoặc **giữ ngón trỏ phải 1 giây** (vòng xanh lá quanh đầu ngón).
+    - Lần giơ ngón trỏ đầu tiên sau khi vào trận chỉ là thế chờ.
+    - Hồi 2 giây giữa hai lần dùng; 0,4 giây dùng đồ không đấm được (cú bấm lúc đó chờ xong mới ra).
+  - Đi phố: Q hoặc cùng cử chỉ, chỉ với đồ dùng được ngoài trận.
+  - Đồ đã dùng là mất, kể cả khi thua trận rồi đánh lại.
+- **Vật phẩm**:
+  - Bình sửa chữa: +30 máu.
+  - Lựu đạn EMP: mọi địch khựng 2,5 giây, khiên vỡ, loạt đạn đang ngắm bị hủy; trùm chỉ khựng 1,2 giây, giáp không vỡ.
+  - Pin quá tải: ba kỹ năng sẵn sàng ngay, hồi nhanh gấp đôi trong 6 giây.
+  - Tấm chắn ion: chặn trọn đòn kế tiếp, kể cả đòn đỏ (không bị choáng) và cả loạt đạn, trong tối đa 8 giây.
+  - Lõi tinh khiết (chỉ có trong rương, dùng ngoài trận): lần chọn thẻ kế tiếp xem 4 thẻ.
+- **Kho đồ**: phím **I** hoặc nút "Kho đồ" khi đi phố, hoặc từ trạm tiếp tế; không mở trong trận.
+  - Cột trái: Ronaldo, ô găng, ô nhanh, bảng chỉ số đã tính găng và thẻ (chỉ số được thẻ nâng có màu xanh).
+  - Cột giữa: túi 6 ô và mô tả. Cột phải: 5 găng (chưa mở thì tối, ghi cách mở). Dưới: thẻ đã chọn và lõi.
+  - Phím: ←/→ đổi ô, ↑/↓ sang túi hoặc găng, Enter chọn, E trang bị, U dùng, Q đặt vào ô nhanh, Esc hoặc I đóng.
+  - Camera: chỉ ngón trỏ trái sang ngang để đổi ô, nắm tay phải để chọn.
+- Găng chỉ đổi màu vòng nạp lực trên khung camera; tay Ronaldo trên sprite chưa tô lại theo găng.
+
+### Đồ họa Flow màn 1 (kịch bản v2.0 mục 4.10, đợt 6)
+
+Vẽ bằng Flow (Nano Banana 2.1, 0 credit), nền hồng tím hoặc nền đen. Ảnh gốc ở `~/Movies/Flow MCP/images/f088b629-…/`, hình tách ở `tai-lieu/do-hoa-man1/xu-ly/dot6/`. Thiếu file nào thì game về hình cũ hoặc ký tự.
+
+- **Địch** `public/assets/dich-<loại>.webp`: chuan (dùng cho binh thường và binh xung kích), khien, khien-mat (mất khiên), sung, nang, lien-hoan, tuan (lính tuần cầm đèn pin trên phố). Mỗi bảng 3×2 ô 224 px cùng thứ tự tư thế với Ronaldo, ghép bằng `cong-cu/ghep_dich.py <ảnh Flow> <ra.webp> --ti-le 0.52` (tỉ lệ chung để các loại cùng cỡ; `--chon` bỏ hình thừa).
+- **Đồ vật phố** `public/assets/m1-pho.webp` + `.json` (đóng bằng `cong-cu/dong_atlas.py xu-ly/dot6/atlas-pho.json …`): thung, thung-vo (đống ván khi đã đấm vỡ), xe-1/xe-2/xe-3 (xe theo số cú đấm), ruong/ruong-mo, do-nat (người kẹt trong gạch đổ), xe-an (trạm tiếp tế), dan-vay/dan-nu/dan-chay (dân vừa cứu vẫy tay 3 giây rồi chạy đi).
+- **Biểu tượng** `public/assets/icons/*.webp` (96 px): 5 găng `gang-<id>`, 5 vật phẩm theo id, `loi`, 8 huy hiệu `the-*` dùng chung cho 16 thẻ (bảng `PERK_ART` trong `app.js`). Dùng ở kho đồ, trạm, ô nhanh, thẻ nâng cấp, thông báo mở găng và ba ô kỹ năng.
+- **Hiệu ứng** `public/assets/fx-*.webp` (tách nền đen theo độ sáng): khien-vo, laser (tia ngắm lính súng), hoi-nuoc (trùm giai đoạn 3), tia-dien (găng Tesla), hoi-mau (dùng đồ). Vòng thu hẹp và sóng hút vẫn vẽ bằng code.
+- Vết mờ: bước xoá dấu Flow ở góc phải dưới để lại vết nhoè nhỏ trên ba lô ở tư thế gục của binh thường (chỉ hiện lúc địch mờ dần).
+
+Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để lẻn, J/K để đấm đồ vật và hạ gọn, I mở kho đồ. Trong trận, Q dùng đồ ở ô nhanh, dùng J/K để đấm trái/phải, Space để đỡ, S hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
 
 ## Kiểm tra và giới hạn
 
-`npm test`: luật chốt màn 1 (`tests/stage1-run.test.js`), kích thước map, barie chặn kín và đường đi qua đủ ba chốt (`tests/city-map.test.js`), luật chiến đấu, nhận cử chỉ, chống đấm lặp và mất dấu; còn giữ kiểm tra Pose/retarget cũ để tham khảo. Mã đang chạy dùng `public/hand-input.js`, không dùng PoseInput. API hiện hành: `/api/hands`.
+`npm test`: luật chốt màn 1 (`tests/stage1-run.test.js`), trùm cổng (`tests/boss.test.js`), lõi và thẻ (`tests/perks.test.js`), đi phố (`tests/street.test.js`), găng và vật phẩm (`tests/inventory.test.js`), kích thước map, barie chặn kín và đường đi qua đủ ba chốt (`tests/city-map.test.js`), luật chiến đấu, nhận cử chỉ, chống đấm lặp và mất dấu; còn giữ kiểm tra Pose/retarget cũ để tham khảo. Mã đang chạy dùng `public/hand-input.js`, không dùng PoseInput. API hiện hành: `/api/hands`.
 
 Đã chạy mô hình thật trên ảnh mẫu Google `woman_hands.jpg`: nhận hai bàn tay, mỗi tay 21 khớp. Luồng trình duyệt dùng video lặp ảnh mẫu để kiểm camera → Python → khớp tay; thay dữ liệu khớp tổng hợp để kiểm đấm/đỡ/né, mất dấu, tiếp tục và tắt camera. Đây không phải chơi thử webcam với người thật. Độ nhạy nắm/chữ V/ngón trỏ và độ trễ thực vẫn cần thử. Báo cáo mới: `output/verification-hands.json`; `output/verification.json` là báo cáo Pose lịch sử ngày 02/12.
 

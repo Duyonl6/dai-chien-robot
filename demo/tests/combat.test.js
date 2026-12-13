@@ -16,10 +16,10 @@ test('perfect guard grants one double punch; holding guard never refreshes its t
   // Still holding a normal guard into the next attack cannot become a new perfect.
   g.input(true,false);advance(g,3.4);assert.equal(g.hp,95);assert.equal(g.perfects,1);
 });
-test('crouching dodges and prevents attacks; a normal guard reduces damage',()=>{
+test('v2.0: crouching prevents punches but no longer dodges a yellow slash; a normal guard reduces damage',()=>{
   const g=inRange();g.input(false,true);assert.equal(g.punch('left'),false);
-  advance(g,1.3);assert.equal(g.hp,100);
-  g.input(true,false);advance(g,3.2);assert.equal(g.hp,95);
+  advance(g,1.3);assert.equal(g.hp,90);assert.match(g.message,/cúi không né/);
+  g.input(true,false);advance(g,3.2);assert.equal(g.hp,85);
 });
 test('pause freezes approach, combat clock, guard window and bonus duration',()=>{
   const g=inRange();advance(g,.8);g.input(true,false);advance(g,.45);

@@ -10,6 +10,8 @@
 //   * open -> guard as well
 export const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 export const CHARGE_HOLD = 1;
+// Dùng đồ ở ô nhanh: giữ ngón trỏ phải 1 giây (mục 4.7). Lần giơ đầu sau khi vào trận chỉ là thế chờ.
+export const ITEM_HOLD = 1;
 export const DASH_AXIS = 0.8;
 // Only guards against a misread double clench; the combat rules buffer real quick punches.
 const PUNCH_GAP = 0.2;
@@ -83,6 +85,16 @@ export function pointDirection(lm){
   return {x:dx/mag,y:dy/mag,magnitude:mag};
 }
 
+// Hướng chữ V (đi phố: lẻn theo hướng giữa hai ngón trỏ và giữa), cùng hệ toạ độ với pointDirection.
+export function veeDirection(lm){
+  if(!validHand(lm))return null;
+  const dx=-((lm[8].x-lm[5].x)+(lm[12].x-lm[9].x))*.5*(4/3);
+  const dy=((lm[8].y-lm[5].y)+(lm[12].y-lm[9].y))*.5;
+  const mag=Math.hypot(dx,dy);
+  if(mag<.045)return null;
+  return {x:dx/mag,y:dy/mag,magnitude:mag};
+}
+
 export function directionLabel(dir){
   if(!dir)return 'MỘT NGÓN · CHỜ';
   const deg=Math.atan2(dir.y,dir.x)*180/Math.PI;
@@ -107,7 +119,7 @@ const RIGHT_LABELS={
 const sideOf=dir=>dir&&Math.abs(dir.x)>=DASH_AXIS?(dir.x>0?'right':'left'):null;
 
 export class HandInput {
-  constructor(){this.gripSwing=GRIP_SWING;this.swapHands=false;this.reset();}
+  constructor(){this.gripSwing=GRIP_SWING;this.swapHands=false;this.chargeHold=CHARGE_HOLD;this.reset();}
   reset(){
     this.baseline=null;
     this.lastSeen={left:null,right:null};
@@ -120,6 +132,7 @@ export class HandInput {
     this.fistSince=null;
     this.dashArmed=false;
     this.gripLow=null;this.gripHigh=null;this.openFrames=0;
+    this.itemArmed=false;this.itemSince=null;this.itemFired=false;
   }
   // Returns a side for every landmark set: 'left', 'right' or null (an extra hand that is ignored).
   assignSides(landmarks,time=null){
@@ -150,7 +163,7 @@ export class HandInput {
 
   update(data,time){
     const empty={valid:false,guard:false,crouch:false,neutral:false,punch:false,power:false,charge:0,
-      dash:null,pulse:false,move:null,moveLabel:null,hands:{left:null,right:null},sides:[],
+      dash:null,pulse:false,move:null,sneak:null,punchAny:false,item:false,itemCharge:0,moveLabel:null,hands:{left:null,right:null},sides:[],
       label:'CHƯA THẤY BÀN TAY',rawLabel:'CHƯA THẤY BÀN TAY'};
     if(!this.baseline||!this.valid(data)){this.clearGestures();return empty;}
 
@@ -196,7 +209,7 @@ export class HandInput {
     // Thả nắm (bộ nhận dáng rời NẮM, hoặc độ nắm mở ra đủ): giữ trên CHARGE_HOLD giây thì là đấm nạp lực.
     const release=()=>{
       if(this.fistSince===null)return;
-      power=power||time-this.fistSince>=CHARGE_HOLD;
+      power=power||time-this.fistSince>=this.chargeHold;
       this.fistSince=null;
     };
     const arm=()=>{
@@ -222,15 +235,29 @@ export class HandInput {
       }
       // Dáng nào không phải nắm (kể cả tay thả lỏng chưa rõ dáng) cũng nạp lại cú sau.
       if(right&&right!=='fist'){if(grip<=GRIP_OPENED)arm();if(right==='three'&&rs.changed)pulse=true;}
-      if(this.fistSince!==null&&!this.punchArmed)charge=Math.min(1,(time-this.fistSince)/CHARGE_HOLD);
+      if(this.fistSince!==null&&!this.punchArmed)charge=Math.min(1,(time-this.fistSince)/this.chargeHold);
+    }
+
+    let item=false,itemCharge=0;
+    if(R&&right==='point'){
+      if(this.itemArmed&&!this.itemFired){
+        if(this.itemSince===null)this.itemSince=time;
+        itemCharge=Math.min(1,(time-this.itemSince)/ITEM_HOLD);
+        if(itemCharge>=1){item=true;this.itemFired=true;}
+      }
+    }else{
+      this.itemSince=null;this.itemFired=false;
+      if(R&&right&&right!=='unknown')this.itemArmed=true;
     }
 
     const guard=!crouch&&(left==='open'||right==='open');
     const neutral=!guard&&!crouch&&(right==='point'||(left==='point'&&!dashSide));
     const move=leftDir;
+    const sneak=L&&L.gesture==='victory'?veeDirection(L.lm):null;
 
     const leftLabel=g=>!L?'CHƯA THẤY':g==='point'&&dashSide?LEFT_LABELS.side:LEFT_LABELS[g]||LEFT_LABELS.unknown;
-    const rightLabel=g=>!R?'CHƯA THẤY':g==='fist'&&charge>=1?RIGHT_LABELS.charged:RIGHT_LABELS[g]||RIGHT_LABELS.unknown;
+    const rightLabel=g=>!R?'CHƯA THẤY':g==='fist'&&charge>=1?RIGHT_LABELS.charged
+      :g==='point'&&itemCharge>0?`MỘT NGÓN · DÙNG ĐỒ ${Math.round(itemCharge*100)}%`:RIGHT_LABELS[g]||RIGHT_LABELS.unknown;
     return {
       valid:true,
       crouch,
@@ -243,6 +270,11 @@ export class HandInput {
       dash,
       pulse:pulse&&!crouch,
       move,
+      sneak,
+      // Ngoài phố: nắm tay phải là đấm, kể cả khi tay trái đang giơ chữ V để lẻn.
+      punchAny:punch&&right!=='open',
+      item,
+      itemCharge,
       moveLabel:move?directionLabel(move):null,
       hands:{left,right},
       sides,

@@ -41,7 +41,7 @@ test('progress saved after a checkpoint is restored into a new run with the map 
   assert.deepEqual(cleared, ['chot-1']);
   assert.equal(fresh.current.id, 'chot-2');
   assert.equal(fresh.hp, 90);
-  assert.equal(fresh.killsBefore, 2);
+  assert.equal(fresh.killsBefore, 3);
   again.clearStage1();
   assert.equal(new Progress(storage).hasContinue, false);
 });
@@ -67,7 +67,7 @@ test('best stars are kept, achievements unlock once and totals add up across ses
   assert.ok(loaded.has('pha-vong-vay'));
   assert.equal(p.unlock('khong-tray'), false);
   assert.equal(p.unlock('khong-co-that'), false);
-  assert.equal(ACHIEVEMENTS.length, 10);
+  assert.equal(ACHIEVEMENTS.length, 12);
 });
 
 test('resetting progress keeps the settings', () => {
@@ -82,12 +82,16 @@ test('resetting progress keeps the settings', () => {
 
 test('difficulty changes enemy health, damage and windup; Normal matches the original numbers', () => {
   const g = new Combat(1);
-  assert.deepEqual(g.tuning, {enemyHp: 40, hitDamage: 10, blockDamage: 5, windup: 1.2});
-  assert.deepEqual({...DIFFICULTIES.thuong, label: undefined}, {...g.tuning, label: undefined});
+  const pick = t => ({enemyHp: t.enemyHp, hitDamage: t.hitDamage, blockDamage: t.blockDamage, windup: t.windup});
+  assert.deepEqual(pick(g.tuning), {enemyHp: 40, hitDamage: 10, blockDamage: 5, windup: 1.2});
+  assert.deepEqual(pick(DIFFICULTIES.thuong), pick(g.tuning));
+  assert.equal(g.tuning.hard, false);
   g.setTuning(DIFFICULTIES.kho); g.reset(); g.start();
   assert.equal(g.enemyHp, 50);
   for (let t = 0; t < 2.3 + DIFFICULTIES.kho.windup + .05; t += .02) g.tick(.02);
   assert.equal(g.hp, 100 - DIFFICULTIES.kho.hitDamage);
+  assert.equal(g.tuning.hard, true);
+  assert.equal(g.tuning.yieldGap, .3);
 });
 
 test('training: hold steps need steady gestures, count steps count events, and the course finishes', () => {
