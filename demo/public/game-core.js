@@ -15,11 +15,16 @@ export class Combat {
     this.total = total;
     this.choiceAfterKill = options.choiceAfterKill ?? null;
     this.perfectWindow = options.perfectWindow ?? 0.6;
+    this.setTuning(options.tuning);
     this.reset();
+  }
+  // Độ khó: máu mỗi địch, sát thương khi trúng/đỡ và thời gian địch vung đòn. Mặc định là mức Thường.
+  setTuning(t = {}) {
+    this.tuning = {enemyHp: t.enemyHp ?? 40, hitDamage: t.hitDamage ?? 10, blockDamage: t.blockDamage ?? 5, windup: t.windup ?? 1.2};
   }
   reset() {
     this.phase = 'ready'; this.time = 0; this.hp = 100; this.kills = 0;
-    this.enemyHp = 40; this.enemyState = 'approach'; this.enemyClock = 0;
+    this.enemyHp = this.tuning.enemyHp; this.enemyState = 'approach'; this.enemyClock = 0;
     this.distance = 7; this.guard = false; this.crouch = false;
     this.guardAt = -100; this.bonusUntil = -1; this.lastPunch = -1;
     this.lastHand = 'left'; this.message = 'Phòng tuyến đang chờ bạn'; this.events = [];
@@ -41,7 +46,7 @@ export class Combat {
     if (this.phase !== 'choice' || !['engineers', 'civilians'].includes(option)) return false;
     this.choice = option;
     this.guard = false; this.crouch = false; this.guardAt = -100;
-    this.enemyHp = 40; this.distance = 7; this.enemyState = 'approach'; this.enemyClock = 0;
+    this.enemyHp = this.tuning.enemyHp; this.distance = 7; this.enemyState = 'approach'; this.enemyClock = 0;
     this.phase = 'playing';
     this.message = option === 'engineers'
       ? 'AN: Đã hạ cầu hàng đón đội kỹ sư! Binh xung kích thứ ba đang tới!'
@@ -160,7 +165,7 @@ export class Combat {
     if (this.enemyState === 'approach') {
       this.distance = Math.max(2.5, this.distance - dt * 2.1);
       if (this.distance <= 2.5) { this.enemyState = 'windup'; this.enemyClock = 0; this.message = 'Địch chuẩn bị đánh — đỡ hoặc cúi né!'; }
-    } else if (this.enemyState === 'windup' && this.enemyClock >= 1.2) {
+    } else if (this.enemyState === 'windup' && this.enemyClock >= this.tuning.windup) {
       this.enemyState = 'recover'; this.enemyClock = 0;
       if (this.time < this.dashUntil || this.crouch) {
         const dashed = this.time < this.dashUntil;
@@ -173,9 +178,9 @@ export class Combat {
           : 'ĐỠ HOÀN HẢO — đấm để phản kích ×2';
         this.events.push({type: 'perfect'});
       } else {
-        const damage = this.guard ? 5 : 10;
+        const damage = this.guard ? this.tuning.blockDamage : this.tuning.hitDamage;
         this.hp = Math.max(0, this.hp - damage);
-        this.message = this.guard ? 'Đã đỡ đòn · −5 máu' : 'Trúng đòn · −10 máu';
+        this.message = this.guard ? `Đã đỡ đòn · −${damage} máu` : `Trúng đòn · −${damage} máu`;
         this.events.push({type: this.guard ? 'block' : 'hurt', damage});
         if (this.hp === 0) { this.phase = 'lost'; this.message = 'Robot đã bị hạ. Hãy thử lại.'; }
       }
@@ -191,7 +196,7 @@ export class Combat {
         this.events.push({type: 'choice', stage: 1});
         return;
       }
-      this.enemyHp = 40; this.distance = 7; this.enemyState = 'approach'; this.enemyClock = 0;
+      this.enemyHp = this.tuning.enemyHp; this.distance = 7; this.enemyState = 'approach'; this.enemyClock = 0;
       this.message = 'Robot tiếp theo đang tiến tới';
     }
   }

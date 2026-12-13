@@ -320,14 +320,17 @@ export class SpriteScene {
         for (let i=1;i<5;i++) ctx.fillRect(bx+w*i/5-.5,by,1,h);
       }
     }
-    ctx.font=`700 ${fs}px Georgia, serif`;
-    ctx.textAlign='center';
-    ctx.lineJoin='round';
-    ctx.strokeStyle='#1c120b';
-    ctx.lineWidth=small?2.5:3.5;
-    ctx.strokeText(title,at.x,y);
-    ctx.fillStyle=color;
-    ctx.fillText(title,at.x,y);
+    // Không ghi tên trên đầu (đỡ rối màn); chỉ còn thanh máu.
+    if (title) {
+      ctx.font=`700 ${fs}px Georgia, serif`;
+      ctx.textAlign='center';
+      ctx.lineJoin='round';
+      ctx.strokeStyle='#1c120b';
+      ctx.lineWidth=small?2.5:3.5;
+      ctx.strokeText(title,at.x,y);
+      ctx.fillStyle=color;
+      ctx.fillText(title,at.x,y);
+    }
     ctx.restore();
   }
 
@@ -835,19 +838,10 @@ export class SpriteScene {
     this.paintEmbers();
 
     if(guarded) this.ring(player.x,player.y-unit*.45,unit*.38,'#7befff',.7,1.4);
-    for (const n of npcs) {
-      if (n.npc.kind!=='soldier') continue;
-      const d=Math.hypot(n.at.x-player.x,n.at.y-player.y);
-      if (d<unit*4.2) this.paintName({x:n.at.x,y:n.at.y+unit*ACTOR*.22},'Lính MU2026',1,'#e9866a',false,{small:true,bar:false});
-    }
-    for (const g of guards) {
-      const d=Math.hypot(g.at.x-player.x,g.at.y-player.y);
-      if (d<unit*5.5) this.paintName(g.at,'Binh xung kích',1,'#ffab72',false,{small:true,bar:true});
-    }
-    if (roam) this.paintName(player,'Ronaldo',1,'#b7f3cb',false);
-    else if(playing) {
-      this.paintName(player,'Ronaldo',game.hp/100,'#9ff0b8',guarded);
-      if(!enemyDead) this.paintName(enemy,'Binh xung kích',game.enemyHp/40,'#ffab72',wind);
+    // Lúc đi bộ không vẽ tên hay thanh máu đầy trên đầu ai; chỉ trong trận mới có thanh máu.
+    if(!roam&&playing) {
+      this.paintName(player,'',game.hp/100,'#9ff0b8',guarded);
+      if(!enemyDead) this.paintName(enemy,'',game.enemyHp/game.tuning.enemyHp,'#ffab72',wind);
     }
     for (let index=this.effects.length-1;index>=0;index--) {
       const effect=this.effects[index];

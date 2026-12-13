@@ -1,16 +1,35 @@
 <!doctype html>
 <html lang="vi">
 <head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đại chiến Robot — Phòng tuyến cuối cùng</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
-<body>
-<header class="topbar"><div class="brand"><span class="brandmark">R</span><div><h1>ĐẠI CHIẾN ROBOT</h1><p>PHÒNG TUYẾN CUỐI CÙNG</p></div></div><div class="chapter"><i></i> MÀN 01 <span>—</span> PHÁ VÒNG VÂY</div><div class="build">BẢN MẪU CHƠI THỬ <b>V0.5</b></div></header>
+<body class="on-title">
+<div id="title" class="title" role="dialog" aria-label="Màn hình chờ Đại chiến Robot">
+ <div class="title-stage"><div id="titleArt" class="title-art"></div></div>
+ <canvas id="titleFx" class="title-fx" aria-hidden="true"></canvas>
+ <div class="title-shade" aria-hidden="true"></div>
+ <div class="title-content">
+  <div class="title-logo"><img class="logo-emblem" src="/assets/ui/emblem.webp" alt=""><h1 class="logo-type" aria-label="Đại chiến Robot"><span class="logo-small" data-text="ĐẠI CHIẾN">ĐẠI CHIẾN</span><span class="logo-big" data-text="ROBOT">ROBOT</span></h1><div class="title-sub">Phòng tuyến cuối cùng</div><p class="title-quote">“Giữ cổng mở. Bên ngoài vẫn còn người.”</p></div>
+  <div class="title-press" aria-hidden="true"><span>Nhấn phím bất kỳ</span></div>
+  <nav id="titleMenu" class="title-menu" aria-label="Menu chính"></nav>
+  <section id="titlePanel" class="title-panel hidden" aria-live="polite"></section>
+ </div>
+ <div id="titleFlash" class="title-flash" aria-hidden="true"></div>
+ <div class="title-foot"><div class="title-loadrow"><div class="title-load"><i id="titleLoad"></i></div><b id="titleLoadPct">0%</b></div><p id="titleTip" class="title-tip"></p><p id="titleStatus"></p><span class="title-keys"><kbd>↑</kbd><kbd>↓</kbd> chọn · <kbd>Enter</kbd> vào · <kbd>Esc</kbd> quay lại</span><span class="title-ver">BẢN CHƠI THỬ v0.7</span></div>
+</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<header class="topbar"><div class="brand"><span class="brandmark">R</span><div><h1>ĐẠI CHIẾN ROBOT</h1><p>PHÒNG TUYẾN CUỐI CÙNG</p></div></div><div class="chapter"><i></i> MÀN 01 <span>—</span> PHÁ VÒNG VÂY</div><div class="build">BẢN MẪU CHƠI THỬ <b>V0.7</b></div><button id="menuBtn" class="menu-btn" type="button">☰ Màn hình chờ</button></header>
 <main>
  <section class="viewport" aria-label="Đấu trường robot 2D">
   <canvas id="scene" aria-label="Robot Ronaldo và quân MU2026 trong đấu trường 2D"></canvas>
   <div class="hud"><div class="healthcard"><div class="label"><span>RONALDO</span><b id="hpText">100</b></div><div class="bar"><i id="hpBar"></i></div><small>GIÁP CHIẾN ĐẤU</small></div><div class="mission"><b id="kills">00 / 11</b><span>ĐỊCH ĐÃ HẠ</span></div><div class="healthcard enemy"><div class="label"><span>MU2026 · XUNG KÍCH</span><b id="enemyText">40</b></div><div class="bar"><i id="enemyBar"></i></div><small id="enemyState">ĐANG CHỜ</small></div></div>
   <aside class="quest" aria-label="Nhiệm vụ màn 1"><h3>NHIỆM VỤ <span>· PHÁ VÒNG VÂY</span></h3><ol id="questList"></ol></aside>
   <div class="minimap" aria-hidden="true"><canvas id="minimap"></canvas><span>MANCHESTER · KHU CỔNG THÀNH</span></div>
+  <div class="skillbar" aria-label="Kỹ năng"><div class="skill" id="skillDash"><i class="sk-ico">⇆</i><em class="sk-cd"></em><b></b><span>Lướt</span></div><div class="skill" id="skillPower"><i class="sk-ico">✦</i><em class="sk-cd"></em><b></b><span>Nạp lực</span></div><div class="skill" id="skillPulse"><i class="sk-ico">≋</i><em class="sk-cd"></em><b></b><span>Xung kích</span></div></div>
   <div class="arena-tag"><span>MANCHESTER UNITED</span><span>ĐÊM MẤT ĐIỆN · 2046</span></div>
-  <div id="overlay" class="overlay"><div class="overlay-card"><div class="eyebrow" id="overlayEyebrow">MANCHESTER UNITED · 2046</div><h2 id="overlayTitle">Giữ cổng mở</h2><p id="overlayText">Đêm Manchester United mất điện, bộ chỉ huy MU2026 phong tỏa thành phố. AN đánh thức Ronaldo bằng Đồng bộ Bàn tay. Đi qua phố Stretford, sân vận động đổ nát và trại quân MU2026, phá 3 chốt chặn rồi tới cổng thành để mở đường tới trạm năng lượng.</p><div class="overlay-buttons" id="startChoices"><button id="cameraStart" class="primary" disabled>Chơi bằng cử chỉ tay <span>↗</span></button><button id="keyboardStart" class="secondary" disabled>Thử bằng bàn phím</button></div><div class="choice-buttons hidden" id="choiceButtons"><button id="chooseEngineers" class="choice-card" type="button"><b><kbd>1</kbd> Hạ cầu hàng, đón đội kỹ sư</b><span>Mở khóa bảo trì cho quảng trường; sang Màn 2 sửa máy phát +20 độ bền sau địch thứ 3.</span></button><button id="chooseCivilians" class="choice-card" type="button"><b><kbd>2</kbd> Mở đường hầm, đưa đoàn dân ra ngoài</b><span>Đoàn đầu thoát qua chốt mở tay; sang Màn 2 báo sớm phát bắn đầu mỗi pháo thủ 0,4 giây.</span></button></div><button id="overlayAction" class="primary hidden">Tiếp tục</button><small id="overlayFoot">Đi bằng WASD, mũi tên hoặc nhấp lên đường. Phím M bật lớp bản đồ.</small></div></div>
+  <div id="overlay" class="overlay"><div class="overlay-card"><div class="eyebrow" id="overlayEyebrow">MANCHESTER UNITED · 2046</div><h2 id="overlayTitle">Giữ cổng mở</h2><p id="overlayText">Manchester mất điện. Phá 3 chốt MU2026 rồi mở cổng thành.</p><div class="overlay-buttons" id="startChoices"><button id="cameraStart" class="primary" disabled>Chơi bằng cử chỉ tay <span>↗</span></button><button id="keyboardStart" class="secondary" disabled>Thử bằng bàn phím</button></div><div class="choice-buttons hidden" id="choiceButtons"><button id="chooseEngineers" class="choice-card" type="button"><b><kbd>1</kbd> Hạ cầu hàng, đón đội kỹ sư</b><span>Mở khóa bảo trì cho quảng trường; sang Màn 2 sửa máy phát +20 độ bền sau địch thứ 3.</span></button><button id="chooseCivilians" class="choice-card" type="button"><b><kbd>2</kbd> Mở đường hầm, đưa đoàn dân ra ngoài</b><span>Đoàn đầu thoát qua chốt mở tay; sang Màn 2 báo sớm phát bắn đầu mỗi pháo thủ 0,4 giây.</span></button></div><button id="overlayAction" class="primary hidden">Tiếp tục</button><small id="overlayFoot"></small></div></div>
+<div id="training" class="training hidden" aria-label="Luyện cử chỉ tay"><div class="train-card">
+   <div class="train-head"><div><div class="eyebrow">LUYỆN CỬ CHỈ TAY</div><h2>Bãi tập của Ronaldo</h2></div><button id="trainExit" class="textbutton" type="button">Thoát <kbd>Esc</kbd></button></div>
+   <div class="train-body"><canvas id="dummy" aria-label="Hình nộm để đấm thử"></canvas><div class="train-side"><div id="trainHint" class="train-hint"></div><div class="train-progress"><i id="trainBar"></i></div><ol id="trainSteps" class="train-steps"></ol><div class="train-actions"><button id="trainSkip" class="textbutton" type="button">Bỏ qua bước này</button><button id="trainDone" class="primary hidden" type="button">Vào Màn 1 <span>→</span></button></div></div></div>
+  </div></div>
   <div id="feedback" class="feedback" role="status" aria-live="polite">Phòng tuyến đang chờ bạn</div>
   <div class="stage-bottom"><span id="modeLabel">CHƯA KẾT NỐI</span><button id="pauseBtn" class="textbutton" disabled>Tạm dừng <kbd>Esc</kbd></button><div id="exploreActions" class="explore-actions hidden"><button id="layersBtn" class="secondary" type="button" aria-pressed="false">Lớp bản đồ <kbd>M</kbd></button><button id="routeBtn" class="secondary" type="button">Đến chốt kế</button></div><span id="choiceBadge" class="choice-badge hidden"></span><span id="clock">00:00</span></div>
  </section>
@@ -18,20 +37,20 @@
   <section class="panel"><div class="panel-title"><h2>NHẬN DIỆN BÀN TAY</h2><span id="trackingDot" class="status-dot"></span></div><div class="camera-frame"><video id="video" autoplay playsinline muted></video><canvas id="skeleton"></canvas><div id="cameraPlaceholder"><svg viewBox="0 0 100 130" aria-hidden="true"><path d="M29 111L16 73q-3-12 6-12l12 18V30q0-12 9-10v41V15q8-10 12 0v46V24q9-7 10 3v37V39q9-5 10 5v41q0 26-18 30H40Z"/><path class="brackets" d="M8 20V5h15M78 5h15v15M8 110v15h15M78 125h15v-15"/></svg><span id="cameraPlaceholderText">Đưa một hoặc hai<br>bàn tay vào khung</span></div><span id="cameraBadge">CAMERA ĐANG TẮT</span></div><p id="trackingText" class="tracking-text">Sẵn sàng khi bạn muốn kết nối.</p><div class="camera-buttons"><button id="connectCameraBtn" class="secondary">Bật camera</button><button id="calibrateBtn" class="secondary" disabled>Sẵn sàng</button><button id="stopCameraBtn" class="textbutton hidden">Tắt camera</button></div></section>
   <section class="panel controls">
     <div class="panel-title"><h2>ĐIỀU KHIỂN BÀN TAY</h2></div>
-    <div class="control-group left-hand"><h3>TAY TRÁI · ĐI &amp; THỦ</h3>
-    <div class="control"><span class="control-icon" aria-hidden="true">☝</span><div><b>Chỉ ngón trỏ</b><p>Đi trong phố · chỉ ngang để lướt <span id="dashStatus" class="cooldown">Sẵn sàng</span></p></div></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">◇</span><div><b>Xòe tay</b><p>Đỡ · tay phải vẫn đấm được</p></div></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">↓</span><div><b>Chữ V</b><p>Cúi né (đang cúi thì không đấm)</p></div></div>
+    <div class="control-group left-hand"><h3>TAY TRÁI</h3>
+    <div class="control"><span class="control-icon" aria-hidden="true">☝</span><div><b>Chỉ ngón trỏ</b><p>Đi · chỉ ngang: lướt <span id="dashStatus" class="cooldown">Sẵn sàng</span></p></div></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">◇</span><div><b>Xòe tay</b><p>Đỡ</p></div></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">↓</span><div><b>Chữ V</b><p>Cúi né</p></div></div>
     </div>
-    <div class="control-group right-hand"><h3>TAY PHẢI · ĐÁNH &amp; CHIÊU</h3>
-    <div class="control"><span class="control-icon" aria-hidden="true">✊</span><div><b>Nắm tay</b><p>Đấm, robot tự đổi tay · mở ra rồi nắm lại</p></div></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">✦</span><div><b>Giữ nắm 1 giây rồi xòe</b><p>Đấm nạp lực <span id="powerStatus" class="cooldown">Sẵn sàng</span></p></div></div>
-    <div class="control"><span class="control-icon" aria-hidden="true">≋</span><div><b>Ba ngón, gập út</b><p>Sóng xung kích <span id="pulseStatus" class="cooldown">Sẵn sàng</span></p></div></div>
+    <div class="control-group right-hand"><h3>TAY PHẢI</h3>
+    <div class="control"><span class="control-icon" aria-hidden="true">✊</span><div><b>Nắm tay</b><p>Đấm</p></div></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">✦</span><div><b>Giữ nắm 1 giây, xòe</b><p>Nạp lực <span id="powerStatus" class="cooldown">Sẵn sàng</span></p></div></div>
+    <div class="control"><span class="control-icon" aria-hidden="true">≋</span><div><b>Ba ngón</b><p>Xung kích <span id="pulseStatus" class="cooldown">Sẵn sàng</span></p></div></div>
     </div>
   </section>
-  <div class="side-bottom"><button id="soundBtn" class="textbutton" aria-pressed="true">Âm thanh: bật</button><span>CHẠY TRÊN MÁY BẠN</span></div>
+  <div class="side-bottom"><button id="soundBtn" class="textbutton" aria-pressed="true" aria-label="Âm thanh: bật" title="Âm thanh">🔊</button><span>CHẠY TRÊN MÁY BẠN</span></div>
  </aside>
 </main>
-<footer><div><b id="footerTitle">PHÁ VÒNG VÂY</b><p id="footerHint">Phá 3 chốt MU2026 dọc đại lộ (2 · 2 · 3 binh) rồi hạ 4 binh ở cổng thành — đánh từng tên một.</p></div><div class="key-controls" id="keyControls"><button data-key="j"><kbd>J</kbd> Đấm trái</button><button data-key="k"><kbd>K</kbd> Đấm phải</button><button data-key=" "><kbd>Space</kbd> Đỡ</button><button data-key="s"><kbd>S</kbd> Cúi</button><button data-key="arrowleft" aria-label="Lướt trái"><kbd>←</kbd> Lướt trái</button><button data-key="arrowright" aria-label="Lướt phải"><kbd>→</kbd> Lướt phải</button><button data-key="l"><kbd>L</kbd> Giữ rồi thả: nạp lực</button><button data-key="f"><kbd>F</kbd> Xung kích</button></div></footer>
+<footer><div><b id="footerTitle">PHÁ VÒNG VÂY</b><p id="footerHint">Phá 3 chốt MU2026 dọc đại lộ (2 · 2 · 3 binh) rồi hạ 4 binh ở cổng thành — đánh từng tên một.</p></div><div class="key-controls" id="keyControls"><button data-key="j"><kbd>J</kbd> Đấm trái</button><button data-key="k"><kbd>K</kbd> Đấm phải</button><button data-key=" "><kbd>Space</kbd> Đỡ</button><button data-key="s"><kbd>S</kbd> Cúi</button><button data-key="arrowleft" aria-label="Lướt trái"><kbd>←</kbd> Lướt</button><button data-key="arrowright" aria-label="Lướt phải"><kbd>→</kbd> Lướt</button><button data-key="l" aria-label="Giữ rồi thả: nạp lực"><kbd>L</kbd> Nạp lực</button><button data-key="f"><kbd>F</kbd> Xung kích</button></div></footer>
 <script type="module" src="/app.js"></script>
 </body></html>

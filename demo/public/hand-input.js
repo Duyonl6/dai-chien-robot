@@ -107,7 +107,7 @@ const RIGHT_LABELS={
 const sideOf=dir=>dir&&Math.abs(dir.x)>=DASH_AXIS?(dir.x>0?'right':'left'):null;
 
 export class HandInput {
-  constructor(){this.reset();}
+  constructor(){this.gripSwing=GRIP_SWING;this.swapHands=false;this.reset();}
   reset(){
     this.baseline=null;
     this.lastSeen={left:null,right:null};
@@ -129,12 +129,14 @@ export class HandInput {
       // Keep the two biggest (closest) hands, then order them across the screen.
       const pair=list.sort((a,b)=>distance(b.lm[0],b.lm[9])-distance(a.lm[0],a.lm[9])).slice(0,2)
         .sort((a,b)=>b.lm[0].x-a.lm[0].x);
-      sides[pair[0].index]='left';sides[pair[1].index]='right';
+      // Người thuận tay trái: đổi vai, tay bên phải màn hình đi/thủ, tay còn lại đánh.
+      sides[pair[0].index]=this.swapHands?'right':'left';sides[pair[1].index]=this.swapHands?'left':'right';
     }else if(list.length===1){
       const {lm,index}=list[0],p=lm[0];
       const recent=['left','right'].filter(side=>time!==null&&this.lastSeen?.[side]&&time-this.lastSeen[side].time<=HAND_MEMORY);
       const gap=side=>Math.hypot(p.x-this.lastSeen[side].x,p.y-this.lastSeen[side].y);
       let side=handSide(lm);
+      if(this.swapHands)side=side==='left'?'right':'left';
       if(recent.length===2)side=gap('left')<=gap('right')?'left':'right';
       else if(recent.length===1&&gap(recent[0])<.3)side=recent[0];
       sides[index]=side;
@@ -205,7 +207,7 @@ export class HandInput {
       if(this.punchArmed){
         this.gripLow=Math.min(this.gripLow??grip,grip);
         // Dáng NẮM chỉ tính khi độ nắm cũng cao: tay khép hờ bị nhận nhầm là NẮM (nhấp nháy) không tự đấm.
-        const clenched=grip>=GRIP_CLOSED&&((right==='fist'&&rs.changed)||grip-this.gripLow>=GRIP_SWING);
+        const clenched=grip>=GRIP_CLOSED&&((right==='fist'&&rs.changed)||grip-this.gripLow>=this.gripSwing);
         if(clenched&&time-this.lastPunchAt>=PUNCH_GAP){
           punch=true;this.lastPunchAt=time;
           this.punchArmed=false;this.gripHigh=grip;this.gripLow=null;this.openFrames=0;
@@ -214,7 +216,7 @@ export class HandInput {
       }else{
         this.gripHigh=Math.max(this.gripHigh??grip,grip);
         // Mở hờ cũng nạp lại: chỉ cần mở ra đủ GRIP_SWING và giữ REARM_FRAMES khung (một khung nhiễu không tính).
-        this.openFrames=this.gripHigh-grip>=GRIP_SWING&&grip<=GRIP_OPENED?this.openFrames+1:0;
+        this.openFrames=this.gripHigh-grip>=this.gripSwing&&grip<=GRIP_OPENED?this.openFrames+1:0;
         if(this.openFrames>=REARM_FRAMES){release();arm();}
         else if(right==='fist'&&rs.changed&&this.fistSince===null)this.fistSince=time;
       }

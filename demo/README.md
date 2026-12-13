@@ -1,6 +1,6 @@
 # Đại chiến Robot — Demo 2D màn 1
 
-Bản v0.5 dựng phố Manchester United theo từng ô nền và sprite 2D trên Canvas trong Chrome. Robot Ronaldo bảo vệ thành phố Manchester United trước quân MU2026. Nhận cử chỉ chạy ngay trong trình duyệt bằng MediaPipe Tasks Vision (WebAssembly, GPU), khoảng 30 khung/giây; nếu trình duyệt không nạp được thì tự chuyển sang server Python/MediaPipe cục bộ. Màn 2 và 3 mới có thiết kế.
+Bản v0.6 thêm màn hình chờ, lưu tiến độ, chấm sao, thành tích, cài đặt và bài luyện cử chỉ tay (xem mục dưới). Bản v0.5 dựng phố Manchester United theo từng ô nền và sprite 2D trên Canvas trong Chrome. Robot Ronaldo bảo vệ thành phố Manchester United trước quân MU2026. Nhận cử chỉ chạy ngay trong trình duyệt bằng MediaPipe Tasks Vision (WebAssembly, GPU), khoảng 30 khung/giây; nếu trình duyệt không nạp được thì tự chuyển sang server Python/MediaPipe cục bộ. Màn 2 và 3 mới có thiết kế.
 
 ## Mở demo
 
@@ -34,6 +34,31 @@ cd /Users/taducduy/Documents/DaiChienRobot/demo
 Đỡ, cúi và nắm tay nhận ngay; một ngón và ba ngón cần 70 ms. Đấm tính theo **độ nắm** của bàn tay (0 xòe … 1 nắm chặt, đo bằng khoảng đầu ngón–cổ tay so với gốc ngón–cổ tay của ngón trỏ, giữa, áp út): nắm thêm 0,3 so với lúc mở nhất là một cú; mở ra 0,3 so với lúc nắm chặt nhất trong 2 khung là nạp cú sau. Vì vậy đấm nhanh chỉ cần mở hờ, không phải xòe hẳn; tay để yên khép hờ không tự đấm. Hai cú cách tối thiểu 0,3 giây; nắm sớm hơn thì cú đấm được giữ lại và tự đánh khi đủ khoảng cách. Nhận diện chạy trong luồng phụ (Web Worker) nên không chặn vẽ game: ~25–30 khung/giây nhận diện, game giữ 60 khung/giây, trễ từ lúc chụp khung tới lúc có kết quả ~25 ms (hiện ở nhãn camera). Nếu worker không chạy được thì nhận diện ngay trên trang, rồi tới server Python. Vì robot tự đổi tay, nắm tay phải hai lần liền trong 1,6 giây là ra combo.
 
 Mất dấu tay hơn 0,8 giây thì game tạm dừng. Đưa tay vào khung → Tiếp tục → mở tay phải để chơi lại. Rời trang cũng tạm dừng. **Tắt camera** giải phóng camera. Ảnh được xử lý trong RAM trên máy, không ghi lại hoặc gửi tới dịch vụ bên ngoài. Thư viện MediaPipe có sẵn bộ gửi số liệu sử dụng tới `odml.pa.googleapis.com` mỗi phút; `index.html` đặt chính sách `connect-src 'self'` nên trình duyệt chặn yêu cầu này (Console sẽ báo một lỗi CSP, đó là bình thường).
+
+## Giao diện kiểu nhập vai PC (v0.7)
+
+Bộ giao diện chung vẽ bằng Flow (Nano Banana 2.1), tách nền hồng tím bằng `tai-lieu/do-hoa-man1/cong-cu/xu_ly_asset.py tach`, lưu WebP ở `public/assets/ui/`:
+nút tấm thép 3 trạng thái (`btn`, `btn-hover`, `btn-press`), khung chạm bánh răng (`frame`), huy hiệu logo (`emblem`), khung thanh máu (`bar`), khung bản đồ tròn (`ring`, đã khoét lòng), ô kỹ năng (`slot`), bảng nhiệm vụ (`plaque`), huy chương (`medal`, `medal-locked`). Nút và khung dùng `border-image` 9 mảnh nên co giãn được.
+Ảnh gốc Flow nằm ở `tai-lieu/man-hinh-cho/`.
+
+- Màn hình chờ mở bằng màn **Nhấn phím bất kỳ**: logo chữ kim loại (Fraunces) trên huy hiệu, thanh nạp có phần trăm và mẹo chơi đổi mỗi 6,5 giây. Mắt robot sáng theo nhịp thở, chớp giật kèm tiếng sấm, sương trôi, tranh lệch nhẹ theo chuột. Nút có tiếng tích khi rê chuột và tiếng cạch khi bấm.
+- Chọn màn là thẻ có tranh từng màn; Cài đặt có thanh trượt núm đồng, công tắc kim loại; Thành tích dùng huy chương đồng (đã mở) và sắt (chưa mở).
+- Bãi luyện tay vẽ trên tranh bãi tập đêm mưa (`train-ground.webp`): Ronaldo (sprite trận) ra đòn theo cử chỉ, hình nộm sắt vụn (`dummy.webp`) rung, nghiêng và toé tia lửa.
+- Trong trận: thanh máu và bảng nhiệm vụ trong khung đồng, bản đồ nhỏ hình tròn, thanh 3 ô kỹ năng (Lướt, Nạp lực, Xung kích) có lớp quét hồi chiêu.
+- Font tự chứa (CSP chỉ cho `self`): `public/fonts/` gồm Fraunces và Barlow Condensed, đã cắt chỉ giữ ký tự Latin + tiếng Việt (giấy phép OFL kèm theo).
+
+## Màn hình chờ, lưu tiến độ, luyện tay (v0.6)
+
+Mở game là vào **màn hình chờ**: tranh Ronaldo trước cổng thành (vẽ bằng Flow, bản gốc ở `tai-lieu/man-hinh-cho/`), mưa và tàn lửa chuyển động, tiếng mưa tạo bằng Web Audio. Trong lúc ở đây, game nạp sẵn đồ họa và bộ nhận diện bàn tay (dòng trạng thái góc dưới), nên bật camera là chơi được ngay. Nút **☰ Màn hình chờ** trên cùng đưa về đây bất cứ lúc nào (trận đang đánh sẽ tạm dừng, menu có **Quay lại trận**).
+
+- **Chơi tiếp / Chơi mới**: tiến độ màn 1 được lưu sau mỗi chốt phá xong (chốt đã phá, máu mang sang). Chơi tiếp đặt Ronaldo ở chốt vừa phá. Chơi mới phải bấm hai lần, chỉ xoá tiến độ đang dở, giữ sao và thành tích.
+- **Chọn màn**: Màn 1 hiện sao từng trận; Màn 2, 3 khoá (đang phát triển).
+- **Sao mỗi trận**: ★ phá được; ★★ mất không quá 20 máu; ★★★ mất ≤ 20 máu và số lần đỡ hoàn hảo ≥ số địch. Giữ điểm cao nhất.
+- **Thành tích**: 10 thành tích (chốt đầu tiên, không trầy xước, hạ địch bằng đấm nạp lực, 10 lần đỡ hoàn hảo, 20 combo, hai lựa chọn ở cổng, phá vòng vây, 3 sao cả màn, xong bài luyện). Mở được thì hiện thông báo trên cùng.
+- **Luyện cử chỉ tay**: bãi tập 7 bước (đi, đỡ, cúi, đấm ×3, nạp lực, xung kích, lướt) với hình nộm để đấm thử; làm đúng thì tự qua bước. Chơi bằng bàn phím thì bước hiện phím tương ứng.
+- **Cài đặt**: âm lượng nhạc nền và hiệu ứng; độ nhạy cú đấm (thay `GRIP_SWING`, 0,2–0,4); độ khó Dễ/Thường/Khó (máu địch 30/40/50, sát thương, thời gian vung đòn 1,5/1,2/0,95 giây; Thường = số cũ); ẩn/hiện hình camera; thuận tay trái (đổi vai hai tay).
+
+Dữ liệu lưu trong `localStorage` của trình duyệt (khoá `dcr_save_v1`), chỉ trên máy này. Mã: `progress.js` (lưu, sao, thành tích), `title-screen.js`, `training.js`, `ambience.js`.
 
 ## Luật màn 1
 
