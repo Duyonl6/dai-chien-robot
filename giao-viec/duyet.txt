@@ -1,0 +1,2 @@
+# Danh sách file được Duy cho phép sửa dù đang bị khoá (mỗi dòng một đường dẫn, vd demo/public/game-core.js).
+# CHỈ thêm dòng sau khi Duy đồng ý trong chat. AI không tự thêm.
