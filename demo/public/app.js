@@ -1,23 +1,31 @@
+import {DirectionKeys,isDirection,moveStraight,movementKey} from './direction-keys.js?v=2046-r5';
+import {radio} from './character-ui.js';
+import {gloveSheet} from './characters.js';
 import {Combat, ATTACK_COLORS, ITEM_COOLDOWN} from './game-core.js';
 import {Stage1Run,THREE_STAR_CORES} from './stage1-run.js';
+import {Stage1Road} from './stage1-road.js';
+import {Stage1Arena} from './stage1-arena.js';
+import {StageManager} from './stage-manager.js';
 import {CARD_BY_ID, perkMods} from './perks.js';
 import {GLOVES, GLOVE_BY_ID, gloveMods} from './gloves.js';
-import {Street,ITEMS,SHOP,SNEAK_SPEED,addToBag,takeFromBag,bagCount,BAG_SLOTS} from './street.js';
+import {Street,CIVILIANS,ITEMS,SHOP,SNEAK_SPEED,addToBag,takeFromBag,bagCount,BAG_SLOTS} from './street.js';
 import {HandInput,HAND_CONNECTIONS,CHARGE_HOLD} from './hand-input.js';
 import {SpriteScene} from './sprite-scene.js';
 import {BrowserHandTracker,WorkerHandTracker} from './hand-tracker.js';
-import {Progress,DIFFICULTIES} from './progress.js';
+import {RoadProgress,RetryBag} from './road-progress.js';
+import {DIFFICULTIES} from './progress.js';
 import {TitleScreen} from './title-screen.js';
 import {Ambience} from './ambience.js';
 import {TrainingCourse,TrainingView,signalsFromHands} from './training.js';
 
 const $=id=>document.getElementById(id);
+document.querySelector('.title-ver').textContent=`v0.7 · ${location.port||location.host} · Asset 2046 · R5`;
 // Màn 1 v1.9: bốn trận nối nhau (3 chốt + cổng), mỗi trận đánh từng tên một bằng Combat.
 const game=new Combat(2), run=new Stage1Run(), handInput=new HandInput();
-const progress=new Progress(), ambience=new Ambience();
-let scene,title,street;
+const progress=new RoadProgress(),retryBag=new RetryBag(), ambience=new Ambience(), stages=new StageManager();
+let scene,title,street,road,arena;
 let stationLatch=null,stationIndex=0,stationOpts=[],handSneak=null,handSneakAt=0;
-let invIndex=0,invFrom='game',itemHold=0;
+let invIndex=0,invFrom='game',itemHold=0,runGloves=[];
 // purpose: sau khi chọn cách điều khiển thì vào màn ('play') hay vào bãi tập ('training').
 let purpose='play',wantResume=false,lastHitPower=false;
 function showArtError(error) {
@@ -32,16 +40,34 @@ try {
   street=new Street(run.street,{los:(x0,y0,x1,y1)=>scene.city.sightBlocked(x0,y0,x1,y1)});
   scene.street=street;
   scene.city.extraBlock=(x,y)=>street.blocks(x,y);
+  // Rải dần các cụm địch Màn 1 dọc đường tới chốt theo hạt giống ngẫu nhiên; tướng đứng ở cuối cổng.
+  road=new Stage1Road({mixedPairsOnly:true,blocked:(x,y)=>scene.city.blocked(x,y),streetBlocks:(x,y)=>street.blocks(x,y)});
+  scene.road=road;
+  // Di chuyển tự do 2D khi đánh địch (đồng bộ tọa độ thật của từng địch với Combat).
+  arena=new Stage1Arena();
+  scene.arena=arena;
+  stages.register('stage1',{
+    title:'Màn 1 · Cổng thành phố',unlocked:true,
+    loader:async ()=>({run,street,road,arena,scene,dispose:()=>scene.dispose()})
+  }).register('stage2',{
+    title:'Màn 2 · Trạm năng lượng',unlocked:false,
+    loader:async ()=>{throw new Error('Màn 2 đang phát triển');}
+  }).register('stage3',{
+    title:'Màn 3 · Quảng trường trung tâm',unlocked:false,
+    loader:async ()=>{throw new Error('Màn 3 đang phát triển');}
+  });
+  stages.activate('stage1').catch(()=>{});
 } catch(error) {
   showArtError(error);
   throw error;
 }
 scene.ready.then(()=>{
+  trainView.actor=scene.actors?.ronaldo;
   $('cameraStart').disabled=false;
   $('keyboardStart').disabled=false;
   title.setStatus('art','ready');
-  // Nạp sẵn bộ nhận diện bàn tay trong lúc người chơi ở màn hình chờ, để bật camera là chơi được ngay.
-  ensureTracker().then(()=>title.setStatus('hands',trackerEngine==='server'?'server':'ready'),()=>title.setStatus('hands','error'));
+  // Nạp lười MediaPipe: chỉ tải bộ nhận diện bàn tay khi người chơi thực sự bật camera (giữ nhẹ cho máy chơi bàn phím).
+  title.setStatus('hands','standby');
 }).catch(error=>{title.setStatus('art','error');showArtError(error);});
 let mode='none',stream=null,cameraGeneration=0,latest=null,cameraValid=false,calibrated=false;
 let lastValid=0,needsNeutral=false,lastResponse=0,poseFps=0,screen='home';
@@ -51,6 +77,10 @@ let exploring=false,handMove=null,handMoveAt=0,powerKeyAt=null;
 // (dự phòng khi trình duyệt không chạy được worker); 'server' = Python cục bộ ở /api/hands.
 let tracker=null,trackerEngine='server',handLatency=0,feedbackSince=0;
 const keys=new Set(),video=$('video'), capture=document.createElement('canvas');
+const directions=new DirectionKeys(keys,{guardDrift:true});
+const padPointers=new Map();
+// Ghi mã đã nhận lúc nhấn để nhả đúng hướng nếu bộ gõ đổi ký tự.
+const heldCodes=new Map();
 capture.width=640;capture.height=480;const captureCtx=capture.getContext('2d');
 const skeleton=$('skeleton'),ctx=skeleton.getContext('2d');skeleton.width=640;skeleton.height=480;
 const CONNECTIONS=HAND_CONNECTIONS;
@@ -71,6 +101,7 @@ function audioUnlock(){if(!audio)audio=new AudioContext();if(audio.state==='susp
 // Áp cài đặt đã lưu: độ khó, độ nhạy cú đấm, đổi tay, hiện camera, âm lượng.
 function applySettings(){
   const s=progress.settings;
+  directions.guardDrift=s.guardDrift!==false;
   game.setTuning(DIFFICULTIES[s.difficulty]);
   handInput.gripSwing=s.punchSensitivity;
   handInput.swapHands=s.leftHanded;
@@ -122,7 +153,10 @@ function showBigHint(color){
 }
 // Trùm cổng thành: thẻ tên mở màn (lời loa gõ từng chữ) và thanh máu lớn ba nấc.
 const BOSS_LINE='“Yêu cầu bị từ chối. Ở yên tại nơi trú ẩn.”';
-let bossTyping=null,finisherUntil=0,shownCores=-1;
+let bossTyping=null,finisherUntil=0,shownCores=-1,bossBarPlaced=false;
+const hudCache={};
+function setText(id,val){const s=String(val);if(hudCache[id]!==s){hudCache[id]=s;$(id).textContent=s;}}
+function setWidth(id,pct){const s=`${pct.toFixed(1)}%`;if(hudCache['w:'+id]!==s){hudCache['w:'+id]=s;$(id).style.width=s;}}
 function showBossCard(){
   const el=$('bossCard'),line=$('bossLine');el.classList.remove('hidden');line.textContent='';
   let i=0;clearInterval(bossTyping);
@@ -135,15 +169,17 @@ function updateBossBar(){
   document.body.classList.toggle('boss-intro',game.phase==='intro');
   const show=!!b&&b.state!=='dead'&&game.phase!=='intro'&&!exploring;
   bar.classList.toggle('hidden',!show);
-  if(!show)return;
-  // Đặt ngay dưới cụm thanh máu (cụm này cao thấp khác nhau theo bề rộng màn hình).
-  // Bảng nhiệm vụ chỉ tính khi nó nằm chồng theo chiều ngang với thanh máu trùm.
-  const sc=$('scene').getBoundingClientRect(),bb=bar.getBoundingClientRect();
-  let bottom=document.querySelector('.hud')?.getBoundingClientRect().bottom??sc.top;
-  const q=document.querySelector('.quest')?.getBoundingClientRect();
-  if(q&&q.height&&q.right>bb.left&&q.left<bb.right)bottom=Math.max(bottom,q.bottom);
-  bar.style.top=`${Math.round(bottom-sc.top+8)}px`;
-  $('bossFill').style.width=`${b.hp/b.maxHp*100}%`;
+  if(!show){bossBarPlaced=false;return;}
+  // Chỉ đo layout khi thanh máu trùm mới hiện (tránh ép trình duyệt reflow 60 lần/giây).
+  if(!bossBarPlaced){
+    bossBarPlaced=true;
+    const sc=$('scene').getBoundingClientRect(),bb=bar.getBoundingClientRect();
+    let bottom=document.querySelector('.hud')?.getBoundingClientRect().bottom??sc.top;
+    const q=document.querySelector('.quest')?.getBoundingClientRect();
+    if(q&&q.height&&q.right>bb.left&&q.left<bb.right)bottom=Math.max(bottom,q.bottom);
+    bar.style.top=`${Math.round(bottom-sc.top+8)}px`;
+  }
+  setWidth('bossFill',b.hp/b.maxHp*100);
   const overheat=game.time<b.overheatUntil;
   $('bossPhase').textContent=b.bossPhase===1?`GIAI ĐOẠN 1 · GIÁP CHỈ HUY ${b.plates}/4`
     :b.bossPhase===2?(b.mode==='bridge'?'GIAI ĐOẠN 2 · TRÊN CẦU HÀNG · LƯỚT NÉ TÊN LỬA':'GIAI ĐOẠN 2 · ĐÃ NHẢY XUỐNG')
@@ -171,7 +207,7 @@ function streetPunch(){
   const parts=[];
   for(const ev of r.events){const t=streetEvent(ev);if(t)parts.push(t);}
   if(parts.length&&exploring)game.message=parts.join(' · ');
-  if(exploring)progress.saveStage1(run);
+  if(exploring)progress.saveStage1(run,road);
 }
 // Một sự kiện ngoài phố: cộng lõi, máu, đồ; mở găng, thành tích. Trả một mẩu lời nhắn (nếu có).
 function streetEvent(ev){
@@ -186,7 +222,7 @@ function streetEvent(ev){
       return ev.id==='dan-d'?`Nhấc xe cháy (${ev.hits}/3) — nhanh lên, lửa sắp bùng lại!`
         :ev.id==='dan-c'?`Cọc trói nứt (${ev.hits}/3)`:`Đống đổ nát lung lay (${ev.hits}/3)`;
     }
-    case 'rescue':progress.count('rescues');return `Đã cứu một người (${street.rescuedCount}/4)!`;
+    case 'rescue':scene.event(ev);progress.count('rescues');return `Đã cứu một người (${street.rescuedCount}/4)!`;
     case 'reveal':return `Người dân chỉ chỗ rương ẩn ${ev.chest.label} (đã đánh dấu trên bản đồ)`;
     case 'allRescued':{
       progress.unlock('khong-bo-ai');
@@ -211,17 +247,28 @@ function startPatrolFight(patrol){
   closeStation();
   setExploring(false);
   scene.city.freeRoam=false;scene.city.path.length=0;
+  retryBag.capture(run);
   run.enterPatrol(game,patrol);
-  scene.reset();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
+  arena.begin(scene.city.player,game,patrol);
+  scene.reset();clearCombatKeys();handInput.clearGestures();needsNeutral=mode==='camera';
   hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
   beep('bossPhase');
-  progress.saveStage1(run);
+  progress.saveStage1(run,road);
+}
+// Hai trục thế giới của bản đồ chéo. Chỉ gợi ý khi có một lối chéo thoáng.
+function cornerExit(city){
+  const {x,y}=city.player, step=.29;
+  const dx=Number(city.blocked(x-step,y))-Number(city.blocked(x+step,y));
+  if(!dx)return '';
+  const dy=Number(city.blocked(x,y-step))-Number(city.blocked(x,y+step));
+  if(!dy||city.blocked(x+dx*step,y+dy*step))return '';
+  return dx===dy ? (dx>0?'S':'W') : (dx>0?'D':'A');
 }
 function updateStreetHint(){
   const el=$('streetHint');
   if(!el)return;
   const show=exploring&&screen==='game'&&!title.visible&&street;
-  let text='';
+  let text='',exit='';
   if(show){
     const pl=scene.city.player,cam=mode==='camera';
     const hit=cam?'nắm tay phải':'J';
@@ -232,14 +279,18 @@ function updateStreetHint(){
     else if(t?.kind==='civilian')text=`Đấm cứu người ${street.rescueHits(t.obj)}/3 · ${hit}`;
     else if(t?.kind==='chest')text=`Đấm mở rương · ${hit}`;
     else if(t?.kind==='patrol')text=`Đấm từ phía trước sẽ bị phát hiện · ${hit}`;
-    if(scene.sneaking)text=`ĐANG LẺN${text?' · '+text:''}`;
+    if(!cam&&!text&&!scene.city.walking)exit=cornerExit(scene.city);
+    if(exit)text=`Vướng góc · Giữ ${exit} để đi ra`;
+    else if(scene.sneaking)text=`ĐANG LẺN${text?' · '+text:''}`;
   }
   el.textContent=text;
   el.classList.toggle('hidden',!text);
+  el.classList.toggle('corner-exit',!!exit);
   el.classList.toggle('takedown',text.includes('HẠ GỌN'));
 }
 // ---- Trạm tiếp tế AN: mua vật phẩm bằng lõi ----
 function openStation(st){
+  if(screen!=='game'||run.hand||title.visible)return;
   screen='station';stationIndex=0;
   clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
   renderStation();
@@ -288,7 +339,7 @@ function stationActivate(){
     run.cores-=it.price;
     game.message=`Đã mua ${it.name} (−${it.price} lõi).`;
   }
-  beep('combo');progress.saveStage1(run);renderStation();
+  beep('combo');progress.saveStage1(run,road);renderStation();
 }
 
 // ---- Biểu tượng vẽ bằng Flow (đợt 6): assets/icons/<tên>.webp ----
@@ -307,7 +358,7 @@ function useQuickItem(){
   const id=run.useQuick(game);
   if(!id){beep('hurt');return;}
   beep(id==='emp'?'pulse':id==='pin-qua-tai'?'power':'combo');
-  progress.saveStage1(run);
+  // Cất túi sau khi thắng, thử lại sẽ khôi phục túi khi vào trận.
 }
 // Ngoài trận: Q hoặc giữ ngón trỏ phải khi đi phố dùng đồ ở ô nhanh (chỉ đồ dùng được ngoài trận).
 function quickOutside(){
@@ -319,7 +370,7 @@ function quickOutside(){
     game.message=id==='sua-chua'?'Máu đang đầy.':id==='loi-tinh-khiet'?'Đã dùng Lõi tinh khiết rồi, chờ lần chọn thẻ tới.':`${ITEMS[id].name} chỉ dùng được trong trận.`;
     beep('hurt');return;
   }
-  game.hp=run.hp;game.message=msg;beep('combo');progress.saveStage1(run);
+  game.hp=run.hp;game.message=msg;beep('combo');progress.saveStage1(run,road);
 }
 function updateQuickSlot(){
   const el=$('skillItem');if(!el)return;
@@ -342,7 +393,7 @@ function invCell(i){
   const g=GLOVES[i-6];return {kind:'glove',id:g.id,locked:!progress.hasGlove(g.id),worn:progress.glove===g.id};
 }
 function openInventory(from='game'){
-  if(!exploring)return;
+  if(!exploring||screen!=='game'||run.hand||title.visible)return;
   invFrom=from;screen='inventory';
   const worn=GLOVES.findIndex(g=>g.id===progress.glove);
   invIndex=run.street.bag.length?0:6+Math.max(0,worn);
@@ -375,7 +426,7 @@ function invActivate(kind){
     return;
   }
   if(kind==='equip'){
-    progress.equipGlove(c.id);game.setGlove(c.id);
+    progress.equipGlove(c.id);equipGlove(c.id);
     game.message=`Đã đeo ${GLOVE_BY_ID[c.id].name}.`;
   }else if(kind==='use'){
     game.message=run.useOutside(c.id)??game.message;game.hp=run.hp;
@@ -383,7 +434,15 @@ function invActivate(kind){
   }else if(kind==='quick'){
     run.setQuick(c.id);game.message=`Ô nhanh: ${ITEMS[c.id].name}.`;
   }
-  beep('combo');progress.saveStage1(run);renderInventory();
+  beep('combo');progress.saveStage1(run,road);renderInventory();
+}
+function equipGlove(id){
+  game.setGlove(id);
+  const actor=scene.actors?.ronaldo,key=gloveSheet(id);
+  if(!actor||actor.image(key))return;
+  actor.load(key).then(()=>{
+    if(screen==='inventory'&&progress.glove===id)renderInventory();
+  }).catch(()=>console.warn('Giữ hình Ronaldo cơ bản vì chưa tải được',key));
 }
 function renderInventory(){
   const m=game.mods,base=gloveMods(perkMods([]),m.glove),g=GLOVE_BY_ID[m.glove];
@@ -404,6 +463,8 @@ function renderInventory(){
   $('invGloveSlot').innerHTML=`<i>${art('gang-'+m.glove)}</i><small>GĂNG</small>`;
   $('invQuickSlot').innerHTML=run.quick?`<i>${art(run.quick)}</i><b>${quickN}</b><small>Ô NHANH</small>`:`<i class="dim">·</i><small>Ô NHANH</small>`;
   $('invSprite').style.setProperty('--glove',g.color);
+  const img=scene.actors?.ronaldo?.image(gloveSheet(m.glove))??scene.actors?.ronaldo?.image('base');
+  if(img)$('invSprite').style.backgroundImage='url("'+img.src+'")';
   const bag=[];for(let i=0;i<6;i++){const c=invCell(i);
     bag.push(c.kind==='item'
       ?`<button type="button" class="inv-cell${i===invIndex?' sel':''}${run.quick===c.id?' quick':''}" data-i="${i}" title="${ITEMS[c.id].name}"><i>${art(c.id)}</i><b>${c.n}</b></button>`
@@ -460,7 +521,8 @@ function renderCards(){
 function markCard(){[...$('cpCards').children].forEach((b,i)=>b.classList.toggle('sel',i===cardIndex));}
 function moveCard(d){const n=run.hand?.length??0;if(!n)return;cardIndex=(cardIndex+d+n)%n;markCard();beep('dash');}
 function openCards(){
-  if(!run.hand)return;
+  if(!run.hand||screen!=='game'||!exploring||title.visible)return;
+  stopWalking();
   screen='cards';cardIndex=0;renderCards();
   $('cardPick').classList.remove('hidden');
   clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
@@ -470,12 +532,12 @@ function pickCard(i){
   const id=run.hand?.[i];if(!id)return;
   const card=run.pick(id);if(!card)return;
   game.setPerks(run.perks);game.hp=run.hp;
-  progress.saveStage1(run);
+  progress.saveStage1(run,road);
   closeCards();beep('perfect');
   game.message=`AN: Đã lắp “${card.name}” — ${card.text}.`;
 }
 function rerollCards(){
-  if(run.reroll()){renderCards();progress.saveStage1(run);beep('combo');return;}
+  if(run.reroll()){renderCards();progress.saveStage1(run,road);beep('combo');return;}
   const b=$('cpReroll');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');beep('hurt');
 }
 $('cpReroll').onclick=rerollCards;
@@ -499,6 +561,7 @@ function updateChoiceBadge(){
 function commitChoice(option){
   if(game.phase!=='choice')return false;
   if(!game.choose(option))return false;
+  if(game.bossEntry)retryBag.capture(run);
   try{sessionStorage.setItem('dcr_stage1_choice',option);}catch{}
   progress.unlock(option==='engineers'?'ky-su':'so-tan');
   scene.city.setChoice(option);
@@ -511,10 +574,20 @@ function commitChoice(option){
 }
 function updateKeyboard(){
   if(mode!=='keyboard')return;
-  game.input(keys.has(' '),keys.has('s')||keys.has('arrowdown'));
-  for(const b of document.querySelectorAll('[data-key]'))b.classList.toggle('active',keys.has(b.dataset.key));
+  game.input(keys.has(' '),keys.has('c')||keys.has('arrowdown'));
+  for(const b of document.querySelectorAll('[data-key]')){
+    const k=b.dataset.key;
+    const on=k==='w'?(keys.has('w')||keys.has('a')||keys.has('s')||keys.has('d')):keys.has(k);
+    b.classList.toggle('active',on);
+  }
 }
-function clearKeys(){keys.clear();powerKeyAt=null;updateKeyboard();}
+function clearKeys(){heldCodes.clear();padPointers.clear();directions.clear();keys.clear();powerKeyAt=null;updateKeyboard();}
+// Giữ nguyên phím di chuyển WASD mà tay người chơi đang nhấn khi chuyển giữa đi phố ↔ vào trận để không bị khựng.
+function clearCombatKeys(){
+  for(const k of ['arrowleft','arrowright','arrowup','arrowdown'])directions.release(k);
+  for(const k of [...keys])if(!['w','a','s','d'].includes(k))keys.delete(k);
+  powerKeyAt=null;updateKeyboard();
+}
 function setExploring(active){
   exploring=active;
   $('exploreActions').classList.toggle('hidden',!active);
@@ -526,14 +599,19 @@ function toggleLayers(){
   $('layersBtn').setAttribute('aria-pressed',String(scene.city.showLayers));
 }
 
+function dismissPanels(){
+  for(const id of ['invPanel','cardPick','stationPanel'])$(id).classList.add('hidden');
+}
 function beginApproach(){
   if(mode==='camera'&&(!cameraValid||!calibrated))return;
   const resume=wantResume&&progress.hasContinue;wantResume=false;
+  dismissPanels();
   closeTraining();
   applySettings();
   run.reset();
+  runGloves=[];
   street.load(run.street);stationLatch=null;
-  game.setGlove(progress.glove);
+  equipGlove(progress.glove);
   game.setPerks([]);
   game.reset();
   scene.reset();
@@ -553,23 +631,50 @@ function beginApproach(){
     game.setPerks(run.perks);
     game.hp=run.hp;
     game.message=`AN: Chơi tiếp từ ${run.current.short}. Ronaldo còn ${run.hp} máu, ${run.cores} lõi.`;
-    if(run.hand)setTimeout(openCards,400);
   }else{
     progress.clearStage1();
     progress.count('plays');
     game.seenColors.clear();
   }
+  road.reset(run.cardSeed,run.cleared,resume?progress.data.stage1.road:null);
+  arena.end();
   hideOverlay();
+  if(run.hand)openCards();
   $('pauseBtn').disabled=true;
   lastPhase=game.phase;
+}
+
+// Đụng độ một cụm địch đang đứng dọc đường tới chốt: đánh ngay tại chỗ trên phố.
+function startRoadFight(squad){
+  if(!exploring)return;
+  if(mode==='camera'&&(!cameraValid||!calibrated)){game.message='AN: Đưa tay vào khung camera để bắt đầu đánh.';return;}
+  closeStation();
+  setExploring(false);
+  scene.city.freeRoam=false;scene.city.path.length=0;
+  retryBag.capture(run);
+  road.enterSquad(run,game,squad);
+  arena.begin(scene.city.player,game,squad);
+  scene.reset();clearCombatKeys();handInput.clearGestures();needsNeutral=mode==='camera';
+  hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
 }
 
 // Vào trận ở chốt kế tiếp (retry: đánh lại đúng trận vừa thua, máu lúc vào trận, tối thiểu 50)
 function beginGame(retry=false){
   if(mode==='camera'&&(!cameraValid||!calibrated))return;
+  if(retry===true)retryBag.restore(run);
+  else retryBag.capture(run);
+  if(retry===true&&road.activeSquad){
+    setExploring(false);scene.city.freeRoam=false;
+    road.retrySquad(run,game);
+    arena.begin(scene.city.player,game,road.activeSquad);
+    scene.reset();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
+    hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
+    return;
+  }
   if(retry===true&&run.patrolFight){
     setExploring(false);scene.city.freeRoam=false;
     run.retry(game);
+    arena.begin(scene.city.player,game,street.patrols.find(p=>p.id===run.patrolFight.id));
     scene.reset();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
     hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
     return;
@@ -579,38 +684,57 @@ function beginGame(retry=false){
   setExploring(false);
   scene.city.freeRoam=false;
   scene.city.snapToEncounter(enc.id);
-  if(retry===true)run.retry(game);else run.enter(game);
-  scene.reset();updateChoiceBadge();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
-  hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
+  road.enterCheckpoint(run,game,{retry:retry===true});
+  arena.begin(scene.city.player,game);
+  scene.reset();updateChoiceBadge();
+  if(retry||game.phase!=='playing')clearKeys();
+  else clearCombatKeys();
+  handInput.clearGestures();needsNeutral=mode==='camera';
+  hideOverlay();$('pauseBtn').disabled=game.phase==='choice';lastPhase=game.phase==='choice'?'ready':'playing';
 }
 // Phá xong một chốt: barie mở, hồi máu, đi tiếp tự do tới chốt sau
 function finishEncounter(){
+  // Thắng một cụm địch rải dọc đường: cộng lõi, giữ máu, đi phố tiếp.
+  if(road.activeSquad){
+    const sq=road.clearSquad(run,game);
+    if(!sq)return;
+    progress.saveStage1(run,road);
+    arena.end();
+    game.hp=run.hp;
+    setExploring(true);scene.city.freeRoam=true;
+    clearCombatKeys();handInput.clearGestures();$('pauseBtn').disabled=true;
+    return;
+  }
   // Thắng trận nhỏ với lính tuần: cất lõi, không hồi máu, đi phố tiếp.
   if(run.patrolFight){
     const r=run.clear(game);
     if(!r)return;
+    arena.end();
     street.setPatrol(r.id,'beaten');
     game.hp=run.hp;
-    progress.saveStage1(run);
+    progress.saveStage1(run,road);
     setExploring(true);scene.city.freeRoam=true;
-    clearKeys();handInput.clearGestures();$('pauseBtn').disabled=true;
+    clearCombatKeys();handInput.clearGestures();$('pauseBtn').disabled=true;
     return;
   }
   const current=run.current;
   const hpLost=current?Math.max(0,run.entryHp-game.hp):0,perfects=game.perfects;
   const enc=run.clear(game);
   if(!enc)return;
+  arena.end();
+  const st=road.completeCheckpoint(enc.id,hpLost,perfects);
   scene.city.clearEncounter(enc.id);
-  const stars=progress.encounterCleared({id:enc.id,hpLost,perfects,enemies:enc.enemies},run.encounters.map(e=>e.id));
+  const stars=progress.encounterCleared({id:enc.id,hpLost:st.hpLost,perfects:st.perfects,enemies:enc.enemies},run.encounters.map(e=>e.id));
   if(stars===3)run.addCores(THREE_STAR_CORES);
   if(run.finished){progress.unlockGlove('gac-cong');progress.stageCompleted(game.choice);return;}
-  progress.saveStage1(run);
+  progress.saveStage1(run,road);
   game.message+=` · ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}${stars===3?` · +${THREE_STAR_CORES} lõi`:''}`;
   game.hp=run.hp;
-  if(run.hand)setTimeout(openCards,700);
+
   setExploring(true);
   scene.city.freeRoam=true;
-  clearKeys();handInput.clearGestures();
+  if(run.hand)openCards();
+  clearCombatKeys();handInput.clearGestures();
   $('pauseBtn').disabled=true;
 }
 function resume(){
@@ -636,7 +760,7 @@ function keyboardMode(){
   audioUnlock();stopCamera(false);mode='keyboard';document.body.dataset.mode=mode;game.perfectWindow=.6;
   $('cameraPlaceholderText').innerHTML='CHẾ ĐỘ BÀN PHÍM<br>Camera không được sử dụng';
   $('cameraBadge').textContent='ĐIỀU KHIỂN BẰNG PHÍM';
-  $('trackingText').textContent='J / K đấm · giữ L rồi thả: đấm nạp lực · Space đỡ · S cúi · ← / → lướt · F xung kích';
+  $('trackingText').textContent='WASD đi tự do · J / K đấm · giữ L nạp lực · Space đỡ · C cúi · ← / → lướt · F xung kích';
   $('modeLabel').textContent='BÀN PHÍM';afterReady();
 }
 async function cameraMode(){
@@ -833,9 +957,14 @@ function handleHands(data){
           if(state.hands.right==='fist'){game.skipIntro();needsNeutral=true;handInput.clearGestures();}
           $('trackingText').textContent='Nắm tay phải để bỏ qua đoạn mở màn';
         }else if(game.phase==='playing'){
-          handMove=null;
+          if(state.move){
+            handMove=handMove
+              ?{x:handMove.x*.35+state.move.x*.65,y:handMove.y*.35+state.move.y*.65}
+              :{x:state.move.x,y:state.move.y};
+            handMoveAt=now;
+          }else handMove=null;
           itemHold=needsNeutral?0:state.itemCharge;
-          drawSkeleton(data.landmarks,null,needsNeutral?0:state.charge,state.sides,itemHold);
+          drawSkeleton(data.landmarks,handMove,needsNeutral?0:state.charge,state.sides,itemHold);
           // Any frame without a clenched right fist is enough to start; arming prevents a held fist from punching.
           if(needsNeutral){if(state.hands.right!=='fist')needsNeutral=false;game.input(false,false);}
           else{
@@ -898,6 +1027,27 @@ function calibrate(){
     paused?'Mở tay đánh sau khi tiếp tục để vào lại trận.':`${moveHand}: chỉ ngón trỏ để đi, xòe để đỡ. ${hitHand}: nắm để đấm. Các chiêu khác xem bảng bên phải.`,
     paused?'Tiếp tục':purpose==='training'?'Vào bãi tập':'Đi tới khu phố',paused?resume:afterReady);
 }
+// Ánh xạ theo mã phím vật lý (e.code) để bấm W/A/S/D/J/K/L/F/C/Q luôn nhạy 100% kể cả khi bật bộ gõ tiếng Việt (Telex/VNI) hay Caps Lock.
+const CODE_TO_KEY={
+  KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyJ:'j',KeyK:'k',KeyL:'l',KeyF:'f',KeyC:'c',KeyQ:'q',
+  KeyI:'i',KeyM:'m',KeyR:'r',KeyE:'e',KeyU:'u',Space:' ',Escape:'escape',Enter:'enter',
+  ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',
+  ShiftLeft:'shift',ShiftRight:'shift',
+  Digit1:'1',Digit2:'2',Digit3:'3',Digit4:'4',Digit5:'5',Digit6:'6',Digit7:'7',Digit8:'8',Digit9:'9'
+};
+function normalizeKey(e){
+  const movement=movementKey(e);
+  if(movement)return movement;
+  if(CODE_TO_KEY[e.code])return CODE_TO_KEY[e.code];
+  if(!e.code||e.code==='Unidentified'){
+    const letter=(e.key??'').toLowerCase();
+    if(isDirection(letter))return letter;
+    if(letter==='ư')return 'w';
+    if(letter==='đ')return 'd';
+    if(e.keyCode>=65&&e.keyCode<=90)return String.fromCharCode(e.keyCode).toLowerCase();
+  }
+  return (e.key??'').toLowerCase();
+}
 function keyDown(key,repeat=false){
   key=key.toLowerCase();
   if(title.visible)return;
@@ -957,13 +1107,15 @@ function keyDown(key,repeat=false){
     if((key==='j'||key==='k')&&!repeat&&screen==='game'){streetPunch();return;}
     if(key==='i'&&!repeat&&screen==='game'){openInventory();return;}
     if(key==='q'&&!repeat&&screen==='game'){quickOutside();return;}
-    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(key)) keys.add(key);
+    if(key==='shift')keys.add(key);
     return;
   }
   if(mode!=='keyboard'||game.phase!=='playing'||repeat)return;
   keys.add(key);updateKeyboard();
-  if(key==='j')game.punch('left');
-  if(key==='k')game.punch('right');
+  if(key==='j'||key==='k'){
+    arena.lungeTowardFocus(scene.city.player,game,(x,y)=>scene.city.blocked(x,y));
+    game.punch(key==='j'?'left':'right');
+  }
   if(key==='arrowleft')game.dash('left');
   if(key==='arrowright')game.dash('right');
   if(key==='f')game.pulse();
@@ -974,20 +1126,82 @@ function keyUp(key){
   key=key.toLowerCase();
   if(key==='l'&&powerKeyAt!==null){
     const held=(performance.now()-powerKeyAt)/1000;powerKeyAt=null;
-    if(mode==='keyboard'&&game.phase==='playing'&&held>=game.mods.chargeHold)game.punch(game.nextHand(),{power:true});
+    if(mode==='keyboard'&&game.phase==='playing'&&held>=game.mods.chargeHold){
+      arena.lungeTowardFocus(scene.city.player,game,(x,y)=>scene.city.blocked(x,y));
+      game.punch(game.nextHand(),{power:true});
+    }
     if(mode==='keyboard'&&screen==='training'&&held>=CHARGE_HOLD)trainEvents.power=true;
   }
   keys.delete(key);updateKeyboard();
 }
+function stopWalking(){
+  heldCodes.clear();
+  padPointers.clear();
+  directions.clear();
+  scene.city.path.length=0;
+  keys.delete('shift');
+  handMove=handSneak=null;
+  updateKeyboard();
+}
+function loseFocus(reason){
+  clearKeys();
+  stopWalking();
+  if(game.phase==='playing')pause(reason);
+}
 window.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT')return;
-  if(!title.visible&&screen==='training'&&[' ','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
-  if((exploring&&e.key.startsWith('Arrow'))||(mode==='keyboard'&&game.phase==='playing'&&[' ','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)))e.preventDefault();
-  keyDown(e.key,e.repeat);
-});
-window.addEventListener('keyup',e=>keyUp(e.key));
-window.addEventListener('blur',()=>{clearKeys();if(game.phase==='playing')pause('Trò chơi tạm dừng khi bạn rời cửa sổ.');});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.phase==='playing')pause('Trò chơi tạm dừng khi bạn chuyển trang.');});
+  if(e.target.tagName==='INPUT'||e.target.isContentEditable)return;
+  // Một số bộ gõ đổi key thành Process giữa chừng. Giữ ánh xạ của
+  // lần nhấn đầu, ngăn lệnh lặp đã nhả tự sinh hướng đi mới.
+  const k=(e.repeat && heldCodes.get(e.code)) || normalizeKey(e);
+  if(e.metaKey||e.ctrlKey||e.altKey){
+    if(!title.visible&&screen==='game')stopWalking();
+    return;
+  }
+  if(!title.visible&&screen==='game'){
+    if(k==='backspace'){
+      e.preventDefault();
+      stopWalking();
+      return;
+    }
+    if(exploring&&k==='escape'){stopWalking();return;}
+    if(!e.shiftKey&&k!=='shift')keys.delete('shift');
+    // Chỉ các phím điều hướng liên tục, không áp dụng cho đòn lướt hoặc kỹ năng.
+    if(isDirection(k)&&(exploring||(game.phase==='playing'&&mode==='keyboard'&&!k.startsWith('arrow')))){
+      e.preventDefault();
+      if(e.code && e.code!=='Unidentified'){
+        const previous=heldCodes.get(e.code);
+        if(previous && previous!==k)directions.release(previous);
+        if(e.repeat && previous!==k)return;
+        heldCodes.set(e.code,k);
+      }else if(e.repeat&&!directions.keyboard.has(k))return;
+      scene.city.path.length=0;
+      if(!e.repeat)padPointers.clear();
+      directions.press(k,e.repeat,performance.now());
+      if(!e.repeat)updateKeyboard();
+      return;
+    }
+  }
+  if(!title.visible&&screen==='training'&&[' ','arrowdown','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();
+  if((exploring&&k.startsWith('arrow'))||(mode==='keyboard'&&game.phase==='playing'&&[' ','arrowdown','arrowleft','arrowright'].includes(k)))e.preventDefault();
+  keyDown(k,e.repeat);
+},true);
+window.addEventListener('keyup',e=>{
+  const k=normalizeKey(e);
+  const pressed=heldCodes.get(e.code);
+  if(pressed||isDirection(k)){
+    const key=pressed||k;
+    directions.release(key,performance.now());
+    for(const [code,held] of heldCodes)if(held===key)heldCodes.delete(code);
+  }else if(!k||k==='process'||k==='unidentified'||k==='dead'){
+    stopWalking();
+  }
+  if(!e.shiftKey)keys.delete('shift');
+  keyUp(pressed||k);
+},true);
+window.addEventListener('resize',()=>{bossBarPlaced=false;});
+window.addEventListener('blur',()=>loseFocus('Trò chơi tạm dừng khi bạn rời cửa sổ.'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.');});
+window.addEventListener('pagehide',()=>loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.'));
 for(const b of document.querySelectorAll('[data-key]')){
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyDown(b.dataset.key);});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>keyUp(b.dataset.key));
@@ -1005,23 +1219,61 @@ $('invUse').onclick=()=>invActivate('use');
 $('invQuick').onclick=()=>invActivate('quick');
 $('invClose').onclick=()=>closeInventory();
 $('routeBtn').onclick=()=>{
-  if(exploring&&scene.city.routeToObjective()) game.message=`AN: Ronaldo đang tiến tới ${run.current.short}.`;
+  if(!exploring||screen!=='game'||title.visible)return;
+  stopWalking();
+  if(scene.city.routeToObjective()) game.message=`AN: Ronaldo đang tiến tới ${run.current.short}.`;
 };
-$('scene').addEventListener('pointerup',event=>{
-  if(!exploring||screen!=='game')return;
+$('scene').addEventListener('click',event=>{
+  if(!exploring||screen!=='game'||title.visible||!event.detail||event.button!==0||event.metaKey||event.ctrlKey||event.altKey)return;
+  if(directions.keyboard.size||padPointers.size)return;
   const bounds=$('scene').getBoundingClientRect();
   scene.city.clickAt(event.clientX-bounds.left,event.clientY-bounds.top,bounds.width,bounds.height,scene.unit);
 });
 $('pauseBtn').onclick=()=>{if(game.phase==='playing')pause();else if(game.phase==='paused')resume();};
 $('soundBtn').onclick=()=>{soundOn=!soundOn;applySettings();$('soundBtn').textContent=soundOn?'🔊':'🔇';$('soundBtn').setAttribute('aria-label',`Âm thanh: ${soundOn?'bật':'tắt'}`);$('soundBtn').setAttribute('aria-pressed',String(soundOn));};
 
+// Các nút hướng trên màn hình dùng chung trục với bàn phím.
+const pad=$('walkPad'), padLabel=$('walkLabel');
+const padButtons=[...pad.querySelectorAll('button')];
+let lastPadState='',lastWalk='';
+for(const button of padButtons){
+  button.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    e.preventDefault();
+    if(!padPointers.size)stopWalking();
+    button.setPointerCapture(e.pointerId);
+    padPointers.set(e.pointerId,button.dataset.walk);
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture']){
+    button.addEventListener(name,e=>padPointers.delete(e.pointerId));
+  }
+}
+function walkAxes(street){
+  const has=k=>directions.keyboard.has(k)||(padPointers.size>0&&Array.from(padPointers.values()).includes(k));
+  const active=(k,arrow)=>Number(has(k)||(street&&keys.has(arrow)));
+  return [active('d','arrowright')-active('a','arrowleft'),active('s','arrowdown')-active('w','arrowup')];
+}
+function showWalk(x,y){
+  const visible=mode==='keyboard'&&!title.visible&&screen==='game'&&(exploring||game.phase==='playing');
+  const dirs=(x<0?'a':x>0?'d':'')+(y<0?'w':y>0?'s':'');
+  if(!visible)lastWalk='';
+  else if(dirs)lastWalk=dirs.toUpperCase();
+  const label=!visible?'':dirs ? (scene.city.walking?'Đi ':'Bị chặn · ')+dirs.toUpperCase() :
+    scene.city.path.length?'Tự đi · Esc':lastWalk?'Đã dừng · '+lastWalk:'Đã dừng';
+  if(label===lastPadState)return;
+  lastPadState=label;
+  pad.classList.toggle('hidden',!visible);
+  padLabel.textContent=label;
+  for(const b of padButtons)b.classList.toggle('held',dirs.includes(b.dataset.walk));
+}
 function frame(now){
+  let walkX=0,walkY=0;
+  if(directions.expire(now))updateKeyboard();
   const dt=Math.min(.06,(now-previousTime)/1000);previousTime=now;
   if(screen==='training')trainingFrame(dt);
   if(exploring&&screen==='game'&&!document.hidden&&!title.visible){
-    const axis=(positive,negative)=>Number(positive.some(key=>keys.has(key)))-Number(negative.some(key=>keys.has(key)));
-    let mx=axis(['d','arrowright'],['a','arrowleft']);
-    let my=axis(['s','arrowdown'],['w','arrowup']);
+    let [mx,my]=walkAxes(true);
+    walkX=mx;walkY=my;
     const camSneak=mode==='camera'&&handSneak&&now-handSneakAt<380;
     const sneaking=keys.has('shift')||!!camSneak;
     if(!mx&&!my&&camSneak){mx=handSneak.x;my=handSneak.y;}
@@ -1030,21 +1282,54 @@ function frame(now){
       my=handMove.y;
     }
     scene.sneaking=sneaking;
-    scene.city.move(dt,mx,my,sneaking?SNEAK_SPEED:1);
+    const speed=sneaking?SNEAK_SPEED:1;
+    if(mode==='keyboard'&&(mx||my))moveStraight(scene.city,dt,mx,my,speed);
+    else scene.city.move(dt,mx,my,speed);
     const occ=scene.city.showLayers?scene.city.nearestOcclusion():null;
     if(occ&&occ.distance<2.5){
       const verb=occ.relation==='behind'?'đứng sau — vật thể che Ronaldo':'đứng trước — Ronaldo che vật thể';
       game.message=`Chiều sâu 2D: ${occ.label} (${verb})`;
     }
+    road.tick(dt,scene.city.player,run.current?.id);
     if(scene.city.atEncounter()){
       if(mode!=='camera'||(cameraValid&&calibrated))beginGame();
       else game.message='AN: Đưa tay vào khung camera để bắt đầu đánh.';
+    }else{
+      const roadSquad=road.triggerAt(scene.city.player,run.current?.id);
+      if(roadSquad)startRoadFight(roadSquad);
     }
     if(exploring)streetFrame(dt,sneaking);
-  }else scene.sneaking=false;
+  }else{
+    scene.sneaking=false;
+    if(arena.active&&screen==='game'&&!document.hidden&&!title.visible){
+      const los=(x0,y0,x1,y1)=>scene.city.sightBlocked(x0,y0,x1,y1);
+      // Chỉ ghép một cặp cận chiến và đánh xa trong trận dọc đường.
+      if(road.activeSquad&&game.phase==='playing'&&!game.boss){
+        const near=road.detectNearby(scene.city.player,run.current?.id,{los,combat:game});
+        if(near){
+          const joined=road.joinSquad(game,near);
+          for(let i=0;i<joined.length;i++)arena.placeEnemy(joined[i],scene.city.player,(x,y)=>scene.city.blocked(x,y),near,i);
+        }
+      }
+      let [mx,my]=walkAxes(false);
+      walkX=mx;walkY=my;
+      if(!mx&&!my&&mode==='camera'&&handMove&&now-handMoveAt<380){mx=handMove.x;my=handMove.y;}
+      arena.step(dt,{
+        player:scene.city.player,
+        combat:game,
+        mx,my,
+        movePlayer:(d,h,v,sp)=>mode==='keyboard'&&game.time>=game.dashUntil
+          ? moveStraight(scene.city,d,h,v,sp) : scene.city.move(d,h,v,sp),
+        blocked:(x,y)=>scene.city.blocked(x,y),
+        los
+      });
+    }
+  }
+  showWalk(walkX,walkY);
   updateStreetHint();
   if(mode==='camera'&&game.phase==='playing'&&now-lastValid>800)pause('Camera mất dấu bàn tay. Đưa tay vào khung rồi chọn Tiếp tục.');
   game.tick(dt);
+  if(arena.active&&game.phase==='playing')road.syncFight(run,game);
   for(const event of game.drainEvents()){
     scene.event(event);beep(event.power?'power':event.type);
     if(event.type==='hit')lastHitPower=!!event.power;
@@ -1059,9 +1344,12 @@ function frame(now){
     if(event.type==='finisher')finisherUntil=performance.now()+600;
   }
   updateBossBar();
+  // Chỉ đọc trạng thái hiện có để chọn hình nạp lực.
+  scene.charging=mode==='keyboard'?powerKeyAt!==null:
+    cameraValid&&!needsNeutral&&handInput.fistSince!==null&&!handInput.punchArmed;
   scene.render(game,performance.now()<finisherUntil?dt*.3:dt);
-  $('hpText').textContent=String(game.hp);$('hpBar').style.width=`${game.hp/game.maxHp*100}%`;
-  const cores=run.coresNow(game);
+  setText('hpText',game.hp);setWidth('hpBar',game.hp/game.maxHp*100);
+  const cores=road.coresNow(run,game);
   if(cores!==shownCores){
     const el=$('coreCount');el.textContent=`◈ ${cores}`;
     if(cores>shownCores){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
@@ -1069,23 +1357,24 @@ function frame(now){
   }
   handInput.chargeHold=game.mods.chargeHold;
   const foe=game.focus;
-  $('enemyText').textContent=String(game.enemyHp);$('enemyBar').style.width=`${game.enemyHp/game.enemyMaxHp*100}%`;
-  $('enemyName').textContent=foe?`MU2026 · ${foe.name.toUpperCase()}${foe.shield?' · KHIÊN':''}`:'MU2026';
-  $('kills').textContent=`${String(run.kills(game)).padStart(2,'0')} / ${run.total}`;
-  $('enemyState').textContent=game.time<game.staggerUntil?'ĐANG CHOÁNG':
+  setText('enemyText',game.enemyHp);setWidth('enemyBar',game.enemyHp/game.enemyMaxHp*100);
+  setText('enemyName',foe?`MU2026 · ${foe.name.toUpperCase()}${foe.shield?' · KHIÊN':''}`:'MU2026');
+  setText('kills',`${String(road.totalKills(run,game)).padStart(2,'0')} / ${run.total}`);
+  setText('enemyState',game.time<game.staggerUntil?'ĐANG CHOÁNG':
     foe?.state==='windup'&&foe.seq?`BÁO ĐÒN ${ATTACK_COLORS[foe.seq[foe.seqIndex]].label}`:
-    {approach:'ĐANG TIẾN TỚI',windup:'CHUẨN BỊ TẤN CÔNG',recover:'CƠ HỘI PHẢN CÔNG',dead:'ĐÃ BỊ HẠ',firing:'ĐANG BẮN',retreat:'ĐANG LÙI',kneel:'QUỴ GỐI — ĐẤM ĐI!'}[game.enemyState];
-  $('dashStatus').textContent=cooldownText(game.dashReadyAt);
-  $('pulseStatus').textContent=cooldownText(game.pulseReadyAt);
-  $('powerStatus').textContent=cooldownText(game.powerReadyAt);
+    {approach:'ĐANG TIẾN TỚI',windup:'CHUẨN BỊ TẤN CÔNG',recover:'CƠ HỘI PHẢN CÔNG',dead:'ĐÃ BỊ HẠ',firing:'ĐANG BẮN',retreat:'ĐANG LÙI',kneel:'QUỴ GỐI — ĐẤM ĐI!'}[game.enemyState]);
+  setText('dashStatus',cooldownText(game.dashReadyAt));
+  setText('pulseStatus',cooldownText(game.pulseReadyAt));
+  setText('powerStatus',cooldownText(game.powerReadyAt));
   skillSlot('skillDash',game.dashReadyAt,1.8);skillSlot('skillPower',game.powerReadyAt,4);skillSlot('skillPulse',game.pulseReadyAt,5);
   updateQuickSlot();
   // Lời nhắn tự mờ sau 4 giây không đổi, để chữ không nằm mãi trên màn.
-  if($('feedback').textContent!==game.message){$('feedback').textContent=game.message;feedbackSince=performance.now();}
+  if(hudCache.fb!==game.message){hudCache.fb=game.message;$('feedbackLine').textContent=game.message;feedbackSince=performance.now();}
+  if(!title.visible)radio(scene.actors,screen,game.message,Math.max(0,now-feedbackSince),scene.reduced);
   $('feedback').classList.toggle('quiet',performance.now()-feedbackSince>4000);
   $('feedback').classList.toggle('perfect',game.time<game.bonusUntil);
   $('feedback').classList.toggle('hurt',game.message.includes('Trúng đòn'));
-  $('clock').textContent=`${String(Math.floor(game.time/60)).padStart(2,'0')}:${String(Math.floor(game.time%60)).padStart(2,'0')}`;
+  setText('clock',`${String(Math.floor(game.time/60)).padStart(2,'0')}:${String(Math.floor(game.time%60)).padStart(2,'0')}`);
   $('trackingDot').classList.toggle('good',mode==='camera'&&cameraValid&&now-lastValid<800);
   if(['camera','paused','calibrated'].includes(screen))$('overlayAction').disabled=mode==='camera'&&!cameraValid;
   if(game.phase!==lastPhase&&performance.now()>=finisherUntil){
@@ -1105,7 +1394,7 @@ function frame(now){
       $('pauseBtn').disabled=true;clearKeys();
     }else if(lastPhase==='intro'&&game.phase==='playing'){
       $('pauseBtn').disabled=false;
-    }else if(game.phase==='won'&&(run.patrolFight||!run.isFinal)){
+    }else if(game.phase==='won'&&(run.patrolFight||road.activeSquad||!run.isFinal)){
       finishEncounter();
     }else if(game.phase==='won'||game.phase==='lost'){
       if(game.phase==='won')finishEncounter();
@@ -1116,25 +1405,37 @@ function frame(now){
         :game.choice==='civilians'
           ?'Đã mở đường hầm sơ tán (Màn 2: báo sớm pháo thủ 0,4s).'
           :'';
-      const starLine=won?' Sao: '+run.encounters.map(e=>'★'.repeat(progress.starsOf(e.id))+'☆'.repeat(3-progress.starsOf(e.id))).join(' · ')+'.':'';
-      const cardLine=run.perks.length?` Thẻ: ${run.perks.map(id=>CARD_BY_ID[id].name).join(', ')}.`:'';
-      const stats=`Hạ ${run.kills(game)}/${run.total} địch · còn ${game.hp} máu · ${run.coresNow(game)} lõi.${starLine}${cardLine}${choiceNote?' '+choiceNote:''}`;
+      const lines=[`Hạ ${road.totalKills(run,game)}/${run.total} địch · còn ${game.hp} máu · ${road.coresNow(run,game)} lõi.`];
+      if(won){
+        lines.push('Sao: '+run.encounters.map(e=>'★'.repeat(progress.starsOf(e.id))+'☆'.repeat(3-progress.starsOf(e.id))).join(' · ')+'.');
+        lines.push(`Cứu dân: ${street.rescuedCount}/${CIVILIANS.length}.`);
+      }
+      if(run.perks.length)lines.push(`Thẻ: ${run.perks.map(id=>CARD_BY_ID[id].name).join(', ')}.`);
+      if(won)lines.push(`Găng mới mở: ${runGloves.length?runGloves.map(g=>g.name).join(', '):'không có'}.`);
+      if(choiceNote)lines.push(choiceNote);
+      const stats=lines.join('\n');
       const patrol=!won&&run.patrolFight;
-      const atBoss=!won&&!patrol&&run.current?.wave.includes('boss')&&game.bossEntry;
-      const retryHp=Math.max(50,atBoss?game.bossEntry.hp:run.entryHp);
+      const onRoad=!won&&!!road.activeSquad;
+      const atBoss=!won&&!patrol&&!onRoad&&run.current?.wave.includes('boss')&&game.bossEntry;
+      const retryHp=Math.max(50,onRoad?road.entryHp:atBoss?game.bossEntry.hp:run.entryHp);
       showOverlay(game.phase,won?'Đã phá vòng vây!':'Ronaldo đã bị hạ',
         won?'AN: “Đã phá vòng vây! Trạm năng lượng đang bị tấn công. Ronaldo, tiến vào thành phố!”'
           :patrol?`Đánh lại lính tuần ngay tại chỗ với ${retryHp} máu. Đồ đã phá và người đã cứu vẫn giữ.`
+          :onRoad?`Đánh lại cụm địch dọc đường ngay tại chỗ với ${retryHp} máu. Các địch đã hạ vẫn giữ.`
           :atBoss?`Đánh lại ngay từ TƯỚNG GÁC CỔNG với ${retryHp} máu. Hai binh giữ cổng và lựa chọn của bạn vẫn giữ.`
           :`Đánh lại ${run.current.short} với ${retryHp} máu. Các chốt đã phá vẫn giữ.`,
-        won?'Chơi lại Màn 1':patrol?'Thử lại':'Thử lại chốt',won?beginApproach:()=>beginGame(true),stats);
+        won?'Chơi lại Màn 1':(patrol||onRoad)?'Thử lại':'Thử lại chốt',won?beginApproach:()=>beginGame(true),stats);
     }
     lastPhase=game.phase;
   }
   requestAnimationFrame(frame);
 }
 window.__demo={
+  walk:()=>({directions:[...directions.keyboard.keys()],path:scene.city.path.length,pad:[...padPointers.values()],guardDrift:directions.guardDrift}),
   street:()=>street,
+  road:()=>road,
+  arena:()=>arena,
+  stages:()=>stages.list(),
   streetPunch:()=>streetPunch(),
   setFacing:(x,y)=>{scene.city.facing={x,y};},
   inventory:()=>({open:screen==='inventory',index:invIndex,glove:progress.glove,quick:run.quick,quickCount:run.quickCount(),bag:run.street.bag.map(s=>({...s})),mods:{punch:game.mods.punch,gap:game.mods.punchGap,power:game.mods.powerDamage,hold:game.mods.chargeHold,combo:game.mods.comboWindow}}),
@@ -1150,7 +1451,7 @@ window.__demo={
     renderedFrames:scene.frames,trackerEngine,handLatency:Math.round(handLatency),playerPose:scene.playerPose,enemyPose:scene.enemyPose,renderer:'2d',
     exploring,showLayers:scene.city.showLayers,nearestOcclusion:scene.city.nearestOcclusion(),
     choice:game.choice,stageChoice:scene.city.stageChoice,handMove:handMove?{...handMove}:null,
-    run:{encounter:run.current?.id??null,fighting:run.fighting,cleared:[...run.cleared],kills:run.kills(game),total:run.total,carriedHp:run.hp},
+    run:{encounter:run.current?.id??null,fighting:run.fighting||!!road.activeSquad,roadSquad:road.activeSquad?.id??null,cleared:[...run.cleared],kills:road.totalKills(run,game),total:run.total,carriedHp:run.hp},
     world:{...scene.city.player},cameraPosition:{...scene.city.camera},
     layers:{
       tiles:scene.city.width*scene.city.height,
@@ -1172,13 +1473,17 @@ window.__demo={
   training:()=>({screen,step:course.step?.id??null,index:course.index,done:course.done}),
   // Kiểm thử/chụp ảnh: thắng ngay trận đang đánh (như hạ hết địch còn lại)
   winEncounter:()=>{
-    if(!run.fighting||game.phase!=='playing')return false;
+    if((!run.fighting&&!road.activeSquad)||game.phase!=='playing')return false;
+    for(const e of game.enemies.slice(1))if(e.state!=='dead')game.damageEnemy(e,e.hp);
+    if(game.enemies[0])game.enemies[0].shield=false;
     game.kills=game.total-1;game.enemyHp=10;game.distance=2.5;game.enemyState='recover';game.lastPunch=-1;
     if(game.choiceAfterKill&&!game.choice){game.choice='engineers';scene.city.setChoice('engineers');}
     return game.punch(game.nextHand());
   },
   // Thử nghiệm: truy cập trực tiếp trận đang đánh (hạ nhanh một địch, xem trạng thái).
   combat:()=>game,
+  artwork:()=>({ready:!!scene.actors,hero:scene.playerFrame?.sheet,pose:scene.playerFrame?.pose,
+    foes:scene.foeFrames,training:!!trainView.actor}),
   skipIntro:()=>game.skipIntro(),
   toggleLayers
 };
@@ -1201,6 +1506,7 @@ function play({resume}){
   showStartChoices(resume?'Chơi tiếp Màn 1':'Giữ cổng mở',resume?'Chọn cách điều khiển rồi Ronaldo đi tiếp từ chốt đã phá.':'Manchester mất điện. Phá 3 chốt MU2026 rồi mở cổng thành.');
 }
 function startTraining(){
+  dismissPanels();
   purpose='training';
   title.hide();ambience.setScene('game');applySettings();
   if(controlsReady()){openTraining();return;}
@@ -1209,6 +1515,7 @@ function startTraining(){
 function openTraining(){
   purpose='play';
   game.reset();setExploring(false);clearKeys();handInput.clearGestures();
+  $('trainDone').textContent=progress.hasContinue?'Chơi tiếp Màn 1 →':'Vào Màn 1 →';
   course.reset();trainView.setMode(mode);trainHold=null;trainEvents={};
   hideOverlay();screen='training';
   $('training').classList.remove('hidden');$('trainDone').classList.add('hidden');$('trainSkip').classList.remove('hidden');
@@ -1224,7 +1531,7 @@ function closeTraining(){
 function trainingFrame(dt){
   let hold=trainHold||{move:false,guard:false,crouch:false};
   if(mode==='keyboard')hold={move:['w','a','d','arrowup'].some(k=>keys.has(k))||(keys.has('s')&&course.step?.id==='move'),
-    guard:keys.has(' '),crouch:(keys.has('s')||keys.has('arrowdown'))&&course.step?.id!=='move'};
+    guard:keys.has(' '),crouch:(keys.has('c')||keys.has('arrowdown'))&&course.step?.id!=='move'};
   const sig={...hold,...trainEvents};trainEvents={};
   for(const k of ['punch','power','pulse'])if(sig[k]){trainView.react(k);beep(k==='punch'?'hit':k);}
   for(const k of ['guard','crouch','move'])if(sig[k])trainView.react(k);
@@ -1261,11 +1568,14 @@ title=new TitleScreen(progress,{
   settingsChanged:()=>applySettings()
 });
 progress.onUnlock=a=>showToast(a);
-progress.onGlove=g=>setTimeout(()=>showToast({icon:art('gang-'+g.id),title:g.name,text:`${g.how}. Đổi găng trong kho đồ (phím I) hoặc ở trạm tiếp tế.`},'MỞ KHÓA GĂNG'),400);
+progress.onGlove=g=>{
+  if(!runGloves.some(x=>x.id===g.id))runGloves.push(g);
+  setTimeout(()=>showToast({icon:art('gang-'+g.id),title:g.name,text:`${g.how}. Đổi găng trong kho đồ (phím I) hoặc ở trạm tiếp tế.`},'MỞ KHÓA GĂNG'),400);
+};
 $('menuBtn').onclick=backToTitle;
 $('trainExit').onclick=backToTitle;
 $('trainSkip').onclick=()=>{course.skip();trainView.render();if(course.done){$('trainDone').classList.remove('hidden');$('trainSkip').classList.add('hidden');}};
-$('trainDone').onclick=()=>{purpose='play';wantResume=false;closeTraining();beginApproach();};
+$('trainDone').onclick=()=>{purpose='play';wantResume=progress.hasContinue;closeTraining();beginApproach();};
 // Bấm hay gõ phím đầu tiên ở bất kỳ đâu thì bật tiếng mưa (trình duyệt chặn âm thanh tự phát).
 for(const type of ['pointerdown','keydown'])addEventListener(type,()=>audioUnlock(),{once:true,capture:true});
 applySettings();

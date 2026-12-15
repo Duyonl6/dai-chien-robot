@@ -5,7 +5,7 @@
 export const TRAINING_STEPS = Object.freeze([
   {id: 'move',   kind: 'hold',  need: .6, hand: 'left',  title: 'Đi',           how: 'Chỉ ngón trỏ tay trái theo hướng muốn đi.',            key: 'Giữ W / A / S / D'},
   {id: 'guard',  kind: 'hold',  need: .6, hand: 'left',  title: 'Đỡ đòn',       how: 'Xòe tay trái.',                                        key: 'Giữ Space'},
-  {id: 'crouch', kind: 'hold',  need: .6, hand: 'left',  title: 'Cúi né',       how: 'Giơ chữ V bằng tay trái.',                             key: 'Giữ S'},
+  {id: 'crouch', kind: 'hold',  need: .6, hand: 'left',  title: 'Cúi né',       how: 'Giơ chữ V bằng tay trái.',                             key: 'Giữ C hoặc ↓'},
   {id: 'punch',  kind: 'count', need: 3,  hand: 'right', title: 'Đấm',          how: 'Nắm tay phải, mở hờ rồi nắm lại. Đấm hình nộm 3 cú.',  key: 'J / K ba lần'},
   {id: 'power',  kind: 'count', need: 1,  hand: 'right', title: 'Đấm nạp lực',  how: 'Giữ nắm tay phải tới khi vòng sáng đầy (1 giây) rồi xòe.', key: 'Giữ L 1 giây rồi thả'},
   {id: 'pulse',  kind: 'count', need: 1,  hand: 'right', title: 'Sóng xung kích', how: 'Ba ngón tay phải, gập hẳn ngón út.',                key: 'F'},
@@ -52,6 +52,7 @@ export class TrainingCourse {
 
 // ---- Giao diện ----
 // Tranh bãi tập: nạp khi tạo cảnh (không nạp lúc chạy test trong Node).
+import {trainingFrame} from './characters.js';
 const ART = {};
 function loadArt() {
   if (ART.ground) return;
@@ -143,12 +144,13 @@ export class TrainingView {
     if (pose === 'walk') { rx += Math.sin(this.time * 9) * 6 + (this.poseKind === 'dash' ? Math.sin(t * Math.PI) * -w * .07 : 0); ry = -Math.abs(Math.sin(this.time * 9)) * 4; }
     if (pose === 'idle') ry = Math.sin(this.time * 2.2) * 1.5;
     shadow(rx, size * .26);
-    if (ART.hero.complete && ART.hero.naturalWidth) {
+    if (this.actor || (ART.hero.complete && ART.hero.naturalWidth)) {
       const cell = {idle: 0, walk: 1, attack: 2, guard: 3, crouch: 4}[pose] ?? 0, T = 224;
       g.save(); g.translate(rx, base + ry); g.rotate(lean);
       if (this.poseKind === 'power' && active) { g.shadowColor = '#ffb35c'; g.shadowBlur = 24; }
       if (pose === 'guard' && active) { g.shadowColor = '#7bf4cc'; g.shadowBlur = 18; }
-      g.drawImage(ART.hero, cell % 3 * T, Math.floor(cell / 3) * T, T, T, -size * .5, -size * .925, size, size);
+      if(this.actor)this.actor.draw(g,trainingFrame(this.actor,active?this.poseKind:null,this.poseKind==='move'?this.time%.62/.62:t,pose),0,0,size,false);
+      else g.drawImage(ART.hero, cell % 3 * T, Math.floor(cell / 3) * T, T, T, -size * .5, -size * .925, size, size);
       g.restore();
     }
     // Chữ tư thế nổi trên đầu

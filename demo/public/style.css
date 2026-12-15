@@ -406,10 +406,10 @@ body:has(.viewport.exploring) .key-controls {display:none}
 .hud .label span {font-size:10px;opacity:.85}
 .mission {padding:5px 12px}
 .mission b {font-size:18px;white-space:nowrap}
-/* Nhiệm vụ: chỉ một dòng việc đang làm, không khung tiêu đề. */
+/* Nhiệm vụ: hiện việc đang làm và dòng phụ cứu dân, không khung tiêu đề. */
 .quest {width:auto;max-width:300px;padding:6px 10px}
 .quest h3 {display:none}
-.quest li:not(.active) {display:none}
+.quest li:not(.active):not(.side) {display:none}
 .quest li.active {font-size:12px}
 .feedback {transition:opacity .6s}
 .feedback.quiet {opacity:0}
@@ -425,7 +425,7 @@ body.on-title{overflow:hidden}
 .title{position:fixed;inset:0;z-index:50;background:#07090c;color:#f4e7cb;overflow:hidden;transition:opacity .45s ease,transform .45s ease}
 .title.leaving{opacity:0;transform:scale(1.02);pointer-events:none}
 .title-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;overflow:hidden}
-.title-art{position:relative;flex:none;width:max(100vw,calc(100vh * 1.7917));height:max(100vh,calc(100vw / 1.7917));background:url(/assets/title-poster.webp) center/cover no-repeat;transform-origin:72% 55%;animation:title-drift 38s ease-in-out infinite alternate}
+.title-art{position:relative;flex:none;width:max(100vw,calc(100vh * 1.7917));height:max(100vh,calc(100vw / 1.7917));background:url(/assets/robot-2046/ronaldo/gate.png) center/cover no-repeat;transform-origin:72% 55%;animation:title-drift 38s ease-in-out infinite alternate}
 @keyframes title-drift{from{transform:scale(1)}to{transform:scale(1.07) translate(-1%,-.6%)}}
 .title-fire{position:absolute;width:var(--r);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffb35a88 0%,#ff7a2a33 35%,transparent 70%);mix-blend-mode:screen;animation:title-flicker 1.9s steps(1,end) infinite}
 @keyframes title-flicker{0%{opacity:.85;scale:1}13%{opacity:.6;scale:.94}27%{opacity:1;scale:1.05}41%{opacity:.7;scale:.97}58%{opacity:.95;scale:1.02}74%{opacity:.62;scale:.95}88%{opacity:.9;scale:1}}
@@ -666,19 +666,25 @@ body.in-training .sidebar .controls{display:none}
 .title.panel-open .title-sub{letter-spacing:.18em;font-size:11px}
 .title.panel-open .title-sub::before,.title.panel-open .title-sub::after{width:22px}
 .sc-thumb{flex-basis:170px}
-/* Trong trận: khung đồng bộ với màn hình chờ */
-.healthcard,.mission,.quest{background:none!important;box-shadow:none!important;border:solid transparent!important;border-width:16px 18px!important;border-image:url(/assets/ui/plaque.webp) 64 72 fill / 16px 18px stretch!important;border-radius:0!important}
-.healthcard{padding:0 4px!important}
-.hud .label span{font-family:var(--ui-font);font-weight:800;letter-spacing:.12em;font-size:12px;color:#e8d5ad;opacity:1}
-.hud .label b{font-family:var(--ui-font);font-weight:800;font-size:17px;color:var(--gold);text-shadow:0 1px 0 #000}
-.bar{height:16px!important;margin:4px -4px 0!important;background:none!important;box-shadow:none!important;border:solid transparent;border-width:7px 14px;border-image:url(/assets/ui/bar.webp) 60 70 fill / 7px 14px stretch;border-radius:0!important;overflow:visible;position:relative}
+/* Trong trận: khung đồng bộ với màn hình chờ (sửa lát cắt đúng kích thước plaque 387×128 và bar 658×62) */
+.healthcard,.mission,.quest{background:none!important;box-shadow:none!important;border:solid transparent!important;border-width:12px 16px!important;border-image:url(/assets/ui/plaque.webp) 36 46 fill / 12px 16px stretch!important;border-radius:0!important}
+.hud{top:14px;left:20px;right:20px;grid-template-columns:minmax(0,290px) auto minmax(0,290px);align-items:start;gap:14px}
+.healthcard{padding:4px 8px 6px!important}
+.hud .label{align-items:center}
+.hud .label span{font-family:var(--ui-font);font-weight:800;letter-spacing:.1em;font-size:13px;color:#e8d5ad;opacity:1;white-space:nowrap}
+.hud .label b{font-family:var(--ui-font);font-weight:800;font-size:18px;line-height:1;color:var(--gold);text-shadow:0 1px 0 #000}
+.bar{height:22px!important;margin:6px 0 0!important;padding:0!important;background:none!important;box-shadow:none!important;border:solid transparent!important;border-width:6px 18px!important;border-image:url(/assets/ui/bar.webp) 16 58 fill / 6px 18px stretch!important;border-radius:0!important;overflow:visible;position:relative}
 .bar i{display:block;height:100%;border-radius:1px;background:linear-gradient(180deg,#d8ffd0,#5fc46e 45%,#2c7a3a)!important;box-shadow:0 0 8px #6dff8a55;transition:width .25s}
 .enemy .bar i{background:linear-gradient(180deg,#ffd3a0,#e0553a 45%,#8a2418)!important;box-shadow:0 0 8px #ff5a3c55}
-.mission{padding:0 10px!important}
-.mission b{font-family:var(--ui-font)!important;font-weight:800!important;font-size:22px!important;letter-spacing:.06em;color:var(--gold)}
-.quest{padding:0 6px!important}
-.quest li.active{font-family:var(--title-font);font-size:13px}
-.minimap{width:178px!important;height:178px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:50%}
+.mission{padding:6px 18px!important;min-width:112px;align-self:start}
+.mission b{font-family:var(--ui-font)!important;font-weight:800!important;font-size:22px!important;line-height:1.1;letter-spacing:.08em;color:var(--gold)}
+.quest{left:20px;top:110px;width:auto;max-width:290px;padding:4px 8px!important;border-width:10px 14px!important;border-image:url(/assets/ui/plaque.webp) 36 46 fill / 10px 14px stretch!important}
+.quest li.active{font-family:var(--title-font);font-size:13px;line-height:1.4}
+.quest li.side{font-family:var(--ui-font);font-size:12px;line-height:1.3;letter-spacing:.03em;color:#b8d7ca;padding-top:3px;border-top:1px solid #5d4a2f55}
+.quest li.side::before{content:"◦";color:#91e0d3}
+.quest li.side.done{color:#8fdc9f}
+.quest li.side.done::before{content:"✓";color:#8fdc9f}
+.minimap{right:20px;top:110px;width:178px!important;height:178px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:50%}
 .minimap canvas{position:absolute;left:14px;top:14px;width:150px!important;height:150px!important;border-radius:50%;background:#0d0b08}
 .minimap::after{content:"";position:absolute;inset:0;background:url(/assets/ui/ring.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px #000a);pointer-events:none}
 .skillbar{position:absolute;z-index:1;left:50%;bottom:50px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
@@ -693,9 +699,29 @@ body.in-training .sidebar .controls{display:none}
 .feedback{bottom:132px}
 @media(max-width:760px){.skillbar{bottom:44px}.skill{width:48px;height:48px}.minimap{display:none}}
 .minimap canvas{left:20px;top:20px;width:138px!important;height:138px!important}
-.bar{height:24px!important}
 .skillbar{bottom:66px}
 .feedback{bottom:150px}
+/* Không còn header: khung game mở rộng full chiều cao */
+.viewport{height:calc(100dvh - 54px);max-height:none}
+body:has(.viewport.exploring) footer,body[data-mode=camera] footer{display:none}
+body:has(.viewport.exploring) .viewport,body[data-mode=camera] .viewport{height:100dvh}
+.stage-bottom #menuBtn{justify-self:start;min-height:28px;padding:4px 10px;font-size:11px;line-height:1.1}
+@media(max-width:760px){
+  .hud{top:10px;left:8px;right:8px;gap:6px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .healthcard,.mission{border-width:9px 11px!important;border-image-width:9px 11px!important}
+  .healthcard{padding:2px 5px 4px!important}
+  .hud .label{gap:4px}
+  .hud .label span{font-size:10px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .label b{font-size:14px;flex:none}
+  .bar{height:18px!important;margin:4px 0 0!important;border-width:5px 12px!important;border-image-width:5px 12px!important}
+  .mission{padding:4px 10px!important;min-width:74px}
+  .mission b{font-size:16px!important}
+  .quest{left:8px;top:86px;max-width:min(260px,calc(100vw - 16px));border-width:8px 11px!important;border-image-width:8px 11px!important}
+  .quest li.active{font-size:11px}
+  .quest li.side{font-size:11px}
+  .stage-bottom{padding:0 8px}
+  .stage-bottom #menuBtn{padding:4px 7px;font-size:10px}
+}
 .topbar{background:linear-gradient(180deg,#2a2621,#14110e)!important;border-bottom:0!important;box-shadow:0 2px 0 #5d4a2f,0 3px 0 #000,0 6px 14px #000a}
 .brand h1{font-family:var(--title-font)!important;font-weight:800;letter-spacing:.08em;background:linear-gradient(180deg,#fff5dc,#d8b16e 55%,#8a6230);-webkit-background-clip:text;background-clip:text;color:transparent}
 .stage-bottom,footer{background:linear-gradient(180deg,#1f1b17,#0f0d0b)!important;border-top:0!important;box-shadow:0 -2px 0 #5d4a2f,0 -3px 0 #000}
@@ -719,7 +745,7 @@ body.in-training .sidebar .controls{display:none}
 #dummy{height:clamp(300px,52vh,500px);border:0;border-radius:0;background:#0b0907;box-shadow:0 0 0 2px #000,0 0 0 4px #5d4a2f,0 0 0 5px #000,inset 0 0 40px #000}
 .train-hint b{font-family:var(--title-font);font-weight:800}
 .train-hint small{font-family:var(--ui-font);font-weight:600;font-size:12px}
-.train-progress{height:14px;border-radius:0;background:none;border:solid transparent;border-width:5px 10px;border-image:url(/assets/ui/bar.webp) 60 70 fill / 5px 10px stretch;overflow:visible}
+.train-progress{height:18px;border-radius:0;background:none;border:solid transparent;border-width:5px 14px;border-image:url(/assets/ui/bar.webp) 16 58 fill / 5px 14px stretch;overflow:visible}
 .train-progress i{border-radius:1px;background:linear-gradient(180deg,#ffe1a0,#d08a35 55%,#8a4f1c);box-shadow:0 0 8px #ff9a3c88}
 .train-steps li{font-family:var(--ui-font);font-weight:600;font-size:14px;letter-spacing:.03em}
 .train-steps li.done i{background:#5fc46e;border-color:#9ff7b4;color:#0d2a14}
@@ -743,7 +769,7 @@ body.in-training .sidebar .controls{display:none}
 .bb-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--ui-font,"Barlow Condensed",sans-serif);text-shadow:0 2px 0 #000,0 0 8px #000}
 .bb-head b{font-family:"Fraunces",Georgia,serif;font-weight:800;font-size:clamp(13px,1.6vw,19px);white-space:nowrap;letter-spacing:.06em;color:#ffd58a}
 .bb-head span{font-weight:700;font-size:clamp(9px,1.1vw,12px);text-align:right;letter-spacing:.08em;color:#e7cfa3}
-.bb-bar{position:relative;height:22px;margin-top:2px;border:solid transparent;border-width:8px 16px;border-image:url(/assets/ui/bar.webp) 60 70 fill / 8px 16px stretch}
+.bb-bar{position:relative;height:26px;margin-top:2px;border:solid transparent;border-width:7px 20px;border-image:url(/assets/ui/bar.webp) 16 58 fill / 7px 20px stretch}
 .bb-bar i{display:block;height:100%;width:100%;background:linear-gradient(180deg,#ffc48a,#d6452c 45%,#6e1a10);box-shadow:0 0 12px #ff5a3c88;transition:width .3s}
 .bb-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#1b0f08;box-shadow:0 0 0 1px #e2b878aa}
 .bb-plates{display:flex;justify-content:center;gap:6px;margin-top:5px}
@@ -804,6 +830,7 @@ body.boss-intro #feedback{opacity:0}
 .street-hint{position:absolute;left:50%;bottom:202px;transform:translateX(-50%);z-index:3;pointer-events:none;
   font-family:var(--ui-font,"Barlow Condensed",sans-serif);font-weight:800;font-size:15px;letter-spacing:.06em;color:#f3e3c4;
   background:#140c07d9;border:1px solid #b8763f;border-radius:4px;padding:6px 12px;box-shadow:0 6px 16px #0009;white-space:nowrap}
+.street-hint.corner-exit{bottom:auto;top:65%;white-space:nowrap}
 .street-hint.takedown{color:#fff;border-color:#fff;background:#2a0f0ae6;font-size:18px;letter-spacing:.14em;box-shadow:0 0 18px #ffffff55;animation:shPulse .8s ease-in-out infinite alternate}
 @keyframes shPulse{to{box-shadow:0 0 30px #ffffffaa}}
 .station-panel{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:16px;
@@ -915,3 +942,98 @@ img.art.locked{filter:brightness(0) drop-shadow(0 0 2px #8889);opacity:.85}
 .inv-cell i{display:grid;place-items:center;width:100%;height:100%}
 .inv-glove i img.art{width:32px;height:32px}
 .ach-icon img.art{width:100%;height:100%}
+#overlayFoot{white-space:pre-line}
+
+/* Chế độ camera: bản đồ nhỏ và khung camera tách biệt tuyệt đối, không bao giờ chồng đè */
+.minimap{z-index:2}
+body[data-mode=camera] .minimap{top:104px;right:20px;width:148px!important;height:148px}
+body[data-mode=camera] .minimap canvas{left:16px;top:16px;width:116px!important;height:116px!important}
+body[data-mode=camera]:not(.in-training) .sidebar{
+  top:264px;
+  bottom:50px;
+  right:20px;
+  width:224px;
+  max-height:none;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:6px;
+  overflow:hidden;
+}
+body[data-mode=camera] .sidebar .panel{
+  background:linear-gradient(180deg,#201912f2,#120e0af5);
+  border:1px solid #80633f;
+  box-shadow:inset 0 0 0 1px #c9984f26,0 10px 24px #000b;
+  border-radius:4px;
+  padding:8px 10px;
+  flex:0 0 auto;
+}
+body[data-mode=camera] .sidebar .panel-title{margin-bottom:6px}
+body[data-mode=camera] .sidebar .panel-title h2{font-family:var(--ui-font);font-weight:800;font-size:12px;letter-spacing:.1em;color:var(--gold)}
+body[data-mode=camera] .camera-frame{aspect-ratio:4/3;max-height:146px;border:1px solid #6b5536;box-shadow:inset 0 0 10px #000}
+body[data-mode=camera] .tracking-text{font-size:11px;line-height:1.35;margin:6px 0;color:#dfd0b4}
+body[data-mode=camera] .camera-buttons{gap:6px}
+body[data-mode=camera] .camera-buttons .secondary{min-height:28px;padding:4px 9px;font-family:var(--ui-font);font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+body[data-mode=camera] .camera-buttons .textbutton{font-size:11px;padding:4px 6px}
+body[data-mode=camera]:not(.in-training) .sidebar .controls{flex:0 1 auto;min-height:0;overflow-y:auto;padding:6px 9px}
+body[data-mode=camera]:not(.in-training) .sidebar .side-bottom{margin-top:auto;flex:0 0 auto}
+@media(max-height:760px){
+  body[data-mode=camera] .minimap{width:132px!important;height:132px;top:100px}
+  body[data-mode=camera] .minimap canvas{left:15px;top:15px;width:102px!important;height:102px!important}
+  body[data-mode=camera]:not(.in-training) .sidebar{top:242px}
+  body[data-mode=camera]:not(.in-training) .sidebar .controls{display:none}
+}
+
+/* Hồ sơ nhân vật và liên lạc của AN */
+.roster-tabs,.roster-controls{display:flex;gap:8px;align-items:stretch}
+.roster-tabs button,.roster-controls :is(select,button){background:linear-gradient(#32291e,#17130f);color:#ecdbb9;border:1px solid #776244;border-radius:3px;cursor:pointer}
+.roster-tabs button{flex:1;min-width:0;padding:0;overflow:hidden}
+.roster-tabs button[aria-pressed=true],.roster button:hover{border-color:#f3ca77;background:radial-gradient(ellipse at bottom,#826037,#2b2217);box-shadow:inset 0 0 0 1px #ca9f58}
+.roster-tabs canvas{display:block;width:min(100%,74px);margin:auto}
+.roster-detail{display:grid;grid-template-columns:48% 1fr;align-items:center;gap:9px;margin:15px 0;padding-right:6px}
+.roster-detail canvas{width:100%;background:radial-gradient(ellipse at 50% 58%,#77593570,transparent 69%);filter:drop-shadow(0 6px 5px #0009)}
+.roster-detail small{color:#d6b07a;font:700 14px var(--ui-font);text-transform:uppercase;letter-spacing:.09em}
+.roster-detail h3{font:800 clamp(20px,2vw,29px)/1.13 var(--title-font);color:#ffe2a5;margin:6px 0 12px}
+.roster-detail p{font-size:14px;color:#d7cbba;line-height:1.55;margin:0}
+.roster-controls :is(button,select){padding:9px 13px;font:600 16px var(--ui-font)}
+.roster-controls select{flex:1;min-width:0}
+.roster-controls button{min-width:95px}
+.roster-controls button:disabled{opacity:.6}
+.title:not(.is-splash) .title-menu{min-height:0;overflow-y:auto;padding:0 12px;scrollbar-width:thin}
+.title.panel-open .title-panel{min-width:0}
+.an-portrait{display:block;filter:drop-shadow(0 3px 4px #0009);pointer-events:none}
+.feedback .an-portrait,.overlay-card .an-portrait{display:none}
+.feedback.transmitting{display:flex;align-items:center;gap:9px;padding:3px 14px 3px 4px}
+.feedback.transmitting .an-portrait{display:block;width:58px;height:58px;flex:none}
+.with-radio .overlay-card .an-portrait{display:block;float:right;width:76px;margin:-7px -4px 3px 8px}
+.sp-head,.cp-head{display:grid;grid-template-columns:auto auto;justify-content:center;text-align:left;column-gap:12px;align-items:center}
+.sp-head .an-portrait,.cp-head .an-portrait{width:70px;grid-row:1/3;align-self:start}
+.inv-hero .inv-sprite{height:auto;aspect-ratio:1}
+@media(max-height:780px){
+ .title:not(.is-splash) .title-menu .plate{min-height:48px}
+ .title:not(.is-splash) .title-logo .logo-emblem{width:78px}
+ .title:not(.is-splash) .title-menu .plate small{display:none}
+ .title:not(.is-splash) .title-content{gap:12px;padding-top:14px}
+ .roster-detail canvas{max-width:210px}
+}
+@media(max-width:760px){
+ .title.panel-open .title-content{grid-template-columns:minmax(0,1fr);padding-left:4vw}
+ .roster-detail{grid-template-columns:1fr;text-align:center}
+ .roster-detail canvas{max-width:170px;margin:auto}
+ .roster-detail p{font-size:12px}
+}
+.title-stage{background:linear-gradient(90deg,#07101855,#13141599 48%,#171715),url(/assets/manchester-gate-siege.webp) center/cover}
+.title-art{width:max(75vh,53vw);height:max(100vh,70.6667vw);align-self:flex-start;mask-image:linear-gradient(90deg,transparent,#000 26%);transform-origin:48% 21%}
+.title-visor{width:8%;rotate:-34deg}
+.walk-pad{position:absolute;left:18px;bottom:72px;display:grid;grid-template-columns:repeat(3,34px);gap:4px;z-index:3;user-select:none;pointer-events:none}
+.walk-pad button{height:34px;min-height:0;padding:0;color:#fbe6b7;font:bold 15px system-ui;background:#1c150fc9;border:1px solid #99764c;border-radius:4px;box-shadow:0 2px 2px #0008;touch-action:none;pointer-events:auto}
+.walk-pad [data-walk=w]{grid-column:2}
+.walk-pad [data-walk=a]{grid-column:1}
+.walk-pad button.held{color:#281604;background:#ffd98c;border-color:#ffefa0}
+.walk-pad span{grid-column:1/-1;text-align:center;font:bold 13px system-ui;color:#ffe6b3;text-shadow:0 1px 3px #000,0 1px 4px #000}
+@media(max-width:660px){.walk-pad{left:6px;bottom:64px;transform-origin:left bottom;transform:scale(.8)}}
+
+/* Khi có cả Quay lại trận và Chơi tiếp, menu cuộn trong hàng còn lại. */
+.title.panel-open .title-content{grid-template-rows:auto minmax(0,1fr)}
+.title.panel-open .title-menu{max-height:100%;align-self:stretch;justify-content:safe center}
+.title.panel-open .title-menu[inert]{opacity:.7}

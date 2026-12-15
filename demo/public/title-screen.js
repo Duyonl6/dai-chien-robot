@@ -1,5 +1,6 @@
 // Màn hình chờ kiểu áp phích phim: tranh Ronaldo trước cổng thành, mưa + tàn lửa chuyển động,
 // menu dọc bên trái và các bảng con (chọn màn, cài đặt, thành tích).
+import {showRoster} from './character-ui.js';
 import {ACHIEVEMENTS, DIFFICULTIES, STAR_RULES} from './progress.js';
 import {STAGE1_ENCOUNTERS} from './stage1-run.js';
 
@@ -7,13 +8,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
-// Vị trí các đống lửa trong tranh (tỉ lệ theo khung ảnh 1376×768) để đặt ánh lửa nhấp nháy và tàn lửa bay.
+// Vị trí các đống lửa trong tranh (tỉ lệ theo khung ảnh 1086×1448) để đặt ánh lửa nhấp nháy và tàn lửa bay.
 const FIRES = [
-  {x: .255, y: .70, r: .07}, {x: .662, y: .71, r: .05}, {x: .81, y: .69, r: .05}, {x: .985, y: .74, r: .08}
+  {x: .31, y: .72, r: .12}, {x: .73, y: .67, r: .10}, {x: .954, y: .64, r: .14}
 ];
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Mắt robot trong tranh (tỉ lệ theo khung ảnh) để đặt ánh xanh nhịp thở.
-const VISOR = {x: .758, y: .168};
+const VISOR = {x: .428, y: .251};
 // Mẹo chơi chạy dưới thanh nạp ở màn "Nhấn phím bất kỳ".
 export const TIPS = [
   'Xòe tay trái đúng lúc địch vung đòn để đỡ hoàn hảo, rồi đấm phản kích gây gấp đôi sát thương.',
@@ -121,14 +122,19 @@ export class TitleScreen {
     this.root.classList.add('leaving');
     setTimeout(() => { if (!this.visible) this.root.classList.add('hidden'); }, 450);
   }
-  focusFirst() { if (this.splash) return; requestAnimationFrame(() => this.root.querySelector('#titleMenu button:not(:disabled), #titlePanel button')?.focus()); }
+  focusFirst() {
+    if (this.splash) return;
+    requestAnimationFrame(() => {
+      if(this.visible)(this.panelOpen?this.panel:this.menu).querySelector('button:not(:disabled)')?.focus();
+    });
+  }
 
   setStatus(key, value) {
     this.status[key] = value;
     const art = {loading: 'Đang nạp đồ họa…', ready: 'Đồ họa sẵn sàng', error: 'Lỗi nạp đồ họa — tải lại trang'}[this.status.art];
-    const hands = {loading: 'Đang nạp nhận diện tay…', ready: 'Nhận diện tay sẵn sàng', server: 'Nhận diện tay chạy qua máy chủ', error: 'Chưa nạp được nhận diện tay'}[this.status.hands];
+    const hands = {loading: 'Đang nạp nhận diện tay…', standby: 'Nhận diện tay sẵn sàng (bật khi dùng camera)', ready: 'Nhận diện tay sẵn sàng', server: 'Nhận diện tay chạy qua máy chủ', error: 'Chưa nạp được nhận diện tay'}[this.status.hands];
     const done = (this.status.art === 'ready') + (this.status.hands !== 'loading');
-    $('titleStatus').innerHTML = `<i class="${this.status.art === 'ready' ? 'ok' : ''}"></i>${esc(art)}<span>·</span><i class="${['ready', 'server'].includes(this.status.hands) ? 'ok' : ''}"></i>${esc(hands)}`;
+    $('titleStatus').innerHTML = `<i class="${this.status.art === 'ready' ? 'ok' : ''}"></i>${esc(art)}<span>·</span><i class="${['ready', 'server', 'standby'].includes(this.status.hands) ? 'ok' : ''}"></i>${esc(hands)}`;
     $('titleLoad').style.width = `${done * 50}%`;
     $('titleLoadPct').textContent = `${done * 50}%`;
     this.root.classList.toggle('is-loaded', done === 2);
@@ -154,6 +160,7 @@ export class TitleScreen {
     items.push({id: 'training', label: 'Luyện cử chỉ tay', note: p.has('hoc-viec') ? 'Đã hoàn thành' : 'Nên làm trước lần chơi đầu', disabled: !ready});
     items.push({id: 'settings', label: 'Cài đặt'});
     items.push({id: 'achievements', label: 'Thành tích', note: `${unlocked}/${ACHIEVEMENTS.length}`});
+    items.push({id: 'characters', label: 'Hồ sơ nhân vật', disabled: !ready});
     const focused = document.activeElement?.dataset?.menu;
     this.menu.innerHTML = items.map(it => `<button type="button" data-menu="${it.id}" class="plate ${it.primary ? 'is-primary' : ''} ${it.warn ? 'is-warn' : ''}" ${it.disabled ? 'disabled' : ''}><b>${esc(it.label)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}</button>`).join('');
     for (const b of this.menu.querySelectorAll('button')) b.onclick = () => this.choose(b.dataset.menu);
@@ -177,19 +184,22 @@ export class TitleScreen {
 
   // ---- Bảng con ----
   openPanel(kind) {
+    this.menu.inert = true;
     this.panelOpen = kind;
     this.root.classList.add('panel-open');
     this.panel.classList.remove('hidden');
-    const body = {stages: () => this.stagesHtml(), settings: () => this.settingsHtml(), achievements: () => this.achievementsHtml()}[kind]();
-    const title = {stages: 'Chọn màn', settings: 'Cài đặt', achievements: 'Thành tích'}[kind];
+    const body = {characters: () => '<div class="roster">Đang nạp hồ sơ…</div>', stages: () => this.stagesHtml(), settings: () => this.settingsHtml(), achievements: () => this.achievementsHtml()}[kind]();
+    const title = {characters: 'Hồ sơ nhân vật', stages: 'Chọn màn', settings: 'Cài đặt', achievements: 'Thành tích'}[kind];
     this.panel.innerHTML = `<div class="tp-head"><button type="button" class="tp-back plate" data-back>← Quay lại</button><h2>${title}</h2></div><div class="tp-body">${body}</div>`;
     this.panel.querySelector('[data-back]').onclick = () => this.closePanel(true);
+    if (kind === 'characters') showRoster(this.panel);
     if (kind === 'settings') this.bindSettings();
     if (kind === 'stages') this.bindStages();
     this.focusFirst();
   }
   closePanel(refocus = false) {
     const was = this.panelOpen;
+    this.menu.inert = false;
     this.panelOpen = null;
     this.root.classList.remove('panel-open');
     this.panel.classList.add('hidden');
@@ -203,7 +213,7 @@ export class TitleScreen {
     const done = p.data.completed.stage1;
     const choice = done?.choice === 'engineers' ? 'Đã đón đội kỹ sư' : done?.choice === 'civilians' ? 'Đã mở đường hầm sơ tán' : '';
     return `<div class="stage-cards">
-      <article class="stage-card open"><div class="sc-thumb" data-num="I" style="background-image:url(/assets/manchester-gate-siege.webp)"></div><div class="sc-main"><h3>Cổng thành phố</h3><p>Phố Stretford, sân vận động đổ nát, trại quân MU2026. 3 chốt chặn và trận ở cổng thành, 11 địch.</p>
+      <article class="stage-card open"><div class="sc-thumb" data-num="I" style="background-image:url(/assets/manchester-gate-siege.webp)"></div><div class="sc-main"><h3>Cổng thành phố</h3><p>Phố Stretford, sân vận động đổ nát, trại quân MU2026. 3 chốt chặn và trận ở cổng thành, ${STAGE1_ENCOUNTERS.reduce((n,e)=>n+e.enemies,0)} địch trước báo động.</p>
         <ul class="sc-stars">${rows}</ul>
         <p class="sc-state">${done ? `Đã hoàn thành · ${esc(choice)}` : p.hasContinue ? `Đang dở · ${esc(STAGE1_ENCOUNTERS[p.data.stage1.index]?.short ?? '')}` : 'Chưa chơi'}</p>
         <div class="sc-actions">${p.hasContinue ? '<button type="button" class="plate" data-stage="continue">Chơi tiếp</button>' : ''}<button type="button" class="plate" data-stage="new">${p.hasContinue ? 'Chơi lại từ đầu' : 'Vào màn'}</button></div></div></article>
@@ -215,6 +225,22 @@ export class TitleScreen {
   bindStages() {
     for (const b of this.panel.querySelectorAll('[data-stage]')) b.onclick = () => {
       this.h.unlockAudio?.();
+      if(b.dataset.stage==='new' && this.progress.hasContinue){
+        // Tách nút xác nhận khỏi vị trí nút chơi lại để không xóa do bấm đúp.
+        const actions=b.parentElement;
+        const note=document.createElement('p');
+        note.textContent='Xóa ván đang dở? Sao và thành tích vẫn được giữ.';
+        note.setAttribute('role','alert');
+        const cancel=document.createElement('button'), confirm=document.createElement('button');
+        for(const button of [cancel,confirm]){button.type='button';button.className='plate';}
+        cancel.textContent='Hủy';confirm.textContent='Xác nhận xóa ván';
+        cancel.onclick=()=>this.openPanel('stages');
+        confirm.onclick=()=>this.h.play({resume:false});
+        actions.before(note);
+        actions.replaceChildren(confirm,cancel);
+        cancel.focus();
+        return;
+      }
       this.h.play({resume: b.dataset.stage === 'continue'});
     };
   }
@@ -229,6 +255,7 @@ export class TitleScreen {
       <label class="set-row"><span>Độ nhạy cú đấm<small id="setSensVal">${sensLabel(s.punchSensitivity)}</small></span><input type="range" min="20" max="40" step="2" value="${Math.round(s.punchSensitivity * 100)}" data-set="punchSensitivity"><em>Nhạy: chỉ cần nắm hờ là đấm. Chắc tay: phải nắm hẳn, ít đấm nhầm.</em></label>
       <div class="set-row"><span>Độ khó</span><div class="seg" role="radiogroup" aria-label="Độ khó">${Object.entries(DIFFICULTIES).map(([k, d]) => `<button type="button" role="radio" aria-checked="${s.difficulty === k}" data-diff="${k}">${d.label}</button>`).join('')}</div><em id="diffNote">${this.diffNote(s.difficulty)}</em></div>
       <label class="set-row toggle"><span>Hiện hình camera và xương bàn tay</span><input type="checkbox" data-set="showCamera" ${s.showCamera ? 'checked' : ''}></label>
+      <label class="set-row toggle"><span>Chống trôi WASD<em>Tự ngắt hướng cũ khi máy chỉ lặp một phím. Tắt nếu muốn giữ chéo lâu và bàn phím nhận đủ lần nhả.</em></span><input type="checkbox" data-set="guardDrift" ${s.guardDrift!==false?'checked':''}></label>
       <label class="set-row toggle"><span>Thuận tay trái<em>Tay phải đi và đỡ, tay trái đấm và tung chiêu.</em></span><input type="checkbox" data-set="leftHanded" ${s.leftHanded ? 'checked' : ''}></label>
       <div class="set-row danger"><span>Xoá tiến độ, sao và thành tích<em>Giữ nguyên cài đặt.</em></span><button type="button" class="plate" data-reset>Xoá</button></div>
     </div>`;
@@ -277,6 +304,7 @@ export class TitleScreen {
   onKey(e) {
     if (!this.visible) return;
     if (e.key === 'Escape' && this.panelOpen) { e.preventDefault(); this.closePanel(true); return; }
+    if (e.target.tagName==='SELECT') return;
     if (!['ArrowUp', 'ArrowDown'].includes(e.key) || e.target.type === 'range') return;
     const scope = this.panelOpen ? this.panel : this.menu;
     const items = [...scope.querySelectorAll('button:not(:disabled), input')];

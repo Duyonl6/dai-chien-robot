@@ -4,13 +4,15 @@ Bản v0.6 thêm màn hình chờ, lưu tiến độ, chấm sao, thành tích, 
 
 ## Mở demo
 
-Nhấp đúp `Mo_Demo.command`. Chrome mở http://127.0.0.1:8865. Giữ Terminal đang chạy; Ctrl+C để dừng máy chủ.
+Nhấp đúp `Mo_Demo.command` trong thư mục này. Chrome mở http://127.0.0.1:8867/?v=2046-r5. Kiểm tra dòng “8867 · Asset 2046 · R5”. Trình mở kiểm tra mã đang phục vụ trước khi dùng lại cổng. Giữ Terminal mở khi chơi.
+
+Mặc định Chống trôi WASD bật. Khi đổi hướng, sau 220 ms không có tín hiệu riêng, hướng cũ tạm ngừng. Khi giữ W và nhấn thêm D trong thời gian ngắn, nhả D sẽ đi tiếp theo W nếu W còn hiệu lực. Mỗi hướng có giới hạn riêng, tối đa 740 ms khi không có thêm tín hiệu. Nhịp lặp của S không thể giữ A vô hạn. Tắt tùy chọn này trong Cài đặt nếu bàn phím luôn báo nhả và cần giữ chéo lâu. Nhấn Esc để hủy tự đi ngoài phố hoặc tạm dừng trận. Trong trận dùng C hoặc ↓ để cúi, S đi xuống.
 
 Hoặc chạy:
 
 ```sh
-cd /Users/taducduy/Documents/DaiChienRobot/demo
-/Users/taducduy/Documents/MediaPipe/.venv/bin/python server.py
+cd /Users/taducduy/Documents/DaiChienRobot-anti/demo
+/Users/taducduy/Documents/MediaPipe/.venv/bin/python server.py --port 8867
 ```
 
 ## Chơi bằng bàn tay
@@ -144,7 +146,7 @@ Trong từng trận: robot 100 máu (đầu màn), mỗi địch 40 máu. Đấm
     - Lần giơ ngón trỏ đầu tiên sau khi vào trận chỉ là thế chờ.
     - Hồi 2 giây giữa hai lần dùng; 0,4 giây dùng đồ không đấm được (cú bấm lúc đó chờ xong mới ra).
   - Đi phố: Q hoặc cùng cử chỉ, chỉ với đồ dùng được ngoài trận.
-  - Đồ đã dùng là mất, kể cả khi thua trận rồi đánh lại.
+  - Đồ đã dùng trong trận được hoàn lại khi thử lại từ mốc vào trận. Trận trùm có mốc riêng khi trùm xuất hiện. Khi thắng, game lưu túi đồ và các nhóm địch đã hạ cùng với lõi.
 - **Vật phẩm**:
   - Bình sửa chữa: +30 máu.
   - Lựu đạn EMP: mọi địch khựng 2,5 giây, khiên vỡ, loạt đạn đang ngắm bị hủy; trùm chỉ khựng 1,2 giây, giáp không vỡ.
@@ -168,7 +170,7 @@ Vẽ bằng Flow (Nano Banana 2.1, 0 credit), nền hồng tím hoặc nền đe
 - **Hiệu ứng** `public/assets/fx-*.webp` (tách nền đen theo độ sáng): khien-vo, laser (tia ngắm lính súng), hoi-nuoc (trùm giai đoạn 3), tia-dien (găng Tesla), hoi-mau (dùng đồ). Vòng thu hẹp và sóng hút vẫn vẽ bằng code.
 - Vết mờ: bước xoá dấu Flow ở góc phải dưới để lại vết nhoè nhỏ trên ba lô ở tư thế gục của binh thường (chỉ hiện lúc địch mờ dần).
 
-Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để lẻn, J/K để đấm đồ vật và hạ gọn, I mở kho đồ. Trong trận, Q dùng đồ ở ô nhanh, dùng J/K để đấm trái/phải, Space để đỡ, S hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
+Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để lẻn, J/K để đấm đồ vật và hạ gọn, I mở kho đồ. Trong trận, Q dùng đồ ở ô nhanh, dùng J/K để đấm trái/phải, Space để đỡ, C hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
 
 ## Kiểm tra và giới hạn
 

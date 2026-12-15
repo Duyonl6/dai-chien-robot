@@ -1,0 +1,3061 @@
+[
+  {
+    "id": "ronaldo",
+    "name": "Ronaldo",
+    "role": "Hộ vệ độc lập · 07",
+    "base": "ronaldo-sprites",
+    "flipXInGame": false,
+    "sheets": [
+      {
+        "key": "base",
+        "name": "Tư thế gốc",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Đấm",
+          "Đỡ",
+          "Cúi",
+          "Gục"
+        ],
+        "file": "atlas/ronaldo-sprites.webp",
+        "json": "atlas/ronaldo-sprites.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "rmotion",
+        "name": "Di chuyển",
+        "tile": 224,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "walk-a",
+          "walk-b",
+          "walk-c",
+          "walk-d",
+          "run-a",
+          "run-b",
+          "run-c",
+          "run-d",
+          "sneak-a",
+          "sneak-b",
+          "dash",
+          "brake"
+        ],
+        "center": false,
+        "labels": [
+          "Bước 1",
+          "Bước 2",
+          "Bước 3",
+          "Bước 4",
+          "Chạy 1",
+          "Chạy 2",
+          "Chạy 3",
+          "Chạy 4",
+          "Lẻn 1",
+          "Lẻn 2",
+          "Lướt",
+          "Hãm đà"
+        ],
+        "file": "atlas/rmotion.webp",
+        "json": "atlas/rmotion.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "rskill",
+        "name": "Kỹ năng",
+        "tile": 224,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "ready",
+          "charge",
+          "uppercut",
+          "follow",
+          "cross",
+          "pulse-charge",
+          "pulse",
+          "release",
+          "block",
+          "parry",
+          "hit",
+          "kneel"
+        ],
+        "center": false,
+        "labels": [
+          "Thủ thế",
+          "Nạp lực",
+          "Đấm móc",
+          "Hạ tay",
+          "Chéo tay",
+          "Tích sóng",
+          "Đẩy sóng",
+          "Xả lực",
+          "Đỡ cao",
+          "Gạt đòn",
+          "Trúng đòn",
+          "Quỵ gối"
+        ],
+        "file": "atlas/rskill.webp",
+        "json": "atlas/rskill.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gang-bua-thuy-luc",
+        "name": "Găng Búa Thủy Lực",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "glove": 0,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Đấm",
+          "Đỡ",
+          "Cúi",
+          "Gục"
+        ],
+        "file": "atlas/gang-bua-thuy-luc.webp",
+        "json": "atlas/gang-bua-thuy-luc.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gang-tesla",
+        "name": "Găng Tesla",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "glove": 1,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Đấm",
+          "Đỡ",
+          "Cúi",
+          "Gục"
+        ],
+        "file": "atlas/gang-tesla.webp",
+        "json": "atlas/gang-tesla.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gang-phan-luc",
+        "name": "Găng Phản Lực",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "glove": 2,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Đấm",
+          "Đỡ",
+          "Cúi",
+          "Gục"
+        ],
+        "file": "atlas/gang-phan-luc.webp",
+        "json": "atlas/gang-phan-luc.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gang-gac-cong",
+        "name": "Găng Gác Cổng",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "glove": 3,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Đấm",
+          "Đỡ",
+          "Cúi",
+          "Gục"
+        ],
+        "file": "atlas/gang-gac-cong.webp",
+        "json": "atlas/gang-gac-cong.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "rstory",
+        "name": "Cứu hộ và kết cục",
+        "tile": 224,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "inspect",
+          "lift",
+          "brace",
+          "escort",
+          "rescue",
+          "radio",
+          "salute",
+          "win",
+          "peace",
+          "shutdown",
+          "taken",
+          "rear"
+        ],
+        "center": false,
+        "labels": [
+          "Kiểm tra",
+          "Nâng vật",
+          "Chống đỡ",
+          "Mở lối",
+          "Cứu người",
+          "Bộ đàm",
+          "Chào",
+          "Chiến thắng",
+          "Bình yên",
+          "Tắt máy",
+          "Chuyển giao",
+          "Quay lưng"
+        ],
+        "file": "atlas/rstory.webp",
+        "json": "atlas/rstory.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "portraits",
+        "name": "Ảnh đại diện",
+        "tile": 320,
+        "cols": 3,
+        "rows": 1,
+        "keys": [
+          "front",
+          "angle",
+          "icon"
+        ],
+        "center": true,
+        "labels": [
+          "Bán thân",
+          "Góc nghiêng",
+          "Biểu tượng"
+        ],
+        "file": "atlas/portraits.webp",
+        "json": "atlas/portraits.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      }
+    ],
+    "clips": [
+      {
+        "key": "walk",
+        "label": "Đi bộ",
+        "loop": true,
+        "duration": 620,
+        "frames": [
+          {
+            "sheet": "rmotion",
+            "pose": "walk-a",
+            "ms": 155
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "walk-b",
+            "ms": 155
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "walk-c",
+            "ms": 155
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "walk-d",
+            "ms": 155
+          }
+        ]
+      },
+      {
+        "key": "run",
+        "label": "Chạy",
+        "loop": true,
+        "duration": 396,
+        "frames": [
+          {
+            "sheet": "rmotion",
+            "pose": "run-a",
+            "ms": 99
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "run-b",
+            "ms": 99
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "run-c",
+            "ms": 99
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "run-d",
+            "ms": 99
+          }
+        ]
+      },
+      {
+        "key": "punch",
+        "label": "Đấm thường",
+        "loop": false,
+        "duration": 810,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 230
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 110
+          },
+          {
+            "sheet": "base",
+            "pose": "attack",
+            "ms": 130
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 100
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 240
+          }
+        ]
+      },
+      {
+        "key": "combo",
+        "label": "Combo hai đòn",
+        "loop": false,
+        "duration": 920,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 190
+          },
+          {
+            "sheet": "base",
+            "pose": "attack",
+            "ms": 115
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 120
+          },
+          {
+            "sheet": "rskill",
+            "pose": "uppercut",
+            "ms": 155
+          },
+          {
+            "sheet": "rskill",
+            "pose": "follow",
+            "ms": 140
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 200
+          }
+        ]
+      },
+      {
+        "key": "sneak",
+        "label": "Lẻn",
+        "loop": true,
+        "duration": 460,
+        "frames": [
+          {
+            "sheet": "rmotion",
+            "pose": "sneak-a",
+            "ms": 230
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "sneak-b",
+            "ms": 230
+          }
+        ]
+      },
+      {
+        "key": "dash",
+        "label": "Lướt ngang",
+        "loop": false,
+        "duration": 760,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "crouch",
+            "ms": 85
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "dash",
+            "ms": 265
+          },
+          {
+            "sheet": "rmotion",
+            "pose": "brake",
+            "ms": 200
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 210
+          }
+        ]
+      },
+      {
+        "key": "crouch",
+        "label": "Cúi né",
+        "loop": false,
+        "duration": 920,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "base",
+            "pose": "crouch",
+            "ms": 460
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 210
+          }
+        ]
+      },
+      {
+        "key": "guard",
+        "label": "Đỡ đòn",
+        "loop": false,
+        "duration": 1030,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 220
+          },
+          {
+            "sheet": "base",
+            "pose": "guard",
+            "ms": 120
+          },
+          {
+            "sheet": "rskill",
+            "pose": "block",
+            "ms": 360
+          },
+          {
+            "sheet": "base",
+            "pose": "guard",
+            "ms": 120
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 210
+          }
+        ]
+      },
+      {
+        "key": "parry",
+        "label": "Phản kích",
+        "loop": false,
+        "duration": 885,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 240
+          },
+          {
+            "sheet": "rskill",
+            "pose": "block",
+            "ms": 150
+          },
+          {
+            "sheet": "rskill",
+            "pose": "parry",
+            "ms": 120
+          },
+          {
+            "sheet": "base",
+            "pose": "attack",
+            "ms": 145
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 230
+          }
+        ]
+      },
+      {
+        "key": "power",
+        "label": "Đấm nạp lực",
+        "loop": false,
+        "duration": 1520,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 210
+          },
+          {
+            "sheet": "rskill",
+            "pose": "charge",
+            "ms": 790
+          },
+          {
+            "sheet": "rskill",
+            "pose": "uppercut",
+            "ms": 135
+          },
+          {
+            "sheet": "rskill",
+            "pose": "follow",
+            "ms": 135
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 250
+          }
+        ]
+      },
+      {
+        "key": "pulse",
+        "label": "Sóng xung kích",
+        "loop": false,
+        "duration": 1110,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "cross",
+            "ms": 185
+          },
+          {
+            "sheet": "rskill",
+            "pose": "pulse-charge",
+            "ms": 325
+          },
+          {
+            "sheet": "rskill",
+            "pose": "pulse",
+            "ms": 190
+          },
+          {
+            "sheet": "rskill",
+            "pose": "release",
+            "ms": 150
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 260
+          }
+        ]
+      },
+      {
+        "key": "hit",
+        "label": "Trúng đòn",
+        "loop": false,
+        "duration": 890,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 220
+          },
+          {
+            "sheet": "rskill",
+            "pose": "hit",
+            "ms": 150
+          },
+          {
+            "sheet": "rskill",
+            "pose": "kneel",
+            "ms": 280
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 240
+          }
+        ]
+      },
+      {
+        "key": "down",
+        "label": "Gục",
+        "loop": false,
+        "duration": 1155,
+        "frames": [
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 160
+          },
+          {
+            "sheet": "rskill",
+            "pose": "hit",
+            "ms": 165
+          },
+          {
+            "sheet": "rskill",
+            "pose": "kneel",
+            "ms": 180
+          },
+          {
+            "sheet": "base",
+            "pose": "down",
+            "ms": 650
+          }
+        ]
+      },
+      {
+        "key": "rise",
+        "label": "Đứng dậy",
+        "loop": false,
+        "duration": 990,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "down",
+            "ms": 230
+          },
+          {
+            "sheet": "rskill",
+            "pose": "kneel",
+            "ms": 300
+          },
+          {
+            "sheet": "base",
+            "pose": "crouch",
+            "ms": 180
+          },
+          {
+            "sheet": "rskill",
+            "pose": "ready",
+            "ms": 280
+          }
+        ]
+      },
+      {
+        "key": "gate",
+        "label": "Giữ cổng",
+        "loop": false,
+        "duration": 1730,
+        "frames": [
+          {
+            "sheet": "rstory",
+            "pose": "inspect",
+            "ms": 250
+          },
+          {
+            "sheet": "rstory",
+            "pose": "lift",
+            "ms": 250
+          },
+          {
+            "sheet": "rstory",
+            "pose": "brace",
+            "ms": 320
+          },
+          {
+            "sheet": "rstory",
+            "pose": "escort",
+            "ms": 560
+          },
+          {
+            "sheet": "rstory",
+            "pose": "brace",
+            "ms": 350
+          }
+        ]
+      },
+      {
+        "key": "rescue",
+        "label": "Cứu dân",
+        "loop": false,
+        "duration": 1330,
+        "frames": [
+          {
+            "sheet": "rstory",
+            "pose": "inspect",
+            "ms": 240
+          },
+          {
+            "sheet": "rstory",
+            "pose": "lift",
+            "ms": 270
+          },
+          {
+            "sheet": "rstory",
+            "pose": "rescue",
+            "ms": 440
+          },
+          {
+            "sheet": "rstory",
+            "pose": "escort",
+            "ms": 380
+          }
+        ]
+      },
+      {
+        "key": "call",
+        "label": "Nhận lệnh",
+        "loop": false,
+        "duration": 1260,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 200
+          },
+          {
+            "sheet": "rstory",
+            "pose": "radio",
+            "ms": 460
+          },
+          {
+            "sheet": "rstory",
+            "pose": "salute",
+            "ms": 360
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 240
+          }
+        ]
+      },
+      {
+        "key": "ending-a",
+        "label": "A · Thành phố trở về",
+        "loop": false,
+        "duration": 1860,
+        "frames": [
+          {
+            "sheet": "rstory",
+            "pose": "salute",
+            "ms": 390
+          },
+          {
+            "sheet": "rstory",
+            "pose": "win",
+            "ms": 620
+          },
+          {
+            "sheet": "rstory",
+            "pose": "peace",
+            "ms": 850
+          }
+        ]
+      },
+      {
+        "key": "ending-b",
+        "label": "B · Thành phố bỏ lại",
+        "loop": false,
+        "duration": 2240,
+        "frames": [
+          {
+            "sheet": "rstory",
+            "pose": "escort",
+            "ms": 430
+          },
+          {
+            "sheet": "rstory",
+            "pose": "radio",
+            "ms": 430
+          },
+          {
+            "sheet": "rskill",
+            "pose": "kneel",
+            "ms": 380
+          },
+          {
+            "sheet": "rstory",
+            "pose": "shutdown",
+            "ms": 1000
+          }
+        ]
+      },
+      {
+        "key": "ending-c",
+        "label": "C · Lệnh chuyển giao",
+        "loop": false,
+        "duration": 2200,
+        "frames": [
+          {
+            "sheet": "rstory",
+            "pose": "radio",
+            "ms": 380
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "rstory",
+            "pose": "taken",
+            "ms": 730
+          },
+          {
+            "sheet": "rstory",
+            "pose": "rear",
+            "ms": 840
+          }
+        ]
+      },
+      {
+        "key": "bua-thuy-luc",
+        "label": "Găng Búa Thủy Lực",
+        "loop": false,
+        "duration": 2185,
+        "frames": [
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "idle",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "walk",
+            "ms": 170
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "idle",
+            "ms": 200
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "guard",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "attack",
+            "ms": 165
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "crouch",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "gang-bua-thuy-luc",
+            "pose": "down",
+            "ms": 500
+          }
+        ]
+      },
+      {
+        "key": "tesla",
+        "label": "Găng Tesla",
+        "loop": false,
+        "duration": 2185,
+        "frames": [
+          {
+            "sheet": "gang-tesla",
+            "pose": "idle",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "walk",
+            "ms": 170
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "idle",
+            "ms": 200
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "guard",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "attack",
+            "ms": 165
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "crouch",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "gang-tesla",
+            "pose": "down",
+            "ms": 500
+          }
+        ]
+      },
+      {
+        "key": "phan-luc",
+        "label": "Găng Phản Lực",
+        "loop": false,
+        "duration": 2185,
+        "frames": [
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "idle",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "walk",
+            "ms": 170
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "idle",
+            "ms": 200
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "guard",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "attack",
+            "ms": 165
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "crouch",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "gang-phan-luc",
+            "pose": "down",
+            "ms": 500
+          }
+        ]
+      },
+      {
+        "key": "gac-cong",
+        "label": "Găng Gác Cổng",
+        "loop": false,
+        "duration": 2185,
+        "frames": [
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "idle",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "walk",
+            "ms": 170
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "idle",
+            "ms": 200
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "guard",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "attack",
+            "ms": 165
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "crouch",
+            "ms": 300
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "gang-gac-cong",
+            "pose": "down",
+            "ms": 500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "an",
+    "name": "AN",
+    "role": "Trợ lý hệ thống",
+    "base": "an-bodam",
+    "flipXInGame": false,
+    "sheets": [
+      {
+        "key": "base",
+        "name": "Bộ đàm gốc",
+        "tile": 448,
+        "cols": 2,
+        "rows": 2,
+        "keys": [
+          "listen",
+          "talk",
+          "alert",
+          "regret"
+        ],
+        "center": true,
+        "labels": [
+          "Lắng nghe",
+          "Nói",
+          "Báo động",
+          "Nhận lỗi"
+        ],
+        "file": "atlas/an-bodam.webp",
+        "json": "atlas/an-bodam.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      {
+        "key": "aradio",
+        "name": "Liên lạc",
+        "tile": 448,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "neutral",
+          "blink",
+          "voice-a",
+          "voice-b",
+          "serious",
+          "surprise",
+          "relieved",
+          "laugh",
+          "sad",
+          "warning",
+          "glitch",
+          "offline"
+        ],
+        "center": true,
+        "labels": [
+          "Lắng nghe",
+          "Chớp mắt",
+          "Nói 1",
+          "Nói 2",
+          "Nghiêm túc",
+          "Bất ngờ",
+          "Thở phào",
+          "Vui mừng",
+          "Buồn",
+          "Cảnh báo",
+          "Nhiễu sóng",
+          "Mất sóng"
+        ],
+        "file": "atlas/aradio.webp",
+        "json": "atlas/aradio.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      {
+        "key": "aface",
+        "name": "Chân dung hội thoại",
+        "tile": 320,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "calm",
+          "blink",
+          "speak",
+          "round",
+          "fear",
+          "shout",
+          "worried",
+          "regret",
+          "resolute",
+          "relieved",
+          "smile",
+          "tearful"
+        ],
+        "center": true,
+        "labels": [
+          "Bình tĩnh",
+          "Chớp mắt",
+          "Nói",
+          "Tròn môi",
+          "Lo sợ",
+          "Gọi lớn",
+          "Lo lắng",
+          "Hối hận",
+          "Quyết tâm",
+          "Nhẹ nhõm",
+          "Mỉm cười",
+          "Rưng rưng"
+        ],
+        "file": "atlas/aface.webp",
+        "json": "atlas/aface.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      }
+    ],
+    "clips": [
+      {
+        "key": "listen",
+        "label": "Đang nghe",
+        "loop": true,
+        "duration": 2525,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 1350
+          },
+          {
+            "sheet": "aradio",
+            "pose": "blink",
+            "ms": 125
+          },
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 1050
+          }
+        ]
+      },
+      {
+        "key": "speak",
+        "label": "Đang nói",
+        "loop": true,
+        "duration": 1140,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 240
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-a",
+            "ms": 140
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-b",
+            "ms": 150
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-a",
+            "ms": 105
+          },
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 120
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-b",
+            "ms": 90
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-a",
+            "ms": 170
+          },
+          {
+            "sheet": "aradio",
+            "pose": "blink",
+            "ms": 125
+          }
+        ]
+      },
+      {
+        "key": "alert",
+        "label": "Cảnh báo",
+        "loop": false,
+        "duration": 1530,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "serious",
+            "ms": 330
+          },
+          {
+            "sheet": "aradio",
+            "pose": "surprise",
+            "ms": 220
+          },
+          {
+            "sheet": "aradio",
+            "pose": "warning",
+            "ms": 540
+          },
+          {
+            "sheet": "aradio",
+            "pose": "serious",
+            "ms": 440
+          }
+        ]
+      },
+      {
+        "key": "confess",
+        "label": "Nhận lỗi",
+        "loop": false,
+        "duration": 1890,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "serious",
+            "ms": 340
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-a",
+            "ms": 200
+          },
+          {
+            "sheet": "aradio",
+            "pose": "sad",
+            "ms": 470
+          },
+          {
+            "sheet": "base",
+            "pose": "regret",
+            "ms": 880
+          }
+        ]
+      },
+      {
+        "key": "success",
+        "label": "Đón tin vui",
+        "loop": false,
+        "duration": 1680,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 180
+          },
+          {
+            "sheet": "aradio",
+            "pose": "surprise",
+            "ms": 260
+          },
+          {
+            "sheet": "aradio",
+            "pose": "relieved",
+            "ms": 420
+          },
+          {
+            "sheet": "aradio",
+            "pose": "laugh",
+            "ms": 380
+          },
+          {
+            "sheet": "aradio",
+            "pose": "relieved",
+            "ms": 440
+          }
+        ]
+      },
+      {
+        "key": "loss",
+        "label": "Mất sóng",
+        "loop": false,
+        "duration": 1550,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "warning",
+            "ms": 300
+          },
+          {
+            "sheet": "aradio",
+            "pose": "glitch",
+            "ms": 115
+          },
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 85
+          },
+          {
+            "sheet": "aradio",
+            "pose": "glitch",
+            "ms": 190
+          },
+          {
+            "sheet": "aradio",
+            "pose": "offline",
+            "ms": 860
+          }
+        ]
+      },
+      {
+        "key": "reconnect",
+        "label": "Kết nối lại",
+        "loop": false,
+        "duration": 1380,
+        "frames": [
+          {
+            "sheet": "aradio",
+            "pose": "offline",
+            "ms": 360
+          },
+          {
+            "sheet": "aradio",
+            "pose": "glitch",
+            "ms": 180
+          },
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 300
+          },
+          {
+            "sheet": "aradio",
+            "pose": "voice-a",
+            "ms": 170
+          },
+          {
+            "sheet": "aradio",
+            "pose": "neutral",
+            "ms": 370
+          }
+        ]
+      },
+      {
+        "key": "talk-face",
+        "label": "Lời thoại cận cảnh",
+        "loop": true,
+        "duration": 1130,
+        "frames": [
+          {
+            "sheet": "aface",
+            "pose": "calm",
+            "ms": 220
+          },
+          {
+            "sheet": "aface",
+            "pose": "speak",
+            "ms": 120
+          },
+          {
+            "sheet": "aface",
+            "pose": "round",
+            "ms": 140
+          },
+          {
+            "sheet": "aface",
+            "pose": "speak",
+            "ms": 170
+          },
+          {
+            "sheet": "aface",
+            "pose": "calm",
+            "ms": 360
+          },
+          {
+            "sheet": "aface",
+            "pose": "blink",
+            "ms": 120
+          }
+        ]
+      },
+      {
+        "key": "fear",
+        "label": "Nguy cấp",
+        "loop": false,
+        "duration": 1300,
+        "frames": [
+          {
+            "sheet": "aface",
+            "pose": "worried",
+            "ms": 280
+          },
+          {
+            "sheet": "aface",
+            "pose": "fear",
+            "ms": 290
+          },
+          {
+            "sheet": "aface",
+            "pose": "shout",
+            "ms": 350
+          },
+          {
+            "sheet": "aface",
+            "pose": "worried",
+            "ms": 380
+          }
+        ]
+      },
+      {
+        "key": "regret",
+        "label": "Day dứt",
+        "loop": false,
+        "duration": 2020,
+        "frames": [
+          {
+            "sheet": "aface",
+            "pose": "resolute",
+            "ms": 350
+          },
+          {
+            "sheet": "aface",
+            "pose": "worried",
+            "ms": 350
+          },
+          {
+            "sheet": "aface",
+            "pose": "regret",
+            "ms": 600
+          },
+          {
+            "sheet": "aface",
+            "pose": "tearful",
+            "ms": 720
+          }
+        ]
+      },
+      {
+        "key": "relief",
+        "label": "Nhẹ nhõm",
+        "loop": false,
+        "duration": 1550,
+        "frames": [
+          {
+            "sheet": "aface",
+            "pose": "calm",
+            "ms": 250
+          },
+          {
+            "sheet": "aface",
+            "pose": "relieved",
+            "ms": 350
+          },
+          {
+            "sheet": "aface",
+            "pose": "smile",
+            "ms": 430
+          },
+          {
+            "sheet": "aface",
+            "pose": "relieved",
+            "ms": 520
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mu2026",
+    "name": "Binh xung kích MU2026",
+    "role": "Quân phong tỏa",
+    "base": "dich-chuan",
+    "flipXInGame": true,
+    "sheets": [
+      {
+        "key": "base",
+        "name": "Tư thế gốc",
+        "tile": 224,
+        "cols": 3,
+        "rows": 2,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down"
+        ],
+        "center": false,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Ra đòn",
+          "Lấy đà",
+          "Trúng đòn",
+          "Gục"
+        ],
+        "file": "atlas/dich-chuan.webp",
+        "json": "atlas/dich-chuan.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "tmotion",
+        "name": "Di chuyển và tuần tra",
+        "tile": 224,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "walk-a",
+          "walk-b",
+          "walk-c",
+          "walk-d",
+          "run-a",
+          "run-b",
+          "run-c",
+          "run-d",
+          "front",
+          "back",
+          "patrol-away",
+          "patrol-near"
+        ],
+        "center": false,
+        "labels": [
+          "Bước 1",
+          "Bước 2",
+          "Bước 3",
+          "Bước 4",
+          "Chạy 1",
+          "Chạy 2",
+          "Chạy 3",
+          "Chạy 4",
+          "Chính diện",
+          "Từ sau",
+          "Đi xa",
+          "Tiến lại"
+        ],
+        "file": "atlas/tmotion.webp",
+        "json": "atlas/tmotion.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "tact",
+        "name": "Giao chiến",
+        "tile": 224,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "stop",
+          "windup",
+          "hook",
+          "follow",
+          "guard",
+          "coil",
+          "uppercut",
+          "retract",
+          "flinch",
+          "launch",
+          "crash",
+          "defeated"
+        ],
+        "center": false,
+        "labels": [
+          "Chặn lại",
+          "Lấy đà",
+          "Đấm ngang",
+          "Theo đà",
+          "Phòng thủ",
+          "Hạ thấp",
+          "Đấm móc",
+          "Thu tay",
+          "Khựng",
+          "Bật ngửa",
+          "Ngã",
+          "Bị hạ"
+        ],
+        "file": "atlas/tact.webp",
+        "json": "atlas/tact.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "portraits",
+        "name": "Ảnh đại diện",
+        "tile": 320,
+        "cols": 3,
+        "rows": 1,
+        "keys": [
+          "front",
+          "angle",
+          "icon"
+        ],
+        "center": true,
+        "labels": [
+          "Bán thân",
+          "Góc nghiêng",
+          "Biểu tượng"
+        ],
+        "file": "atlas/portraits.webp",
+        "json": "atlas/portraits.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      }
+    ],
+    "clips": [
+      {
+        "key": "walk",
+        "label": "Đi bộ",
+        "loop": true,
+        "duration": 620,
+        "frames": [
+          {
+            "sheet": "tmotion",
+            "pose": "walk-a",
+            "ms": 155
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "walk-b",
+            "ms": 155
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "walk-c",
+            "ms": 155
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "walk-d",
+            "ms": 155
+          }
+        ]
+      },
+      {
+        "key": "run",
+        "label": "Chạy",
+        "loop": true,
+        "duration": 396,
+        "frames": [
+          {
+            "sheet": "tmotion",
+            "pose": "run-a",
+            "ms": 99
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "run-b",
+            "ms": 99
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "run-c",
+            "ms": 99
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "run-d",
+            "ms": 99
+          }
+        ]
+      },
+      {
+        "key": "patrol",
+        "label": "Đi tuần",
+        "loop": true,
+        "duration": 1980,
+        "frames": [
+          {
+            "sheet": "tmotion",
+            "pose": "front",
+            "ms": 330
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "patrol-near",
+            "ms": 330
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "front",
+            "ms": 330
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "back",
+            "ms": 330
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "patrol-away",
+            "ms": 330
+          },
+          {
+            "sheet": "tmotion",
+            "pose": "back",
+            "ms": 330
+          }
+        ]
+      },
+      {
+        "key": "stop",
+        "label": "Chặn đường",
+        "loop": false,
+        "duration": 1340,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 300
+          },
+          {
+            "sheet": "tact",
+            "pose": "stop",
+            "ms": 620
+          },
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 420
+          }
+        ]
+      },
+      {
+        "key": "attack",
+        "label": "Ra đòn vàng",
+        "loop": false,
+        "duration": 1800,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 200
+          },
+          {
+            "sheet": "tact",
+            "pose": "windup",
+            "ms": 950
+          },
+          {
+            "sheet": "tact",
+            "pose": "hook",
+            "ms": 125
+          },
+          {
+            "sheet": "tact",
+            "pose": "follow",
+            "ms": 165
+          },
+          {
+            "sheet": "tact",
+            "pose": "retract",
+            "ms": 360
+          }
+        ]
+      },
+      {
+        "key": "straight",
+        "label": "Đấm thẳng",
+        "loop": false,
+        "duration": 1590,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 200
+          },
+          {
+            "sheet": "tact",
+            "pose": "windup",
+            "ms": 920
+          },
+          {
+            "sheet": "base",
+            "pose": "attack",
+            "ms": 160
+          },
+          {
+            "sheet": "tact",
+            "pose": "retract",
+            "ms": 310
+          }
+        ]
+      },
+      {
+        "key": "upper",
+        "label": "Đánh móc",
+        "loop": false,
+        "duration": 1030,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 240
+          },
+          {
+            "sheet": "tact",
+            "pose": "coil",
+            "ms": 320
+          },
+          {
+            "sheet": "tact",
+            "pose": "uppercut",
+            "ms": 170
+          },
+          {
+            "sheet": "tact",
+            "pose": "retract",
+            "ms": 300
+          }
+        ]
+      },
+      {
+        "key": "hit",
+        "label": "Trúng đòn",
+        "loop": false,
+        "duration": 740,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 190
+          },
+          {
+            "sheet": "tact",
+            "pose": "flinch",
+            "ms": 170
+          },
+          {
+            "sheet": "tact",
+            "pose": "retract",
+            "ms": 170
+          },
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 210
+          }
+        ]
+      },
+      {
+        "key": "push",
+        "label": "Bị đẩy lùi",
+        "loop": false,
+        "duration": 1240,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 150
+          },
+          {
+            "sheet": "tact",
+            "pose": "flinch",
+            "ms": 140
+          },
+          {
+            "sheet": "tact",
+            "pose": "launch",
+            "ms": 235
+          },
+          {
+            "sheet": "tact",
+            "pose": "crash",
+            "ms": 280
+          },
+          {
+            "sheet": "base",
+            "pose": "crouch",
+            "ms": 205
+          },
+          {
+            "sheet": "tact",
+            "pose": "guard",
+            "ms": 230
+          }
+        ]
+      },
+      {
+        "key": "down",
+        "label": "Bị hạ",
+        "loop": false,
+        "duration": 1450,
+        "frames": [
+          {
+            "sheet": "tact",
+            "pose": "flinch",
+            "ms": 140
+          },
+          {
+            "sheet": "tact",
+            "pose": "launch",
+            "ms": 170
+          },
+          {
+            "sheet": "tact",
+            "pose": "crash",
+            "ms": 190
+          },
+          {
+            "sheet": "tact",
+            "pose": "defeated",
+            "ms": 240
+          },
+          {
+            "sheet": "base",
+            "pose": "down",
+            "ms": 710
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tuong-gac-cong",
+    "name": "Tướng Gác Cổng",
+    "role": "Trùm cổng thành · 01",
+    "base": "boss-sprites",
+    "flipXInGame": true,
+    "sheets": [
+      {
+        "key": "base",
+        "name": "Tư thế gốc",
+        "tile": 448,
+        "cols": 3,
+        "rows": 3,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down",
+          "kneel",
+          "fire",
+          "rage"
+        ],
+        "center": false,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Ra đòn",
+          "Lấy đà",
+          "Trúng đòn",
+          "Gục",
+          "Quỵ gối",
+          "Mở khoang",
+          "Nổi giận"
+        ],
+        "file": "atlas/boss-sprites.webp",
+        "json": "atlas/boss-sprites.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gact",
+        "name": "Đòn búa và tiếp đất",
+        "tile": 448,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "backswing",
+          "overhead",
+          "strike",
+          "grounded",
+          "coil",
+          "sweep",
+          "follow",
+          "block",
+          "leap",
+          "land",
+          "rise",
+          "order"
+        ],
+        "center": false,
+        "labels": [
+          "Kéo búa",
+          "Giơ cao",
+          "Bổ xuống",
+          "Cắm đất",
+          "Vặn mình",
+          "Quét ngang",
+          "Theo đà",
+          "Che chắn",
+          "Trên không",
+          "Tiếp đất",
+          "Đứng dậy",
+          "Ra lệnh"
+        ],
+        "file": "atlas/gact.webp",
+        "json": "atlas/gact.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "gphase",
+        "name": "Giáp và quá nhiệt",
+        "tile": 448,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "armor4",
+          "armor3",
+          "armor2",
+          "armor1",
+          "exposed",
+          "hit",
+          "stagger",
+          "kneel",
+          "ignite",
+          "rage",
+          "overheat",
+          "spent"
+        ],
+        "center": false,
+        "labels": [
+          "4 tấm giáp",
+          "3 tấm giáp",
+          "2 tấm giáp",
+          "1 tấm giáp",
+          "Lộ máy",
+          "Trúng đòn",
+          "Loạng choạng",
+          "Quỵ gối",
+          "Nóng lên",
+          "Nổi giận",
+          "Quá nhiệt",
+          "Kiệt sức"
+        ],
+        "file": "atlas/gphase.webp",
+        "json": "atlas/gphase.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "portraits",
+        "name": "Ảnh đại diện",
+        "tile": 320,
+        "cols": 3,
+        "rows": 1,
+        "keys": [
+          "front",
+          "angle",
+          "icon"
+        ],
+        "center": true,
+        "labels": [
+          "Bán thân",
+          "Góc nghiêng",
+          "Biểu tượng"
+        ],
+        "file": "atlas/portraits.webp",
+        "json": "atlas/portraits.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      }
+    ],
+    "clips": [
+      {
+        "key": "entrance",
+        "label": "Nhảy xuống cổng",
+        "loop": false,
+        "duration": 1460,
+        "frames": [
+          {
+            "sheet": "gact",
+            "pose": "leap",
+            "ms": 350
+          },
+          {
+            "sheet": "gact",
+            "pose": "land",
+            "ms": 270
+          },
+          {
+            "sheet": "gact",
+            "pose": "rise",
+            "ms": 280
+          },
+          {
+            "sheet": "gact",
+            "pose": "order",
+            "ms": 560
+          }
+        ]
+      },
+      {
+        "key": "warning",
+        "label": "Phát lệnh",
+        "loop": false,
+        "duration": 1580,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 210
+          },
+          {
+            "sheet": "gact",
+            "pose": "block",
+            "ms": 290
+          },
+          {
+            "sheet": "gact",
+            "pose": "order",
+            "ms": 650
+          },
+          {
+            "sheet": "gact",
+            "pose": "block",
+            "ms": 430
+          }
+        ]
+      },
+      {
+        "key": "smash",
+        "label": "Búa bổ",
+        "loop": false,
+        "duration": 2410,
+        "frames": [
+          {
+            "sheet": "gact",
+            "pose": "backswing",
+            "ms": 460
+          },
+          {
+            "sheet": "gact",
+            "pose": "overhead",
+            "ms": 870
+          },
+          {
+            "sheet": "gact",
+            "pose": "strike",
+            "ms": 140
+          },
+          {
+            "sheet": "gact",
+            "pose": "grounded",
+            "ms": 400
+          },
+          {
+            "sheet": "gact",
+            "pose": "rise",
+            "ms": 240
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 300
+          }
+        ]
+      },
+      {
+        "key": "sweep",
+        "label": "Quét ngang",
+        "loop": false,
+        "duration": 2080,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 260
+          },
+          {
+            "sheet": "gact",
+            "pose": "coil",
+            "ms": 1100
+          },
+          {
+            "sheet": "gact",
+            "pose": "sweep",
+            "ms": 150
+          },
+          {
+            "sheet": "gact",
+            "pose": "follow",
+            "ms": 210
+          },
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 360
+          }
+        ]
+      },
+      {
+        "key": "armor",
+        "label": "Vỡ từng mảnh giáp",
+        "loop": false,
+        "duration": 2980,
+        "frames": [
+          {
+            "sheet": "gphase",
+            "pose": "armor4",
+            "ms": 480
+          },
+          {
+            "sheet": "gphase",
+            "pose": "armor3",
+            "ms": 430
+          },
+          {
+            "sheet": "gphase",
+            "pose": "armor2",
+            "ms": 430
+          },
+          {
+            "sheet": "gphase",
+            "pose": "armor1",
+            "ms": 430
+          },
+          {
+            "sheet": "gphase",
+            "pose": "exposed",
+            "ms": 400
+          },
+          {
+            "sheet": "gphase",
+            "pose": "hit",
+            "ms": 230
+          },
+          {
+            "sheet": "gphase",
+            "pose": "kneel",
+            "ms": 580
+          }
+        ]
+      },
+      {
+        "key": "break",
+        "label": "Choáng khi vỡ giáp",
+        "loop": false,
+        "duration": 3390,
+        "frames": [
+          {
+            "sheet": "gphase",
+            "pose": "exposed",
+            "ms": 230
+          },
+          {
+            "sheet": "gphase",
+            "pose": "hit",
+            "ms": 180
+          },
+          {
+            "sheet": "gphase",
+            "pose": "stagger",
+            "ms": 210
+          },
+          {
+            "sheet": "gphase",
+            "pose": "kneel",
+            "ms": 2500
+          },
+          {
+            "sheet": "gact",
+            "pose": "rise",
+            "ms": 270
+          }
+        ]
+      },
+      {
+        "key": "bridge",
+        "label": "Lùi về cầu hàng",
+        "loop": false,
+        "duration": 1280,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 250
+          },
+          {
+            "sheet": "gact",
+            "pose": "leap",
+            "ms": 430
+          },
+          {
+            "sheet": "gact",
+            "pose": "land",
+            "ms": 230
+          },
+          {
+            "sheet": "gact",
+            "pose": "order",
+            "ms": 370
+          }
+        ]
+      },
+      {
+        "key": "fire",
+        "label": "Gọi viện binh",
+        "loop": false,
+        "duration": 1490,
+        "frames": [
+          {
+            "sheet": "gact",
+            "pose": "order",
+            "ms": 420
+          },
+          {
+            "sheet": "base",
+            "pose": "fire",
+            "ms": 640
+          },
+          {
+            "sheet": "gact",
+            "pose": "order",
+            "ms": 430
+          }
+        ]
+      },
+      {
+        "key": "rage",
+        "label": "Nổi giận",
+        "loop": false,
+        "duration": 1710,
+        "frames": [
+          {
+            "sheet": "gphase",
+            "pose": "exposed",
+            "ms": 270
+          },
+          {
+            "sheet": "gphase",
+            "pose": "ignite",
+            "ms": 370
+          },
+          {
+            "sheet": "gphase",
+            "pose": "rage",
+            "ms": 470
+          },
+          {
+            "sheet": "base",
+            "pose": "rage",
+            "ms": 600
+          }
+        ]
+      },
+      {
+        "key": "combo",
+        "label": "Liên hoàn",
+        "loop": false,
+        "duration": 3110,
+        "frames": [
+          {
+            "sheet": "gact",
+            "pose": "backswing",
+            "ms": 760
+          },
+          {
+            "sheet": "gact",
+            "pose": "sweep",
+            "ms": 110
+          },
+          {
+            "sheet": "gact",
+            "pose": "coil",
+            "ms": 720
+          },
+          {
+            "sheet": "gact",
+            "pose": "follow",
+            "ms": 160
+          },
+          {
+            "sheet": "gact",
+            "pose": "overhead",
+            "ms": 910
+          },
+          {
+            "sheet": "gact",
+            "pose": "strike",
+            "ms": 130
+          },
+          {
+            "sheet": "gact",
+            "pose": "grounded",
+            "ms": 320
+          }
+        ]
+      },
+      {
+        "key": "heat",
+        "label": "Quá nhiệt",
+        "loop": false,
+        "duration": 3020,
+        "frames": [
+          {
+            "sheet": "gphase",
+            "pose": "rage",
+            "ms": 240
+          },
+          {
+            "sheet": "gphase",
+            "pose": "overheat",
+            "ms": 1800
+          },
+          {
+            "sheet": "gphase",
+            "pose": "spent",
+            "ms": 700
+          },
+          {
+            "sheet": "gphase",
+            "pose": "exposed",
+            "ms": 280
+          }
+        ]
+      },
+      {
+        "key": "down",
+        "label": "Gục ở cổng",
+        "loop": false,
+        "duration": 2045,
+        "frames": [
+          {
+            "sheet": "gphase",
+            "pose": "hit",
+            "ms": 175
+          },
+          {
+            "sheet": "gphase",
+            "pose": "stagger",
+            "ms": 210
+          },
+          {
+            "sheet": "gphase",
+            "pose": "kneel",
+            "ms": 310
+          },
+          {
+            "sheet": "gphase",
+            "pose": "spent",
+            "ms": 480
+          },
+          {
+            "sheet": "base",
+            "pose": "down",
+            "ms": 870
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ke-pha-thanh",
+    "name": "Kẻ Phá Thành",
+    "role": "Trùm quảng trường",
+    "base": "ke-pha-thanh",
+    "flipXInGame": true,
+    "sheets": [
+      {
+        "key": "base",
+        "name": "Tư thế gốc",
+        "tile": 448,
+        "cols": 3,
+        "rows": 3,
+        "keys": [
+          "idle",
+          "walk",
+          "attack",
+          "guard",
+          "crouch",
+          "down",
+          "kneel",
+          "fire",
+          "rage"
+        ],
+        "center": false,
+        "labels": [
+          "Đứng",
+          "Bước",
+          "Ra đòn",
+          "Lấy đà",
+          "Trúng đòn",
+          "Gục",
+          "Quỵ gối",
+          "Mở lõi",
+          "Nổi giận"
+        ],
+        "file": "atlas/ke-pha-thanh.webp",
+        "json": "atlas/ke-pha-thanh.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "kact",
+        "name": "Đòn công thành",
+        "tile": 448,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "pull",
+          "swing",
+          "slam",
+          "recoil",
+          "closed",
+          "charging",
+          "open",
+          "recovery",
+          "flinch",
+          "stagger",
+          "kneel",
+          "fall"
+        ],
+        "center": false,
+        "labels": [
+          "Lấy đà",
+          "Vung tay",
+          "Nện xuống",
+          "Dội lại",
+          "Lõi đóng",
+          "Tích năng lượng",
+          "Lõi mở",
+          "Hồi sức",
+          "Khựng",
+          "Chao đảo",
+          "Quỵ gối",
+          "Ngã"
+        ],
+        "file": "atlas/kact.webp",
+        "json": "atlas/kact.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "kphase",
+        "name": "Lõi và chuyển pha",
+        "tile": 448,
+        "cols": 4,
+        "rows": 3,
+        "keys": [
+          "closed",
+          "glow",
+          "hot",
+          "open",
+          "phase2",
+          "ready",
+          "strike",
+          "sweep",
+          "damaged",
+          "knee",
+          "offline",
+          "rear"
+        ],
+        "center": false,
+        "labels": [
+          "Đóng",
+          "Sáng dần",
+          "Đỏ rực",
+          "Mở",
+          "Pha hai",
+          "Thủ thế",
+          "Ra đòn",
+          "Quét",
+          "Hư hại",
+          "Quỵ gối",
+          "Mất nguồn",
+          "Mặt sau"
+        ],
+        "file": "atlas/kphase.webp",
+        "json": "atlas/kphase.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.925
+        }
+      },
+      {
+        "key": "portraits",
+        "name": "Ảnh đại diện",
+        "tile": 320,
+        "cols": 3,
+        "rows": 1,
+        "keys": [
+          "front",
+          "angle",
+          "icon"
+        ],
+        "center": true,
+        "labels": [
+          "Bán thân",
+          "Góc nghiêng",
+          "Biểu tượng"
+        ],
+        "file": "atlas/portraits.webp",
+        "json": "atlas/portraits.json",
+        "anchor": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      }
+    ],
+    "clips": [
+      {
+        "key": "swing",
+        "label": "Vung tay",
+        "loop": false,
+        "duration": 2620,
+        "frames": [
+          {
+            "sheet": "base",
+            "pose": "idle",
+            "ms": 350
+          },
+          {
+            "sheet": "kact",
+            "pose": "pull",
+            "ms": 1500
+          },
+          {
+            "sheet": "kact",
+            "pose": "swing",
+            "ms": 170
+          },
+          {
+            "sheet": "kact",
+            "pose": "recoil",
+            "ms": 240
+          },
+          {
+            "sheet": "kact",
+            "pose": "recovery",
+            "ms": 360
+          }
+        ]
+      },
+      {
+        "key": "slam",
+        "label": "Công thành",
+        "loop": false,
+        "duration": 1405,
+        "frames": [
+          {
+            "sheet": "kact",
+            "pose": "pull",
+            "ms": 600
+          },
+          {
+            "sheet": "kact",
+            "pose": "slam",
+            "ms": 145
+          },
+          {
+            "sheet": "kact",
+            "pose": "recoil",
+            "ms": 290
+          },
+          {
+            "sheet": "kact",
+            "pose": "closed",
+            "ms": 370
+          }
+        ]
+      },
+      {
+        "key": "core",
+        "label": "Mở và đóng lõi",
+        "loop": false,
+        "duration": 4545,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "closed",
+            "ms": 430
+          },
+          {
+            "sheet": "kphase",
+            "pose": "glow",
+            "ms": 220
+          },
+          {
+            "sheet": "kphase",
+            "pose": "hot",
+            "ms": 180
+          },
+          {
+            "sheet": "kphase",
+            "pose": "open",
+            "ms": 3000
+          },
+          {
+            "sheet": "kphase",
+            "pose": "hot",
+            "ms": 175
+          },
+          {
+            "sheet": "kphase",
+            "pose": "glow",
+            "ms": 180
+          },
+          {
+            "sheet": "kphase",
+            "pose": "closed",
+            "ms": 360
+          }
+        ]
+      },
+      {
+        "key": "beam",
+        "label": "Quét tia",
+        "loop": false,
+        "duration": 2710,
+        "frames": [
+          {
+            "sheet": "kact",
+            "pose": "closed",
+            "ms": 330
+          },
+          {
+            "sheet": "kact",
+            "pose": "charging",
+            "ms": 1500
+          },
+          {
+            "sheet": "kact",
+            "pose": "open",
+            "ms": 350
+          },
+          {
+            "sheet": "kact",
+            "pose": "recovery",
+            "ms": 530
+          }
+        ]
+      },
+      {
+        "key": "hit",
+        "label": "Trúng đòn",
+        "loop": false,
+        "duration": 1040,
+        "frames": [
+          {
+            "sheet": "kact",
+            "pose": "open",
+            "ms": 220
+          },
+          {
+            "sheet": "kact",
+            "pose": "flinch",
+            "ms": 210
+          },
+          {
+            "sheet": "kact",
+            "pose": "stagger",
+            "ms": 320
+          },
+          {
+            "sheet": "kact",
+            "pose": "closed",
+            "ms": 290
+          }
+        ]
+      },
+      {
+        "key": "phase",
+        "label": "Sang pha hai",
+        "loop": false,
+        "duration": 2020,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "closed",
+            "ms": 360
+          },
+          {
+            "sheet": "kphase",
+            "pose": "glow",
+            "ms": 280
+          },
+          {
+            "sheet": "kphase",
+            "pose": "hot",
+            "ms": 300
+          },
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 700
+          },
+          {
+            "sheet": "kphase",
+            "pose": "ready",
+            "ms": 380
+          }
+        ]
+      },
+      {
+        "key": "red",
+        "label": "Pha hai · Vung tay",
+        "loop": false,
+        "duration": 2020,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 350
+          },
+          {
+            "sheet": "kphase",
+            "pose": "ready",
+            "ms": 1200
+          },
+          {
+            "sheet": "kphase",
+            "pose": "strike",
+            "ms": 140
+          },
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 330
+          }
+        ]
+      },
+      {
+        "key": "scan",
+        "label": "Pha hai · Quét tia",
+        "loop": false,
+        "duration": 2260,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 290
+          },
+          {
+            "sheet": "kphase",
+            "pose": "ready",
+            "ms": 1200
+          },
+          {
+            "sheet": "kphase",
+            "pose": "sweep",
+            "ms": 330
+          },
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 440
+          }
+        ]
+      },
+      {
+        "key": "extended",
+        "label": "Mở lõi có hỗ trợ",
+        "loop": false,
+        "duration": 5315,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "closed",
+            "ms": 260
+          },
+          {
+            "sheet": "kphase",
+            "pose": "glow",
+            "ms": 210
+          },
+          {
+            "sheet": "kphase",
+            "pose": "hot",
+            "ms": 210
+          },
+          {
+            "sheet": "kphase",
+            "pose": "open",
+            "ms": 4000
+          },
+          {
+            "sheet": "kphase",
+            "pose": "hot",
+            "ms": 160
+          },
+          {
+            "sheet": "kphase",
+            "pose": "glow",
+            "ms": 165
+          },
+          {
+            "sheet": "kphase",
+            "pose": "closed",
+            "ms": 310
+          }
+        ]
+      },
+      {
+        "key": "transfer",
+        "label": "Chuyển quyền",
+        "loop": false,
+        "duration": 2770,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "rear",
+            "ms": 400
+          },
+          {
+            "sheet": "kphase",
+            "pose": "phase2",
+            "ms": 580
+          },
+          {
+            "sheet": "kphase",
+            "pose": "sweep",
+            "ms": 430
+          },
+          {
+            "sheet": "kphase",
+            "pose": "damaged",
+            "ms": 410
+          },
+          {
+            "sheet": "kphase",
+            "pose": "offline",
+            "ms": 950
+          }
+        ]
+      },
+      {
+        "key": "defeat",
+        "label": "Mất nguồn",
+        "loop": false,
+        "duration": 2140,
+        "frames": [
+          {
+            "sheet": "kphase",
+            "pose": "damaged",
+            "ms": 275
+          },
+          {
+            "sheet": "kphase",
+            "pose": "knee",
+            "ms": 315
+          },
+          {
+            "sheet": "kphase",
+            "pose": "offline",
+            "ms": 600
+          },
+          {
+            "sheet": "base",
+            "pose": "down",
+            "ms": 950
+          }
+        ]
+      }
+    ]
+  }
+]

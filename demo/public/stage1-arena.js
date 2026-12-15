@@ -1,0 +1,279 @@
+// Chiến đấu di chuyển tự do 2D trên bản đồ Màn 1 (không sửa game-core.js bị khoá).
+// Ronaldo chạy tự do bằng WASD / ngón trỏ trái trong lúc đánh; từng địch có tọa độ thực (x, y)
+// trên bản đồ, tự đuổi bám hoặc giữ tầm bắn, và đồng bộ hai chiều với e.distance của Combat.
+
+const MELEE_WORLD = 2.2;    // đứng trong 2,2 ô trên bản đồ = trong tầm đấm nhạy (e.distance = 2.45)
+const DIST_SLOPE = 1.1;
+
+export function worldToCombatDist(realD) {
+  if (realD <= MELEE_WORLD) return 2.45;
+  return Math.min(9.5, 2.45 + (realD - MELEE_WORLD) * DIST_SLOPE);
+}
+
+export function combatToWorldDist(d) {
+  if (d <= 2.45) return MELEE_WORLD;
+  return MELEE_WORLD + (d - 2.45) / DIST_SLOPE;
+}
+
+const isoScreenX = (x, y) => x - y;
+
+function chaseSpeedOf(e) {
+  if (e.def.boss) return 3.25;
+  if (e.type === 'nang') return 2.45;
+  if (e.type === 'lien-hoan') return 3.45;
+  if (e.type === 'khien') return 2.7;
+  return 3.05;
+}
+
+function slideMove(pos, dx, dy, blocked) {
+  const nx = pos.x + dx, ny = pos.y + dy;
+  if (!blocked || !blocked(nx, pos.y)) pos.x = nx;
+  if (!blocked || !blocked(pos.x, ny)) pos.y = ny;
+}
+
+export class Stage1Arena {
+  constructor() {
+    this.active = false;
+    this.positions = new Map();      // uid -> {x, y, facingLeft, moving}
+    this.lastSynced = new Map();     // uid -> e.distance sau lần đồng bộ gần nhất
+    this.playerFacingLeft = false;
+    this.playerMoving = false;
+  }
+
+  begin(player, combat, origin = null) {
+    this.active = true;
+    this.positions.clear();
+    this.lastSynced.clear();
+    this.playerFacingLeft = false;
+    this.playerMoving = false;
+    if (combat?.enemies?.length && player) {
+      for (let i = 0; i < combat.enemies.length; i++) {
+        this.placeEnemy(combat.enemies[i], player, null, origin, i);
+      }
+    }
+  }
+
+  end() {
+    this.active = false;
+    this.positions.clear();
+    this.lastSynced.clear();
+    this.playerMoving = false;
+  }
+
+  // Bước lao nhẹ về phía địch gần nhất khi người chơi bấm đấm hơi non tầm (2.2..3.4 ô) để cú đấm dính tay hơn.
+  lungeTowardFocus(player, combat, blocked = null) {
+    if (!this.active || !player || !combat?.enemies?.length) return;
+    let nearest = null, bestD = Infinity;
+    for (const e of combat.enemies) {
+      if (e.state === 'dead' || e.mode === 'bridge') continue;
+      const p = this.positions.get(e.uid);
+      if (!p) continue;
+      const d = Math.hypot(p.x - player.x, p.y - player.y);
+      if (d < bestD) { bestD = d; nearest = {e, p}; }
+    }
+    if (!nearest) return;
+    this.playerFacingLeft = isoScreenX(nearest.p.x, nearest.p.y) < isoScreenX(player.x, player.y);
+    if (bestD > MELEE_WORLD && bestD <= 3.5) {
+      const step = Math.min(0.65, bestD - 1.55);
+      const dx = (nearest.p.x - player.x) / bestD * step;
+      const dy = (nearest.p.y - player.y) / bestD * step;
+      if (!blocked || !blocked(player.x + dx, player.y)) player.x += dx;
+      if (!blocked || !blocked(player.x, player.y + dy)) player.y += dy;
+      const afterD = Math.hypot(nearest.p.x - player.x, nearest.p.y - player.y);
+      nearest.e.distance = afterD <= MELEE_WORLD + 0.25 ? 2.45 : worldToCombatDist(afterD);
+      this.lastSynced.set(nearest.e.uid, nearest.e.distance);
+    }
+  }
+
+  posOf(e) {
+    return this.positions.get(e.uid) ?? null;
+  }
+
+  // Đặt tọa độ thực trên bản đồ cho một địch mới xuất hiện (tránh tường/vật cản).
+  placeEnemy(e, player, blocked = null, origin = null, index = 0) {
+    const baseDist = e.def.boss ? 3.2 : e.ranged ? 4.8 : 2.9;
+    let cx = origin ? origin.x + (index === 0 ? 0 : 1.2) : player.x + baseDist;
+    let cy = origin ? origin.y + (index === 0 ? 0 : -1.0) : player.y + (index === 0 ? -0.5 : 1.0);
+
+    // Nếu điểm gốc quá sát Ronaldo (< 2 ô), đẩy nhẹ ra hướng đối diện để có nhịp nhìn đòn.
+    const d0 = Math.hypot(cx - player.x, cy - player.y);
+    if (d0 < 2.0) {
+      const a = d0 > 1e-4 ? Math.atan2(cy - player.y, cx - player.x) : -0.35 + index * 0.7;
+      cx = player.x + Math.cos(a) * Math.max(2.3, baseDist * 0.8);
+      cy = player.y + Math.sin(a) * Math.max(2.3, baseDist * 0.8);
+    }
+
+    if (blocked?.(cx, cy)) {
+      const angles = [0, -0.45, 0.45, -1.0, 1.0, Math.PI, -1.6, 1.6, 2.3, -2.3];
+      let found = null;
+      for (const r of [baseDist, 3.0, 2.2, 4.2]) {
+        for (const a of angles) {
+          const tx = player.x + Math.cos(a) * r;
+          const ty = player.y + Math.sin(a) * r;
+          if (!blocked(tx, ty)) { found = {x: tx, y: ty}; break; }
+        }
+        if (found) break;
+      }
+      if (found) { cx = found.x; cy = found.y; }
+    }
+
+    const pos = {
+      x: cx,
+      y: cy,
+      facingLeft: isoScreenX(player.x, player.y) <= isoScreenX(cx, cy),
+      moving: false
+    };
+    this.positions.set(e.uid, pos);
+    const d = e.mode === 'bridge' ? 9 : worldToCombatDist(Math.hypot(cx - player.x, cy - player.y));
+    e.distance = d;
+    this.lastSynced.set(e.uid, d);
+    return pos;
+  }
+
+  // Một bước khung hình trong trận: di chuyển Ronaldo tự do, AI 2D thông minh cho từng địch (bao vây, tầm nhìn, tự đánh độc lập).
+  step(dt, {player, combat, mx = 0, my = 0, movePlayer = null, blocked = null, los = null} = {}) {
+    if (!this.active || !player || !combat) return;
+
+    const playing = combat.phase === 'playing';
+    const stunned = combat.stunned?.() ?? false;
+    this.playerMoving = false;
+
+    // 1. Ronaldo di chuyển tự do trên map (kể cả lướt ngang bằng ←/→).
+    if (playing && !stunned && movePlayer) {
+      if (combat.time < combat.dashUntil) {
+        const dir = combat.dashDirection === 'left' ? -1 : 1;
+        movePlayer(dt, dir, 0, 2.35);
+        this.playerMoving = true;
+      } else if (mx || my) {
+        const speed = (combat.guard || combat.crouch) ? 0.55 : 1.0;
+        movePlayer(dt, mx, my, speed);
+        this.playerMoving = true;
+      } else {
+        movePlayer(0, 0, 0, 0);
+      }
+    }
+
+    // Dọn tọa độ của địch đã biến mất khỏi mảng combat.enemies.
+    const aliveIds = new Set(combat.enemies.map(e => e.uid));
+    for (const uid of this.positions.keys()) {
+      if (!aliveIds.has(uid)) { this.positions.delete(uid); this.lastSynced.delete(uid); }
+    }
+
+    // 2. Đảm bảo mọi địch đang có đều có tọa độ thực 2D.
+    for (let i = 0; i < combat.enemies.length; i++) {
+      const e = combat.enemies[i];
+      if (!this.positions.has(e.uid)) this.placeEnemy(e, player, blocked, null, i);
+    }
+
+    // Giữ nguyên nhịp nhường đòn của Combat theo kịch bản v2.0.
+    const living = combat.enemies.filter(e => e.state !== 'dead');
+    const meleeList = living.filter(e => !e.ranged && e.mode !== 'bridge');
+
+    // 3. Cập nhật vị trí từng địch và đồng bộ hai chiều với Combat.
+    for (const e of combat.enemies) {
+      const pos = this.positions.get(e.uid);
+      if (!pos) continue;
+      pos.moving = false;
+
+      // Boss giai đoạn 2 nhảy lên cầu hàng: đứng phía cầu hàng bắn tên lửa, giữ e.distance = 9.
+      if (e.mode === 'bridge') {
+        const tx = Math.max(player.x + 2.6, 100.4), ty = Math.min(player.y - 3.6, 31.2);
+        pos.x += (tx - pos.x) * Math.min(1, dt * 6);
+        pos.y += (ty - pos.y) * Math.min(1, dt * 6);
+        pos.facingLeft = isoScreenX(player.x, player.y) <= isoScreenX(pos.x, pos.y);
+        e.distance = 9;
+        this.lastSynced.set(e.uid, 9);
+        continue;
+      }
+
+      // Phát hiện lực đẩy/hút đột ngột từ Combat (Sóng xung kích, Găng Gác Cổng).
+      const prev = this.lastSynced.get(e.uid);
+      if (prev !== undefined && Math.abs(e.distance - prev) > 0.75) {
+        const curD = Math.hypot(pos.x - player.x, pos.y - player.y);
+        const wantD = combatToWorldDist(e.distance);
+        const angle = curD > 1e-4 ? Math.atan2(pos.y - player.y, pos.x - player.x) : -0.3;
+        const delta = wantD - curD;
+        const steps = 4;
+        for (let k = 0; k < steps; k++) {
+          slideMove(pos, Math.cos(angle) * delta / steps, Math.sin(angle) * delta / steps, blocked);
+        }
+      }
+
+      const dead = e.state === 'dead';
+      const staggered = combat.time < e.staggerUntil;
+      const locked = dead || staggered || e.state === 'kneel' || !playing;
+
+      const dx = player.x - pos.x, dy = player.y - pos.y;
+      const realD = Math.hypot(dx, dy) || 0.001;
+
+      if (!locked) {
+        if (!e.ranged) {
+          // Cận chiến thông minh: khi có nhiều tên thì tạt cánh bao vây từ các hướng khác nhau thay vì đứng xếp hàng.
+          const ideal = e.def.boss ? 1.9 : 1.5;
+          const mIdx = meleeList.indexOf(e);
+          const flank = meleeList.length > 1 && realD > ideal + 0.5
+            ? ((mIdx % 2 === 0 ? 1 : -1) * (0.42 + Math.floor(mIdx / 2) * 0.25))
+            : 0;
+          // Nếu Ronaldo đã chạy thoát xa khỏi tầm cận chiến khi địch đang vung đòn -> hủy vung để địch đuổi theo thật!
+          if (!e.def.boss && e.state === 'windup' && realD > 3.2) {
+            e.state = 'approach'; e.seq = null; e.clock = 0;
+          }
+          const chaseAng = Math.atan2(dy, dx) + flank;
+          const speed = chaseSpeedOf(e) * (e.state === 'windup' ? 0.42 : 1);
+          if (realD > ideal + 0.08) {
+            const step = Math.min(realD - ideal, speed * dt);
+            slideMove(pos, Math.cos(chaseAng) * step, Math.sin(chaseAng) * step, blocked);
+            pos.moving = step > 1e-4;
+          }
+        } else {
+          // Lính súng thông minh: kiểm tra đường nhìn; bị tường che thì tự chạy ngang tìm góc bắn thoáng.
+          const sightBlocked = !!(los && los(pos.x, pos.y, player.x, player.y));
+          if (sightBlocked) {
+            const perp = Math.atan2(dy, dx) + ((e.uid % 2 === 0) ? Math.PI / 2.4 : -Math.PI / 2.4);
+            slideMove(pos, Math.cos(perp) * 2.5 * dt, Math.sin(perp) * 2.5 * dt, blocked);
+            pos.moving = true;
+          } else if (e.state !== 'windup' && e.state !== 'firing') {
+            if (realD < 3.4) {
+              const step = 2.45 * dt;
+              slideMove(pos, -dx / realD * step, -dy / realD * step, blocked);
+              pos.moving = true;
+            } else if (realD > 6.4) {
+              const step = 2.4 * dt;
+              slideMove(pos, dx / realD * step, dy / realD * step, blocked);
+              pos.moving = true;
+            }
+          }
+        }
+      }
+
+      // Tách nhẹ nếu 2 địch đứng chồng quá sát nhau.
+      if (!dead && playing) {
+        for (const other of combat.enemies) {
+          if (other === e || other.state === 'dead' || other.mode === 'bridge') continue;
+          const op = this.positions.get(other.uid);
+          if (!op) continue;
+          const sx = pos.x - op.x, sy = pos.y - op.y, sd = Math.hypot(sx, sy);
+          if (sd > 1e-4 && sd < 1.25) {
+            const push = (1.25 - sd) * 2.8 * dt;
+            slideMove(pos, sx / sd * push, sy / sd * push, blocked);
+          }
+        }
+      }
+
+      pos.facingLeft = isoScreenX(player.x, player.y) <= isoScreenX(pos.x, pos.y);
+      const newD = Math.hypot(pos.x - player.x, pos.y - player.y);
+      // Cận chiến đã vào sát tầm (<= 1.95 ô): mở khóa tấn công ngay không chờ lính súng hay đồng đội nhường nhịp.
+      e.distance = (!e.ranged && newD <= 1.95) ? 2.42 : worldToCombatDist(newD);
+      this.lastSynced.set(e.uid, e.distance);
+    }
+
+    // 4. Hướng quay mặt của Ronaldo: hướng theo địch mục tiêu gần nhất, hoặc theo hướng đang chạy nếu đang chạy ngang.
+    const focus = combat.focus;
+    const fp = focus ? this.positions.get(focus.uid) : null;
+    if (fp && (!this.playerMoving || Math.abs(mx) < 0.2)) {
+      this.playerFacingLeft = isoScreenX(fp.x, fp.y) < isoScreenX(player.x, player.y);
+    } else if (mx) {
+      this.playerFacingLeft = mx < 0;
+    }
+  }
+}
