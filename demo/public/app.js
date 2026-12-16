@@ -1444,6 +1444,15 @@ function frame(now){
 const STAGE2_PLINTH={x:92.6,y:37};
 const CIRCUIT_TEXT={panel:'Bảng điều khiển độc lập',evacuation:'Tuyến sơ tán'};
 let s2=null;
+// Rời sân thử (vào Màn 1 hay bãi tập từ màn hình chờ): trả lại trận Màn 1, sân Màn 1 và giao diện Màn 1.
+function stage2Stop(){
+  if(!s2)return;
+  s2=null;
+  game=new Combat(2);
+  scene.arena=arena;scene.stage2Field=null;
+  $('genRow').classList.add('hidden');
+  hideOverlay();clearKeys();updateChoiceBadge();
+}
 function stage2Start(dot=1,{gate='engineers',difficulty=null,circuit=null}={}){
   if(!scene?.sprites)return 'Đồ họa chưa tải xong';
   if(!['engineers','civilians'].includes(gate))gate='engineers';
@@ -1667,12 +1676,14 @@ function showStartChoices(heading,text){
 function afterReady(){if(purpose==='training')openTraining();else beginApproach();}
 function controlsReady(){return mode==='keyboard'||(mode==='camera'&&cameraValid&&calibrated);}
 function play({resume}){
+  stage2Stop();
   purpose='play';wantResume=resume;
   closeTraining();title.hide();ambience.setScene('game');applySettings();
   if(controlsReady()){beginApproach();return;}
   showStartChoices(resume?'Chơi tiếp Màn 1':'Giữ cổng mở',resume?'Chọn cách điều khiển rồi Ronaldo đi tiếp từ chốt đã phá.':'Manchester mất điện. Phá 3 chốt MU2026 rồi mở cổng thành.');
 }
 function startTraining(){
+  stage2Stop();
   dismissPanels();
   purpose='training';
   title.hide();ambience.setScene('game');applySettings();
@@ -1721,6 +1732,7 @@ function backToTitle(){
 }
 // Đang có trận dở (đang đi giữa các chốt hoặc trận đang tạm dừng) thì menu có nút quay lại.
 function canReturn(){
+  if(s2)return `Sân thử Màn 2 · đợt ${s2.run.current?.n??''}`;
   if(screen==='training')return 'Bãi tập';
   if(exploring&&run.current)return `Màn 1 · tới ${run.current.short}`;
   if(game.phase==='paused'&&run.current)return `Màn 1 · ${run.current.short}`;
