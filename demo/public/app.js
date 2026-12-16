@@ -17,11 +17,15 @@ import {DIFFICULTIES} from './progress.js';
 import {TitleScreen} from './title-screen.js';
 import {Ambience} from './ambience.js';
 import {TrainingCourse,TrainingView,signalsFromHands} from './training.js';
+import {Stage2Battle} from './stage2-battle.js';
+import {Stage2Run,Stage2Field,STAGE2_WAVES} from './stage2-run.js';
 
 const $=id=>document.getElementById(id);
 document.querySelector('.title-ver').textContent=`v0.7 · ${location.port||location.host} · Asset 2046 · R5`;
 // Màn 1 v1.9: bốn trận nối nhau (3 chốt + cổng), mỗi trận đánh từng tên một bằng Combat.
-const game=new Combat(2), run=new Stage1Run(), handInput=new HandInput();
+// game: trận đang đánh. Sân thử Màn 2 (__demo.stage2) thay bằng Stage2Battle; không gọi thì Màn 1 y như cũ.
+let game=new Combat(2);
+const run=new Stage1Run(), handInput=new HandInput();
 const progress=new RoadProgress(),retryBag=new RetryBag(), ambience=new Ambience(), stages=new StageManager();
 let scene,title,street,road,arena;
 let stationLatch=null,stationIndex=0,stationOpts=[],handSneak=null,handSneakAt=0;
@@ -1092,6 +1096,7 @@ function keyDown(key,repeat=false){
     else if(key==='escape')closeStation();
     return;
   }
+  if(s2&&stage2Key(key,repeat))return;
   if(game.phase==='choice'&&!repeat){
     if(key==='1'){commitChoice('engineers');return;}
     if(key==='2'){commitChoice('civilians');return;}
@@ -1270,6 +1275,7 @@ function frame(now){
   let walkX=0,walkY=0;
   if(directions.expire(now))updateKeyboard();
   const dt=Math.min(.06,(now-previousTime)/1000);previousTime=now;
+  if(s2){stage2Frame(now,dt);requestAnimationFrame(frame);return;}
   if(screen==='training')trainingFrame(dt);
   if(exploring&&screen==='game'&&!document.hidden&&!title.visible){
     let [mx,my]=walkAxes(true);
@@ -1430,6 +1436,155 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
+// ===== Sân thử Màn 2 (phiếu 03, đợt code 1, hình tạm) =====
+// __demo.stage2(dot, {gate:'engineers'|'civilians', difficulty:'de'|'thuong'|'kho'}) đặt Ronaldo ở quảng trường
+// trước cổng Màn 1, máy phát vẽ tạm sau lưng, rồi chơi đợt `dot` (1–4; đợt 4 dừng trước xe pháo).
+// Phím: ←/→ lướt (← về máy phát, → về bệ chắn), Enter/N “Đợt tiếp theo”, 1/2 chọn mạch, R thử lại đợt.
+const STAGE2_PLINTH={x:92.6,y:37};
+const CIRCUIT_TEXT={panel:'Bảng điều khiển độc lập',evacuation:'Tuyến sơ tán'};
+let s2=null;
+function stage2Start(dot=1,{gate='engineers',difficulty=null,circuit=null}={}){
+  if(!scene?.sprites)return 'Đồ họa chưa tải xong';
+  if(!['engineers','civilians'].includes(gate))gate='engineers';
+  const diff=DIFFICULTIES[difficulty]?difficulty:progress.settings.difficulty;
+  if(mode==='none'){mode='keyboard';document.body.dataset.mode=mode;$('modeLabel').textContent='BÀN PHÍM';}
+  if(title.visible)title.hide();
+  dismissPanels();closeTraining();
+  if(screen==='station'||screen==='inventory'||screen==='cards')screen='game';
+  arena.end();setExploring(false);hideBossCard();
+  const battle=new Stage2Battle({glove:progress.glove,difficulty:diff,perfectWindow:mode==='camera'?.78:.6});
+  const r=new Stage2Run({gate,difficulty:diff}).jumpTo(dot,{circuit});
+  const field=new Stage2Field();
+  game=battle;
+  s2={run:r,field,gate,difficulty:diff,lastPhase:null};
+  scene.city.freeRoam=false;scene.city.path.length=0;
+  field.begin(STAGE2_PLINTH);
+  scene.arena=field;scene.stage2Field=field;
+  scene.city.player={...STAGE2_PLINTH};scene.city.camera={x:(STAGE2_PLINTH.x-STAGE2_PLINTH.y)*48,y:(STAGE2_PLINTH.x+STAGE2_PLINTH.y)*24};
+  scene.reset();
+  $('genRow').classList.remove('hidden');$('choiceBadge').classList.remove('hidden');
+  $('choiceBadge').textContent=gate==='engineers'?'MÀN 1: ĐÃ ĐÓN ĐỘI KỸ SƯ':'MÀN 1: ĐÃ MỞ ĐƯỜNG HẦM';
+  clearKeys();handInput.clearGestures();
+  stage2Rest();
+  return `Sân thử Màn 2 · đợt ${r.current.n} · ${gate} · ${diff}`;
+}
+function stage2Eyebrow(){$('overlayEyebrow').textContent='MÀN 2 · TRẠM NĂNG LƯỢNG · SÂN THỬ (HÌNH TẠM)';}
+function stage2Status(){
+  const r=s2.run;
+  return `Khởi động ${r.progress}% · máy phát ${r.generator}/${r.generatorMax} · Ronaldo ${r.hp} máu · hạ ${r.kills(game)}/${r.total}`+
+    (r.circuit?` · mạch: ${CIRCUIT_TEXT[r.circuit]}`:'');
+}
+// Nghỉ giữa đợt: chờ người chơi bấm “Đợt tiếp theo”.
+function stage2Rest(){
+  const r=s2.run,w=r.current;
+  $('pauseBtn').disabled=true;
+  const last=r.last&&!r.last.lost?r.last:null;
+  const head=last?`${last.wave.label} xong · ${'★'.repeat(last.stars)}${'☆'.repeat(3-last.stars)}`:w.label;
+  const lines=[];
+  if(last){
+    lines.push(`Hồi +${last.heal} máu. Máy phát không hồi.`);
+    if(last.repair)lines.push(`Đội kỹ sư sửa máy phát +${last.repair}.`);
+    else if(last.wave.n===3&&s2.gate==='civilians')lines.push('Đoàn dẫn đường báo tin qua bộ đàm: pháo thủ tới sẽ được báo sớm.');
+    if(last.beat==='confession')lines.push('(Nhịp truyện: AN thú nhận — cảnh truyện làm ở đợt code 6.)');
+  }
+  lines.push(`Tiếp theo: ${w.label}.`);
+  showOverlay('s2rest',head,lines.join(' '),'Đợt tiếp theo',stage2Next,stage2Status()+' · Enter / N');
+  stage2Eyebrow();
+}
+function stage2Next(){
+  if(!s2||s2.run.state!=='rest')return false;
+  hideOverlay();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
+  s2.run.enter(game);
+  $('pauseBtn').disabled=false;
+  return true;
+}
+function stage2Circuit(){
+  $('pauseBtn').disabled=true;
+  showOverlay('s2circuit','Chọn mạch điện',
+    'AN: “Máy phát chạy lại rồi, nhưng nguồn dự phòng chỉ đủ một mạch.” Phím 1: cấp điện cho bảng điều khiển độc lập ở quảng trường. Phím 2: cấp điện cho tuyến sơ tán.',
+    null,null,stage2Status()+' · giao diện tạm: phím 1 / 2');
+  stage2Eyebrow();
+}
+function stage2Choose(c){
+  if(!s2.run.chooseCircuit(c))return false;
+  game.message=`AN: Đã cấp điện cho ${CIRCUIT_TEXT[c].toLowerCase()}.`;
+  stage2Rest();
+  return true;
+}
+function stage2Retry(){
+  if(!s2||s2.run.state!=='lost')return false;
+  hideOverlay();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
+  s2.run.retry(game);
+  $('pauseBtn').disabled=false;
+  return true;
+}
+function stage2Key(key,repeat){
+  if(repeat)return false;
+  const st=s2.run.state;
+  if(st==='circuit'&&(key==='1'||key==='2')){stage2Choose(key==='1'?'panel':'evacuation');return true;}
+  if(st==='rest'&&(key==='enter'||key==='n')){stage2Next();return true;}
+  if(st==='lost'&&(key==='r'||key==='enter')){stage2Retry();return true;}
+  if(st!=='fighting'&&key==='escape')return true;
+  return false;
+}
+function showBigText(text,css){
+  const el=$('bigHint');if(!el)return;
+  el.textContent=text;el.style.setProperty('--hint',css);
+  el.classList.remove('hidden');el.style.animation='none';void el.offsetWidth;el.style.animation='';
+  clearTimeout(bigHintTimer);bigHintTimer=setTimeout(()=>el.classList.add('hidden'),1900);
+}
+function stage2Frame(now,dt){
+  const r=s2.run;
+  if(mode==='camera'&&game.phase==='playing'&&now-lastValid>800)pause('Camera mất dấu bàn tay. Đưa tay vào khung rồi chọn Tiếp tục.');
+  if(!document.hidden&&!title.visible)game.tick(dt);
+  s2.field.step(scene.city.player,game);
+  for(const event of game.drainEvents()){
+    scene.event(event);beep(event.power?'power':event.type);
+    if(event.type==='introColor')showBigHint(event.color);
+    if(event.type==='generatorHint')showBigText('Phía sau bạn là máy phát — hãy đỡ đạn!','#ffc94a');
+    if(event.type==='mine')showBigText('MÌN! Lướt ← về máy phát, đấm để gỡ','#ff5a3a');
+  }
+  scene.charging=mode==='keyboard'?powerKeyAt!==null:cameraValid&&!needsNeutral&&handInput.fistSince!==null&&!handInput.punchArmed;
+  scene.render(game,dt);
+  const inFight=r.state==='fighting'||r.state==='lost';
+  const hp=inFight?game.hp:r.hp;
+  setText('hpText',hp);setWidth('hpBar',hp/game.maxHp*100);
+  const gen=inFight?game.generator:r.generator;
+  setText('genText',gen);setWidth('genBar',gen/r.generatorMax*100);setText('genBoot',`${r.progress}%`);
+  $('genRow').classList.toggle('mid',gen<=60&&gen>30);$('genRow').classList.toggle('low',gen<=30);
+  const foe=game.focus;
+  setText('enemyText',game.enemyHp);setWidth('enemyBar',game.enemyHp/game.enemyMaxHp*100);
+  setText('enemyName',foe?`MU2026 · ${foe.name.toUpperCase()}${foe.shield?' · KHIÊN':''}`:'MU2026');
+  setText('kills',`${String(r.kills(game)).padStart(2,'0')} / ${r.total}`);
+  setText('enemyState',game.mines.length?`MÌN ${Math.max(0,game.mines[0].explodeAt-game.time).toFixed(1)} GIÂY`:
+    foe?.def?.cannon&&foe.state==='windup'?'PHÁO THỦ ĐANG NGẮM':foe?.def?.saboteur?'CHẠY TỚI MÁY PHÁT':
+    foe?.state==='windup'&&foe.seq?`BÁO ĐÒN ${ATTACK_COLORS[foe.seq[foe.seqIndex]].label}`:
+    {approach:'ĐANG TIẾN TỚI',windup:'CHUẨN BỊ TẤN CÔNG',recover:'CƠ HỘI PHẢN CÔNG',dead:'ĐÃ BỊ HẠ',firing:'ĐANG BẮN',retreat:'ĐANG LÙI'}[game.enemyState]??'');
+  setText('dashStatus',cooldownText(game.dashReadyAt));setText('pulseStatus',cooldownText(game.pulseReadyAt));setText('powerStatus',cooldownText(game.powerReadyAt));
+  skillSlot('skillDash',game.dashReadyAt,1.8);skillSlot('skillPower',game.powerReadyAt,4);skillSlot('skillPulse',game.pulseReadyAt,5);
+  if(hudCache.fb!==game.message){hudCache.fb=game.message;$('feedbackLine').textContent=game.message;feedbackSince=performance.now();}
+  if(!title.visible)radio(scene.actors,screen,game.message,Math.max(0,now-feedbackSince),scene.reduced);
+  $('feedback').classList.toggle('quiet',performance.now()-feedbackSince>4000);
+  $('feedback').classList.toggle('perfect',game.time<game.bonusUntil||game.message.startsWith('PHẢN ĐẠN'));
+  $('feedback').classList.toggle('hurt',/Trúng|máy phát −|MÌN NỔ/.test(game.message));
+  setText('clock',`${String(Math.floor(game.time/60)).padStart(2,'0')}:${String(Math.floor(game.time%60)).padStart(2,'0')}`);
+  $('trackingDot').classList.toggle('good',mode==='camera'&&cameraValid&&now-lastValid<800);
+  const res=r.update(game);
+  if(res?.lost){
+    $('pauseBtn').disabled=true;
+    const hp=Math.max(50,r.entry.hp),g=Math.max(40,r.entry.generator);
+    showOverlay('lost',res.cause==='generator'?'Máy phát đã tắt':'Ronaldo đã bị hạ',
+      `Đánh lại ${r.current.label} với ${hp} máu và máy phát ${g}. Các đợt đã qua và mạch đã chọn vẫn giữ.`,'Thử lại đợt',stage2Retry,stage2Status()+' · R');
+    stage2Eyebrow();
+  }else if(res?.boss){
+    $('pauseBtn').disabled=true;
+    showOverlay('s2boss','Nửa đầu đợt 4 xong',
+      'XE PHÁO ĐIỆN TỪ làm ở đợt code 2. Sân thử dừng ở đây.',null,null,stage2Status());
+    stage2Eyebrow();
+  }else if(res){
+    if(r.state==='circuit')stage2Circuit();else stage2Rest();
+  }
+}
 window.__demo={
   walk:()=>({directions:[...directions.keyboard.keys()],path:scene.city.path.length,pad:[...padPointers.values()],guardDrift:directions.guardDrift}),
   street:()=>street,
@@ -1485,7 +1640,18 @@ window.__demo={
   artwork:()=>({ready:!!scene.actors,hero:scene.playerFrame?.sheet,pose:scene.playerFrame?.pose,
     foes:scene.foeFrames,training:!!trainView.actor}),
   skipIntro:()=>game.skipIntro(),
-  toggleLayers
+  toggleLayers,
+  // Sân thử Màn 2 (phiếu 03): xem đầu file phần "Sân thử Màn 2".
+  stage2:(dot=1,opts={})=>stage2Start(dot,opts),
+  stage2Next:()=>s2?stage2Next():false,
+  stage2Choose:c=>s2?stage2Choose(c):false,
+  stage2Retry:()=>s2?stage2Retry():false,
+  stage2State:()=>s2?{state:s2.run.state,wave:s2.run.current?.n??null,progress:s2.run.progress,circuit:s2.run.circuit,
+    hp:game.hp,generator:game.generator,runHp:s2.run.hp,runGenerator:s2.run.generator,kills:s2.run.kills(game),total:s2.run.total,stars:{...s2.run.stars},
+    phase:game.phase,post:game.post,ronX:+game.ronX.toFixed(2),mines:game.mines.map(m=>+(m.explodeAt-game.time).toFixed(2)),
+    projectiles:game.projectiles.map(p=>({back:p.back,left:+(p.arriveAt-game.time).toFixed(2)})),
+    enemies:game.enemies.map(e=>({type:e.type,hp:e.hp,state:e.state,distance:+e.distance.toFixed(2),laneX:e.laneX!=null?+e.laneX.toFixed(2):undefined})),
+    perfects:game.perfects,message:game.message,screen}:null
 };
 
 // ===== Màn hình chờ, bài luyện, điều hướng (v0.6) =====
