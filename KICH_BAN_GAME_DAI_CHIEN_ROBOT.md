@@ -386,32 +386,233 @@ Mỗi đợt chơi thử được, có test tự động (`node --test tests/*.t
 
 ## 5. Màn 2 — Trạm năng lượng
 
-**Mục tiêu:** bảo vệ máy phát và hạ bốn địch để khởi động trạm.
+> **Bản thiết kế chi tiết 2.1 (16/12/2026), viết theo phiếu 02. Duy đã duyệt cả 11 điểm ngày 16/12/2026, chưa code.** Bản ngắn cũ của mục này nằm ở `KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.0.md`. Các quyết định đã chốt được ghi ở mục 5.16. Bản R6/R7 đang nằm chưa commit ở nhánh `anti/01-hoan-thien-man1` (đánh theo làn ngang, 4 địch, bỏ thẻ và vật phẩm) chỉ được coi là bản nháp. Mục 5.13 ghi phần mã của R7 được dùng lại.
 
-Bối cảnh: sân trạm năng lượng, máy phát ở sau lưng robot. Máy phát có 100 độ bền. Một đường tấn công thẳng duy nhất giúp người chơi dễ quan sát và không cần hệ thống chuyển tuyến.
+**Mục tiêu:** đi qua sân ngoài của trạm, giữ máy phát qua bốn đợt tấn công, hạ **XE PHÁO ĐIỆN TỪ** ở đợt cuối để trạm khởi động 100%.
+
+**Thời lượng nhắm:** 8–12 phút cho lần chơi đầu, gồm khoảng 1 phút ở sân ngoài, mỗi đợt 1,5–2,5 phút và các cảnh truyện. Màn 1 dài khoảng 15–20 phút. Màn 2 ngắn hơn nhưng phải đủ dày, không phải một trận 1 phút như R7.
 
 Đầu màn: “Ronaldo, giữ an toàn cho máy phát! Đỡ đạn để bảo vệ trạm; đỡ đúng nhịp để bắn trả!”
 
-Bốn địch xuất hiện lần lượt: xung kích → pháo thủ → xung kích → pháo thủ. Xung kích dùng nguyên luật màn 1. Mỗi pháo thủ có 60 máu, đứng ngoài tầm đấm và bắn một viên đạn năng lượng mỗi ba giây; có đường ngắm và dấu báo trước. Pháo thủ chỉ nhận sát thương từ viên đạn bị phản lại trong bản thiết kế này.
+### 5.1 Giữ gì, đổi gì so với bản ngắn
 
-**Điểm sáng tạo: dùng chính đạn địch để bảo vệ thành phố.**
+| Giữ nguyên (theo kịch bản mục 2 và bản ngắn) | Đổi hoặc thêm |
+|---|---|
+| Máy phát 100 độ bền ở sau lưng Ronaldo | Đổi “4 địch lần lượt” thành **4 đợt**, mỗi đợt 3–6 địch, tổng 16 địch. Thứ tự đợt vẫn là xung kích → pháo thủ → xung kích → pháo thủ như mục 2 |
+| Phản đạn: đỡ hoàn hảo làm đạn bay ngược trúng pháo thủ, 30 sát thương. Đỡ thường −5 máu, đứng chịu −10 máu, cúi hoặc lướt thì máy phát −20 | Thêm 2 địch mới (**Pháo thủ**, **Kẻ phá hoại**) và 1 trùm nhỏ (**Xe pháo điện từ**). Năm loại địch của Màn 1 quay lại với nguyên luật |
+| Ba nhịp truyện ở ba thời điểm khác nhau: AN thú nhận → chọn mạch điện → kỹ sư sửa máy | Ba nhịp chuyển sang **sau đợt 1, đợt 2 và đợt 3** thay cho “sau địch thứ 1, 2, 3” |
+| Hai hỗ trợ từ lựa chọn Màn 1 (kỹ sư sửa máy +20, đoàn dẫn đường báo sớm 0,4 giây) | Có thêm một **sân ngoài** đi bộ ngắn, dùng lại việc đi phố của Màn 1 |
+| Tiến độ khởi động tăng theo mốc hạ địch, không chạy theo thời gian | Tiến độ +25% **mỗi đợt** thay vì mỗi địch |
+| Góc nhìn 2D chéo từ trên xuống như mục 1 | Không dùng làn đánh ngang của R7. Màn 2 vẽ bằng cùng bộ dựng hình và cùng phong cách với Màn 1 |
+| — | **Lõi, thẻ và vật phẩm mang từ Màn 1 sang** (mục 5.9). Thêm 4 thẻ mới và 1 vật phẩm mới |
 
-- Đỡ hoàn hảo đúng lúc đạn chạm: robot không mất máu, viên đạn đổi màu rồi tự bay ngược về pháo thủ đã bắn, gây 30 sát thương. Hai lần phản đạn sẽ hạ một pháo thủ.
-- Đỡ thường: viên đạn bị phá hủy, robot mất 5 máu, máy phát an toàn.
-- Đứng thẳng không đỡ: robot chặn viên đạn bằng thân và mất 10 máu; máy phát an toàn.
-- Cúi né: đạn đi qua robot, máy phát mất 20 độ bền. Trên màn hình phải nhắc rõ “Phía sau bạn là máy phát — hãy đỡ đạn!”.
+### 5.2 Bố cục bản đồ
 
-- Lướt ngang: như cúi né, đạn đi qua chỗ robot vừa đứng và máy phát mất 20 độ bền.
+Bản đồ khoảng 64×44 ô, bằng chừng một phần tư Màn 1, đi từ tây sang đông. Đêm vẫn mất điện, chỉ có đèn khẩn cấp đỏ và tia lửa điện xanh lam. Máy phát sáng dần theo tiến độ: 0% tối om, 50% đèn trong nhà máy bật, 100% đèn sân bật vàng. Nhờ vậy người chơi thấy tiến độ ngay trên cảnh.
 
-Đạn phản lại tự chọn đúng người bắn, không yêu cầu thêm động tác ngắm. Đỡ hoàn hảo một viên đạn chỉ tạo phản đạn, không đồng thời nạp cú đấm phản kích của màn 1. Địch cận chiến vẫn cho phản kích đấm, combo đổi tay, lướt và sóng xung kích như màn 1. Pháo thủ đứng ngoài tầm sóng xung kích nên dùng sóng lúc đó không tốn lượt hồi; sóng cũng không phá được đạn đang bay. Pháo thủ chỉ nhận sát thương từ phản đạn nên không có combo đổi tay.
+| Khu | Nội dung | Việc để làm |
+|---|---|---|
+| E · Cổng trạm | Cổng sắt bị húc đổ, xe tải MU2026 cháy, chòi gác, đèn khẩn cấp đỏ quay | Điểm vào màn. **Trạm tiếp tế AN** đặt ngay sau cổng |
+| F · Bãi biến áp | Hàng máy biến áp, cột điện cao thế đổ chéo, container, bồn dầu, dây cáp tóe lửa | ~10 thùng, 2 xe hỏng (1 xe chắn lối tắt qua hàng container), 2 lính tuần, 1 rương ẩn, **2 kỹ thuật viên bị kẹt** |
+| G · Sân máy phát | Máy phát khổng lồ giữa sân có rào lưới, tháp làm mát phía sau. Đường ray chở hàng chạy phía bắc, rãnh thoát nước chạy phía nam, đại lộ vào từ phía đông | 4 đợt phòng thủ |
 
-Pháo thủ không bắn viên tiếp theo khi viên trước vẫn đang bay, chạm mục tiêu hoặc phản lại; chỉ có tối đa một viên đạn đang hoạt động. Khi người bắn chết, hủy viên đạn còn lại. Trạng thái phản đạn chỉ đổi một lần, không bật qua lại vô hạn.
+Đi thẳng từ cổng tới sân máy phát mất 35–45 giây. Việc ở sân ngoài dùng đúng luật mục 4.6: đấm thùng và xe, lẻn, hạ gọn, rương, trạm tiếp tế. Riêng dân bị kẹt được thay bằng **kỹ thuật viên bị kẹt**. Nhiệm vụ phụ “Không bỏ ai lại” tính riêng ở Màn 2 (0/2). Mỗi người cứu được cho 5 lõi và chỉ chỗ rương ẩn. Cứu đủ 2 người được thêm 1 **Cầu chì dự phòng** (mục 5.9). Nếu bị lính tuần phát hiện thì **đợt 1 có thêm một Kẻ phá hoại**, tối đa một lần.
 
-Mỗi địch hạ được tăng tiến độ khởi động 25%. Hạ đủ bốn địch, máy phát và robot còn máu thì trạm đạt 100%, qua màn. Máy phát bằng 0 hoặc robot hết máu là thua màn này.
+Bước vào vùng trước bệ chắn ở sân máy phát là bắt đầu phòng thủ. Từ lúc đó Ronaldo không quay lại sân ngoài được nữa. Màn hình hỏi xác nhận trước khi bắt đầu: “Vào phòng thủ? Sau khi bắt đầu không quay lại bãi biến áp được.”
 
-Nếu đã đón đội kỹ sư, máy phát được sửa một lần sau địch thứ ba, cộng 20 độ bền và tối đa 100. Nếu đã mở đường hầm, đoàn hướng dẫn báo sớm phát đầu của mỗi pháo thủ 0,4 giây. Chỉ dấu báo thay đổi thời điểm. Tốc độ đạn và lịch bắn giữ nguyên.
+### 5.3 Sân máy phát: Ronaldo đứng ở đâu, địch tới từ đâu
 
-Sau địch thứ nhất, hiển thị lời thú nhận của AN. Sau địch thứ hai, cho chọn cấp điện cho bảng điều khiển độc lập hoặc tuyến sơ tán. Nếu máy phát đã về 0 trong bước mô phỏng đó, xử lý thất bại trước. Khi qua màn, bảng nhiệm vụ cho biết các phương án mà người chơi đã chuẩn bị cho quảng trường.
+- Ronaldo đứng trên **bệ chắn**, cách máy phát 3 ô về phía đông, mặt quay ra đại lộ. Giống trận chốt ở Màn 1, robot giữ vị trí suốt đợt.
+- **Địch cận chiến** tiến vào từ đại lộ phía đông và đánh ở khoảng cách 2,5 như Màn 1.
+- **Pháo thủ** và **lính súng** đứng trên ụ ở đường ray, khoảng cách 12 với pháo thủ và 8 với lính súng.
+- **Kẻ phá hoại** chạy dọc làn bên (đường ray hoặc rãnh thoát nước) về phía máy phát.
+- **Lướt đổi nghĩa ở Màn 2** (Duy duyệt 16/12): chỉ ngang **về phía máy phát** (sau lưng) là lướt lùi sát máy phát trong 0,55 giây để chặn kẻ phá hoại hoặc gỡ mìn. Chỉ ngang **về phía đại lộ** là lướt trở lại bệ chắn. Lướt vẫn né được đòn như mục 3. Rời bệ chắn thì địch cận chiến bám theo sau 0,8 giây. Đây là lựa chọn có giá: chạy về gỡ mìn thì để lộ lưng.
+
+### 5.4 Máy phát
+
+- **Độ bền 100.** Thanh độ bền nằm ngay dưới thanh máu Ronaldo, có số % khởi động. Hình máy phát đổi theo độ bền: trên 60 chạy êm, 30–60 tóe lửa, dưới 30 bốc khói đen và kêu còi.
+- **Mất độ bền khi:**
+  - Đạn pháo thủ đi qua vì cúi hoặc lướt: −20.
+  - Loạt đạn lính súng lọt vì lướt né: −4 mỗi viên.
+  - Mìn của kẻ phá hoại nổ: −25.
+  - Đạn lớn của xe pháo đi qua: −25.
+- **Hồi độ bền:** kỹ sư sửa sau đợt 3 (+20, chỉ khi đã đón kỹ sư), vật phẩm Cầu chì dự phòng (+25) và thẻ Tụ bù máy phát. Tối đa 100, hoặc 120 với thẻ. Không hồi tự động, giữa các đợt cũng không hồi.
+- Máy phát về 0 hoặc Ronaldo hết máu là thua đợt đó. Nếu cả hai cùng xảy ra với điều kiện thắng trong một bước mô phỏng thì xét thua trước, như mục 7.
+
+### 5.5 Đạn và phản đạn
+
+Pháo thủ bắn **đạn năng lượng vàng**. Báo trước 1,0 giây: nòng pháo sáng vàng, vạch ngắm vàng chạy từ nòng tới ngực Ronaldo, và một vòng thu hẹp quanh đầu nòng khép lại đúng lúc bắn (cùng kiểu vòng ở mục 4.1). Đạn bay 0,9 giây. Đỡ hoàn hảo được tính theo lúc đạn chạm: cửa sổ 0,6 giây khi chơi bàn phím, 0,78 giây khi chơi camera.
+
+| Ronaldo làm gì lúc đạn chạm | Ronaldo | Máy phát | Đạn |
+|---|---|---|---|
+| Đỡ hoàn hảo | 0 máu | An toàn | Đổi màu lam, bay ngược 0,55 giây, trúng người bắn 30 sát thương |
+| Đỡ thường | −5 | An toàn | Vỡ |
+| Đứng chịu | −10 | An toàn | Vỡ |
+| Cúi né hoặc lướt | 0 | **−20** | Bay qua. Lần đầu xảy ra, hiện chữ to “Phía sau bạn là máy phát — hãy đỡ đạn!” |
+
+Giữ nguyên các luật của bản ngắn:
+- Mỗi người bắn chỉ có tối đa một viên đang bay.
+- Phản đạn tự tìm đúng người bắn và chỉ đổi hướng một lần.
+- Người bắn chết thì viên đang bay bị hủy.
+- Đỡ hoàn hảo đạn không nạp cú phản kích ×2 của Màn 1.
+- **Luật nhường nhịp** của mục 4.2 vẫn áp dụng: đạn không chạm trong 0,6 giây quanh lúc đòn cận chiến chạm.
+
+### 5.6 Địch của Màn 2
+
+| Địch | Máu | Đòn | Điểm riêng | Cách đánh hay nhất | Lõi |
+|---|---|---|---|---|---|
+| **Pháo thủ** (mới) | 60 | Đạn năng lượng vàng, báo trước 1,0 giây, mỗi 3 giây một phát | Đứng ở khoảng cách 12, ngoài tầm đấm và tầm sóng. Chỉ nhận sát thương từ phản đạn. Đứng một mình chỉ ở lần gặp đầu (đợt 2) để dạy phản đạn; các lần sau luôn đi cặp với một địch cận chiến, để người chơi không phải đứng chờ không | Tay trái đỡ hoàn hảo đạn, tay phải lo địch trước mặt | 4 |
+| **Kẻ phá hoại** (mới) | 20 | Không đánh Ronaldo | Chạy dọc làn bên 3,2 ô/giây, mất khoảng 3 giây từ mép sân tới máy phát. Có mũi tên đỏ nhấp nháy ở mép màn hình khi nó vào sân. Tới máy phát thì đặt mìn: đồng hồ 4 giây hiện trên máy phát, hết giờ máy phát −25. Bị đấm thì ngã 0,6 giây. Sóng xung kích đẩy nó về mép sân và bắt chạy lại | Giơ ba ngón đẩy nó về khi còn ở xa. Nếu nó đã đặt mìn: lướt về phía máy phát, đấm 1 cú để gỡ mìn, rồi lướt về bệ chắn | 2 |
+| Binh xung kích, binh khiên, binh liên hoàn, lính nặng | Như 4.2 | Như 4.2 | Nguyên luật Màn 1 | Như 4.2 | Như 4.2 |
+| Lính súng | 30 | Như 4.2 | Như 4.2, thêm: lướt né loạt đạn thì đạn lọt trúng máy phát (−4 mỗi viên). Vì vậy ở Màn 2 sóng hút lính súng xuống là cách an toàn nhất | Giơ ba ngón kéo nó xuống rồi đấm | 3 |
+
+**Tối đa ba địch cùng lúc ở Màn 2** (Duy duyệt 16/12): một cận chiến, một đứng xa (pháo thủ hoặc lính súng) và một kẻ phá hoại. Kẻ phá hoại không đánh Ronaldo nên không phá luật “không bao giờ hai cận chiến”. Đấm vẫn trúng địch gần nhất trong tầm 2,7.
+
+### 5.7 Bốn đợt phòng thủ
+
+Dấu “+” là đánh cùng lúc. Địch tiếp theo xuất hiện sau khi địch trước chết và nghỉ 1,1 giây, như Màn 1.
+
+| Đợt | Thứ tự địch | Dạy gì | Sau đợt |
+|---|---|---|---|
+| **1 · Xung kích mở màn** | Binh xung kích → Binh khiên **+** Kẻ phá hoại → Binh liên hoàn | Ôn lại Màn 1; học chặn kẻ phá hoại | Khởi động 25%. **AN thú nhận** (lời ở mục 2). Chọn thẻ |
+| **2 · Pháo thủ** | Pháo thủ (một mình) → Binh xung kích **+** Pháo thủ | Phản đạn; vừa đỡ đạn vừa đánh cận chiến | Khởi động 50%. Máy phát chạy lại nhưng nguồn dự phòng chỉ đủ một mạch → **chọn mạch điện** (mục 2) |
+| **3 · Xung kích nặng** | Lính nặng **+** Kẻ phá hoại → Binh liên hoàn **+** Lính súng → Binh khiên **+** Kẻ phá hoại | Ba việc cùng lúc; lướt về gỡ mìn | Khởi động 75%. **Kỹ sư sửa máy +20** nếu đã đón kỹ sư; nếu đã mở hầm thì đoàn dẫn đường báo tin qua bộ đàm. Chọn thẻ |
+| **4 · Pháo đội** | Binh xung kích **+** Pháo thủ → **XE PHÁO ĐIỆN TỪ** | Trùm nhỏ (mục 5.8) | Khởi động 100%, qua màn |
+
+Tổng cộng 4 + 3 + 6 + 3 = **16 địch**, gồm 15 địch thường và 1 trùm nhỏ. Bộ đếm “địch đã hạ” của Màn 2 tính trên 16. Lính tuần ở sân ngoài không tính vào số này.
+
+**Nghỉ giữa đợt.** Sau mỗi đợt Ronaldo hồi 20 máu, giống phá chốt ở Màn 1. Máy phát không hồi. Đợt kế chỉ bắt đầu khi người chơi bấm “Đợt tiếp theo” (hoặc nắm tay phải), nên có thời gian mở kho đồ bằng phím I để đổi ô nhanh. Găng chỉ đổi được ở trạm tiếp tế sau cổng.
+
+**Hai hỗ trợ từ Màn 1:**
+- **Đón kỹ sư:** sửa máy phát một lần sau đợt 3, +20, tối đa theo độ bền tối đa.
+- **Mở hầm:** đoàn dẫn đường báo sớm 0,4 giây phát đầu tiên của **mỗi pháo thủ** và phát đạn lớn đầu tiên của **mỗi pha xe pháo**. Chỉ dấu báo đổi thời điểm; tốc độ đạn và lịch bắn giữ nguyên.
+
+### 5.8 Trùm nhỏ: XE PHÁO ĐIỆN TỪ
+
+Xe bánh xích MU2026 mang khẩu pháo điện từ, chạy vào theo đường ray phía bắc. **Máu 150.** Thanh máu lớn ngang đỉnh màn hình như TƯỚNG GÁC CỔNG, có một vạch ở 75. Có đoạn mở màn 4 giây (bỏ qua được): xe phá rào chạy vào, loa phát “Yêu cầu bị từ chối. Ở yên tại nơi trú ẩn.” Sóng xung kích không tác dụng lên xe, hiện “Giáp chặn sóng xung kích” và không tốn lượt hồi.
+
+| Pha | Máu | Xe làm gì | Người chơi làm gì | Kết thúc |
+|---|---|---|---|---|
+| **1 · Pháo kích** | 150 → 75 | Đứng xa ở khoảng cách 12. Cứ 3,5 giây bắn một **đạn lớn** (báo trước 1,2 giây, vòng thu hẹp to). Cứ sau 2 đạn lớn xen 1 **loạt nhỏ 3 viên** giống lính súng. Ở 110 máu thả 1 Kẻ phá hoại | Đỡ hoàn hảo đạn lớn → phản 35 sát thương. Đỡ thường −8. Cúi hoặc lướt → máy phát −25. Loạt nhỏ đỡ được, viên đầu đỡ hoàn hảo thì bật ngược 10 sát thương | Máu xuống 75: pháo quá nhiệt, xe lao vào khoảng cách 2,5 |
+| **2 · Húc ủi** | 75 → 0 | Đánh cận chiến bằng càng ủi: húc vàng (báo trước 1,0–1,4 giây) và đập càng đỏ (báo trước 1,3–1,7 giây), không ra quá 2 đòn cùng màu liền nhau. Đòn đỏ cắm càng xuống đất làm xe đứng yên và **mở két tản nhiệt 2,5 giây**. Ở 40 máu thả thêm 1 Kẻ phá hoại | Đỡ đòn vàng, lướt né đòn đỏ, đấm dồn vào két tản nhiệt (mọi cú ×1,5). Xe không khựng vì combo, giống lính nặng | Hết máu: xe nổ, khói che nửa sân, máy phát lên 100% |
+
+Thua ở xe pháo thì “Thử lại” bắt đầu **ngay từ đoạn xe pháo**. Máu và độ bền lấy theo lúc xe vào, tối thiểu 50 máu và 40 độ bền. Hạ xe lần đầu được 15 lõi và thành tích “Pháo đội im tiếng”. Không có găng mới ở Màn 2 (Duy duyệt 16/12), nên không phải mở khoá `gloves.js`.
+
+### 5.9 Lõi, thẻ, vật phẩm, găng: mang sang Màn 2
+
+**“Một lần chơi” kéo dài cả chiến dịch** (Duy duyệt 16/12). Lõi, các thẻ đã chọn, túi đồ và ô nhanh giữ từ lúc thắng Màn 1 sang Màn 2, rồi sang Màn 3. Lý do: Duy chê R7 bỏ phí toàn bộ phần lối chơi đã làm ở Màn 1. Găng vẫn giữ vĩnh viễn như cũ. Máu đầu Màn 2 vẫn là 100 (120 nếu có thẻ Khung gia cố), giữ đúng mục 7.
+
+- **Lõi ở Màn 2:** rơi từ địch theo bảng 5.6 và 4.2 (khoảng 50), sân ngoài cho 20–30, mỗi đợt đạt 3 sao cho thêm 5.
+- **Chọn thẻ:** 2 lần, sau đợt 1 và sau đợt 3. Rút từ 16 thẻ cũ cộng 4 thẻ mới. Thẻ mới chỉ xuất hiện từ Màn 2 trở đi; luật rút, đổi bộ và độ hiếm giữ như mục 4.5.
+
+| # | Thẻ mới | Độ hiếm | Hiệu ứng |
+|---|---|---|---|
+| 17 | Phản đạn cường hóa | Hiếm | Phản đạn 30 → 45 sát thương (đạn lớn của xe 35 → 50) |
+| 18 | Tụ bù máy phát | Thường | Độ bền tối đa của máy phát +20 và hồi đầy ngay; mỗi đợt xong hồi 10 |
+| 19 | Cảm biến đạn | Thường | Cửa sổ đỡ hoàn hảo **với đạn** +0,15 giây |
+| 20 | Lưới chặn | Thường | Sóng xung kích làm kẻ phá hoại ngã 2 giây và gỡ luôn mìn đang đếm. Máy phát cách 3 ô, nằm trong tầm sóng 4,5 |
+
+- **Vật phẩm mới, Cầu chì dự phòng:** máy phát +25 độ bền, dùng trong trận, chỉ có tác dụng ở Màn 2. Bán ở trạm tiếp tế giá 15 lõi, và được tặng khi cứu đủ 2 kỹ thuật viên.
+- **Lưu:** sau mỗi đợt, “Chơi tiếp” vào đúng đợt kế. Phần mang sang ghi vào `progress.data.completed.campaign`. Hàm `normalize` trong `progress.js` chép nguyên khối `completed`, nên **không cần mở khoá `progress.js`**. Chơi lại Màn 1 hoặc bắt đầu chiến dịch mới thì xoá phần mang sang.
+- Thua rồi thử lại đợt: lõi, thẻ và vật phẩm trở về đúng như lúc vào đợt, như mục 7.
+
+### 5.10 Thua, thử lại, sao, độ khó
+
+- Thua ở một đợt thì nút “Thử lại đợt” đánh lại **đúng đợt đó**, không bắt chơi lại cả màn. Máu lấy theo lúc vào đợt, tối thiểu 50. Độ bền máy phát lấy theo lúc vào đợt, tối thiểu 40. Đợt đã qua và mạch đã chọn giữ nguyên. Đợt 4 nếu đã tới xe pháo thì thử lại từ xe pháo.
+- **Sao mỗi đợt:**
+  - ★: qua đợt.
+  - ★★: Ronaldo mất không quá 20 máu **và** máy phát mất không quá 20.
+  - ★★★: thêm điều kiện số lần đỡ hoàn hảo (đòn và đạn) ít nhất bằng số địch của đợt.
+
+  Giữ điểm cao nhất.
+- **Độ khó** áp như Màn 1 (mục 4). Thêm: mức Dễ nhân sát thương lên máy phát ×0,7, mức Khó nhân ×1,3. Báo trước của đạn không dưới 0,8 giây ở mức Thường.
+
+### 5.11 Giao diện
+
+Dùng **đúng bộ giao diện nhập vai của Màn 1** (khung đồng, `bar`, `ring`, `slot`, `plaque`). Không làm giao diện riêng như R7.
+- Thanh máu Ronaldo, bộ đếm lõi, **thanh máy phát** (biểu tượng máy phát, độ bền, % khởi động), bộ đếm “địch đã hạ / 16”.
+- Bảng nhiệm vụ: Sân ngoài → Đợt 1 → Đợt 2 → Chọn mạch → Đợt 3 → Đợt 4 → Xe pháo. Dòng phụ “Cứu kỹ thuật viên 0/2”.
+- Bản đồ nhỏ tròn như Màn 1: Ronaldo, máy phát, lính tuần, kỹ thuật viên, rương, trạm.
+- Thanh 3 ô kỹ năng và ô nhanh như Màn 1.
+- Cảnh báo riêng của Màn 2: mũi tên đỏ ở mép làn khi kẻ phá hoại vào sân; biểu tượng mìn và đồng hồ 4 giây trên máy phát; vạch ngắm vàng của pháo thủ.
+- Bảng chọn mạch dùng lại bảng lựa chọn của cổng thành: phím 1/2, hoặc chỉ ngón trỏ trái sang ngang rồi nắm tay phải.
+- **Sửa lỗi thấy ở R7:**
+  - Đồng hồ đòn không chạy khi bảng giới thiệu hoặc bảng truyện còn mở.
+  - Bảng chọn tay hay bàn phím không hiện đè lên bản đồ và giao diện Màn 1.
+- **Kết màn:** “Trạm năng lượng đã khởi động! Quảng trường đang chờ.” kèm bảng tổng kết (sao 4 đợt, độ bền máy phát còn, lõi, thẻ đã chọn, kỹ thuật viên đã cứu, mạch đã chọn) và nút “Màn tiếp theo”.
+
+### 5.12 Đồ họa cần vẽ (Flow, nền hồng tím, tách nền như Màn 1)
+
+Cùng phong cách 2.5D vẽ tay đầu những năm 2000, nhìn chéo, đêm mất điện như Màn 1. Bảng màu chủ đạo đổi từ lửa cam sang **đỏ đèn khẩn cấp + xanh lam tia điện + vàng khi máy phát chạy**. Sprite dùng cùng khung với Màn 1: lưới 3 cột, ô 224 px, 6 tư thế. Trùm nhỏ dùng ô 448 px.
+
+| Nhóm | Hình |
+|---|---|
+| Vân nền (ghép bằng `ground-painter.js`) | Bê tông nứt, sỏi, vạch sơn vàng, vũng dầu, ray tàu |
+| Đồ vật (atlas mới `m2-props`) | Cổng trạm đổ, chòi gác, máy biến áp 2 cỡ, cột cao thế đổ, container, bồn dầu, tháp làm mát, rào lưới, bệ chắn, ụ pháo, toa hàng, rãnh thoát nước; **máy phát lớn** ở 3 mức hư hại × 2 trạng thái đèn (tắt/sáng) |
+| Địch | Pháo thủ (6 tư thế + tư thế ngắm có nòng sáng); Kẻ phá hoại (chạy, cúi đặt mìn, ngã); XE PHÁO ĐIỆN TỪ ô 448 px (đi xích, ngắm, bắn, húc, càng cắm đất có két tản nhiệt mở, nổ) |
+| Người | Kỹ thuật viên bị kẹt và được cứu (2 tư thế); đội kỹ sư sửa máy (cảnh nền) |
+| Biểu tượng | Cầu chì dự phòng; 4 thẻ mới dùng chung huy hiệu cũ qua `PERK_ART`; mìn |
+| Hiệu ứng | Đạn vàng và đạn phản lam, vạch ngắm (vẽ bằng code); mìn nháy; tia điện; khói máy phát |
+
+Tranh nền vẽ theo làn ngang của R7 (sân trạm, quảng trường) không dùng làm sân chơi. Dùng làm tranh cho màn tải và bảng giới thiệu màn (Duy duyệt 16/12).
+
+### 5.13 Phần mã: file mới, không đụng file khoá
+
+| File mới | Việc |
+|---|---|
+| `stage2-layout.js` | Bản đồ 64×44, va chạm, bệ chắn, làn của kẻ phá hoại. Làm theo cách của `stage1-layout.js` / `city-map.js` nhưng ở file mới |
+| `stage2-yard.js` | Sân ngoài: thùng, xe, rương, 2 lính tuần, 2 kỹ thuật viên, trạm tiếp tế. Viết gọn theo luật 4.6, vì `street.js` gắn chặt với dữ liệu Màn 1 (CRATES, CARS… là hằng của file đó) |
+| `stage2-battle.js` | Lớp con của `Combat` (`game-core.js`): pháo thủ, kẻ phá hoại, máy phát, lướt về sau, xe pháo. Cách này R7 đã làm ở `campaign-battle.js`, nên không phải sửa `game-core.js` |
+| `stage2-run.js` | 4 đợt, nghỉ giữa đợt, thử lại đợt, sao, ba nhịp truyện |
+| `stage2-perks.js` | 4 thẻ mới và Cầu chì dự phòng, gộp với `perkMods` của `perks.js` mà không sửa file đó |
+| `campaign-carry.js` | Lõi, thẻ, túi đồ mang sang; lưu trong `completed.campaign` |
+
+- **Dùng lại từ R7 (nhánh anti, chưa commit; Duy duyệt 16/12)**: chép sang nhánh làm Màn 2 ở đợt code 1, giữ test của chúng; `campaign-story.js` (route, ending, rewind, recordVictory); phần phản đạn và máy phát trong `campaign-battle.js`; `render-budget.js`. **Không dùng** `campaign-scene.js`, `campaign-ui.js` và `campaign.css`, vì chúng dựng làn ngang và giao diện riêng.
+- File dùng chung phải sửa: `app.js`, `sprite-scene.js`, `index.html`, `style.css` để vẽ Màn 2 bằng bộ dựng hình của Màn 1. Theo `AGENTS.md`, mỗi lần sửa phải chơi thử lại Màn 1.
+- File khoá: **không cần đụng**. Chỉ đụng `gloves.js` nếu Duy muốn thêm găng mới.
+
+### 5.14 Các đợt code (sau khi Duy duyệt thiết kế)
+
+Mỗi đợt có test mới ở file mới (`demo/tests/stage2-*.test.js`), `npm run check` phải QUA, Duy duyệt xong mới sang đợt sau.
+
+| Đợt code | Nội dung | Chơi thử được gì |
+|---|---|---|
+| 1 · Lõi trận Màn 2 | `stage2-battle.js` + `stage2-run.js`: pháo thủ, kẻ phá hoại, máy phát, lướt về sau gỡ mìn, tối đa 3 địch, 4 đợt (chưa có xe pháo), nghỉ giữa đợt, thử lại đợt. Dùng tạm sprite địch cũ trên một sân thử | 3 đợt đầu đủ luật |
+| 2 · Xe pháo điện từ | Hai pha, thanh máu lớn, đoạn mở màn, thử lại từ xe. Hình tạm | Cả 4 đợt |
+| 3 · Mang sang và thẻ | `campaign-carry.js`, 4 thẻ mới, Cầu chì, chọn thẻ sau đợt 1 và 3, Chơi tiếp theo đợt | Lõi/thẻ/đồ từ Màn 1 dùng được ở Màn 2 |
+| 4 · Bản đồ trạm và sân ngoài | `stage2-layout.js`, `stage2-yard.js`, trạm tiếp tế, kỹ thuật viên, lính tuần, báo động, xác nhận vào phòng thủ | Đi từ cổng trạm tới sân máy phát |
+| 5 · Đồ họa | Vẽ bằng Flow toàn bộ mục 5.12, thay hình tạm. Thiếu file thì về hình tạm như Màn 1 | Hình hoàn chỉnh |
+| 6 · Nối chiến dịch | Chọn mạch, hai hỗ trợ, ba nhịp truyện, bảng nhiệm vụ, kết màn, sang Màn 3; chơi thử lại Màn 1 | Màn 1 → Màn 2 → Màn 3 liền mạch |
+
+### 5.15 Kiểm tra cho Màn 2
+
+- Đỡ hoàn hảo đạn thì phản đúng một lần và trúng đúng người bắn.
+- Cúi hoặc lướt khi đạn pháo thủ chạm làm máy phát mất đúng 20; đạn lớn của xe làm mất đúng 25.
+- Mỗi người bắn có tối đa một viên đang bay; người bắn chết thì đạn bị hủy.
+- Đạn không chạm trong 0,6 giây quanh lúc đòn cận chiến chạm.
+- Kẻ phá hoại không bao giờ đánh Ronaldo; mìn nổ đúng 4 giây sau khi đặt; một cú đấm sau khi lướt về gỡ được mìn; sóng đẩy kẻ phá hoại về mép sân.
+- Không bao giờ có hai địch cận chiến cùng lúc; tổng số địch cùng lúc không quá 3.
+- Tiến độ khởi động chỉ tăng khi xong đợt (25/50/75/100).
+- Ba nhịp truyện đúng thứ tự: sau đợt 1, 2, 3. Kỹ sư sửa máy chỉ khi đã đón kỹ sư; báo sớm 0,4 giây chỉ khi đã mở hầm, và chỉ áp cho phát đầu của mỗi pháo thủ và mỗi pha xe pháo.
+- Xe pháo sang pha 2 đúng ở 75; két tản nhiệt chỉ mở sau đòn đỏ; sóng không tác dụng và không tốn lượt hồi.
+- Thử lại đợt khôi phục đúng máu (≥50), độ bền (≥40), lõi, thẻ và vật phẩm như lúc vào đợt.
+- Lõi, thẻ và túi đồ từ Màn 1 có mặt ở đầu Màn 2. Chiến dịch mới xoá phần mang sang.
+- Đồng hồ đòn đứng yên khi bảng truyện hoặc bảng giới thiệu đang mở.
+- Mất dấu tay trong lúc đạn bay thì tạm dừng ngay, không gây thiệt hại.
+
+### 5.16 Quyết định đã chốt (Duy duyệt cả 11 điểm ngày 16/12/2026)
+
+1. Màn 2 có **4 đợt, 16 địch**, đợt cuối là trùm nhỏ **Xe pháo điện từ**.
+2. **Tối đa 3 địch cùng lúc**: một cận chiến, một đứng xa, một kẻ phá hoại. Kẻ phá hoại không đánh Ronaldo.
+3. **Lướt về phía máy phát** để chặn kẻ phá hoại hoặc gỡ mìn. Lướt chỉ đổi nghĩa ở Màn 2.
+4. **Lõi, thẻ, vật phẩm mang sang Màn 2 và Màn 3.** Mục 7 đã sửa cho khớp.
+5. Máu đầu Màn 2 **là 100** (120 với thẻ Khung gia cố), không mang máu từ Màn 1.
+6. Thua thì **thử lại đúng đợt đó** (máu ≥50, máy phát ≥40). Mục 7 đã sửa cho khớp.
+7. Đạn lính súng lọt khi lướt né **trúng máy phát, −4 mỗi viên**.
+8. **Không có găng mới** ở Màn 2; `gloves.js` giữ nguyên khoá.
+9. **Giữ sân ngoài** (khoảng 40 giây đi, có việc phụ và 2 kỹ thuật viên).
+10. **Dùng lại mã R7**: `campaign-story.js`, phần phản đạn và máy phát trong `campaign-battle.js`, `render-budget.js`. Không dùng phần dựng làn ngang.
+11. **Tranh làn ngang của R7** dùng cho màn tải và bảng giới thiệu màn, không làm sân chơi.
 
 ## 6. Màn 3 — Quảng trường trung tâm
 
@@ -444,9 +645,9 @@ Khi boss hết máu và Ronaldo còn sống, dừng giao tranh và phát cảnh 
 
 ## 7. Tài nguyên, tiến trình và giao diện
 
-Máu người chơi 100 ở đầu mỗi màn. Không hồi tự động trong màn. Riêng màn 1, máu mang qua các trận chốt; phá một chốt hồi 20 máu, tối đa bằng máu tối đa (100, hoặc 120 với thẻ Khung gia cố). Ở màn 1, lõi năng lượng, thẻ nâng cấp và vật phẩm chỉ có hiệu lực trong một lần chơi: chơi lại Màn 1 từ đầu thì mất hết, “Chơi tiếp” thì giữ nguyên. Găng đã mở khóa giữ vĩnh viễn. Khi qua màn đặt lại 100 máu và xóa đòn đang chờ, đạn, thưởng phản kích, trạng thái giáp; chỉ màn 2 có độ bền máy phát, đặt lại 100 khi bắt đầu hoặc thử lại màn đó.
+Máu người chơi 100 ở đầu mỗi màn. Không hồi tự động trong màn. Riêng màn 1, máu mang qua các trận chốt; phá một chốt hồi 20 máu, tối đa bằng máu tối đa (100, hoặc 120 với thẻ Khung gia cố). Lõi năng lượng, thẻ nâng cấp và vật phẩm có hiệu lực trong một lần chơi chiến dịch: kiếm ở Màn 1, mang sang Màn 2 rồi Màn 3 (mục 5.9, Duy duyệt 16/12); chơi lại Màn 1 từ đầu hoặc bắt đầu chiến dịch mới thì mất hết, “Chơi tiếp” thì giữ nguyên. Găng đã mở khóa giữ vĩnh viễn. Khi qua màn đặt lại 100 máu và xóa đòn đang chờ, đạn, thưởng phản kích, trạng thái giáp; chỉ màn 2 có độ bền máy phát, đặt 100 khi bắt đầu màn; thử lại một đợt thì lấy độ bền lúc vào đợt, tối thiểu 40 (mục 5.10).
 
-Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Ở màn 1, thua tại một chốt thì nút là “Thử lại chốt”: đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Thua ở trận trùm thì đánh lại từ đoạn boss, không đánh lại hai binh giữ cổng. Lõi, thẻ và vật phẩm trở về đúng như lúc vào trận. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
+Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Ở màn 1, thua tại một chốt thì nút là “Thử lại chốt”: đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Thua ở trận trùm thì đánh lại từ đoạn boss, không đánh lại hai binh giữ cổng. Ở màn 2, thua ở một đợt thì nút là “Thử lại đợt”: đánh lại đúng đợt đó với máu lúc vào đợt, tối thiểu 50, và độ bền máy phát lúc vào đợt, tối thiểu 40; thua ở xe pháo thì đánh lại từ đoạn xe pháo. Lõi, thẻ và vật phẩm trở về đúng như lúc vào trận hoặc vào đợt. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
 
 Một điểm hạ địch chỉ được ghi một lần. Khi hết máu robot/máy phát cùng lúc đạt mục tiêu cuối, xử lý sát thương của bước mô phỏng rồi xét thua trước thắng. Địch chết hoặc màn kết thúc ngừng mọi đòn đang chờ. Các thanh tiến độ khởi động là theo số địch, không chạy thêm theo thời gian.
 

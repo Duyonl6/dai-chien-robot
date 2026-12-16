@@ -9,6 +9,6 @@ Kịch bản: mục 5 (Màn 2), mục 2 (lựa chọn và cảnh kết), mục 7
 - Bất kỳ file nào trong `demo/`. Mục 4 (Màn 1) của kịch bản.
 
 ## Các bước
-- [ ] Đọc `AGENTS.md`, toàn bộ kịch bản và `demo/README.md` để biết Màn 1 đã làm gì (địch, màu đòn, thẻ, găng, vật phẩm, đi phố)
-- [ ] Viết thiết kế Màn 2 theo cách đã làm cho Màn 1 (mục 4.1–4.12): địch và đòn, máy phát, phản đạn, lựa chọn cấp điện, hai hỗ trợ từ lựa chọn Màn 1, găng/thẻ/vật phẩm mang sang thế nào, bản đồ và đồ họa cần vẽ (Flow), các đợt code. Chỗ nào tự diễn giải thì ghi rõ "chờ Duy xác nhận".
-- [ ] Gửi Duy bản tóm tắt thiết kế và danh sách chỗ chờ xác nhận ⟨duyet⟩
+- [x] Đọc `AGENTS.md`, toàn bộ kịch bản và `demo/README.md` để biết Màn 1 đã làm gì (địch, màu đòn, thẻ, găng, vật phẩm, đi phố)
+- [x] Viết thiết kế Màn 2 theo cách đã làm cho Màn 1 (mục 4.1–4.12): địch và đòn, máy phát, phản đạn, lựa chọn cấp điện, hai hỗ trợ từ lựa chọn Màn 1, găng/thẻ/vật phẩm mang sang thế nào, bản đồ và đồ họa cần vẽ (Flow), các đợt code. Chỗ nào tự diễn giải thì ghi rõ "chờ Duy xác nhận".
+- [x] Gửi Duy bản tóm tắt thiết kế và danh sách chỗ chờ xác nhận ⟨duyet⟩
