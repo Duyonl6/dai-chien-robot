@@ -687,7 +687,8 @@ function beginGame(retry=false){
   if(!enc)return;
   setExploring(false);
   scene.city.freeRoam=false;
-  scene.city.snapToEncounter(enc.id);
+  // Đánh ngay tại chỗ đang đứng (Duy 16/12): không kéo Ronaldo về điểm đứng sẵn của chốt, chỉ dừng lối tự đi.
+  scene.city.path.length=0;scene.city.walking=false;
   road.enterCheckpoint(run,game,{retry:retry===true});
   arena.begin(scene.city.player,game);
   scene.reset();updateChoiceBadge();
