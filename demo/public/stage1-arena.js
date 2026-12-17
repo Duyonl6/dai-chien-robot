@@ -31,6 +31,43 @@ function slideMove(pos, dx, dy, blocked) {
   if (!blocked || !blocked(pos.x, ny)) pos.y = ny;
 }
 
+// Lính súng ở các chế độ này đánh cận chiến theo luật Combat: arena phải cho nó đuổi bám như lính cận chiến
+// (trước 17/12/2026 arena vẫn giữ nó ở tầm bắn → chạy tại chỗ mãi, trận không hết).
+const closesIn = e => !e.ranged || e.mode === 'advance' || e.mode === 'close';
+const STUCK_RELOCATE = 2.5;   // đuổi mà không lại gần được quá 2,5 giây thì đổi chỗ đứng
+const RETREAT_WORLD = 7.4;    // chạy lùi tới đây (≈ e.distance 8) là đủ xa
+const BLIND_RELOCATE = 4;     // lính súng bị che tầm nhìn quá 4 giây thì đổi sang chỗ thấy được Ronaldo
+
+// Một bước đuổi: thử hướng thẳng, bị chắn thì rẽ dần sang một phía (giữ phía đã chọn để khỏi lắc qua lại).
+function chaseStep(pos, angle, step, blocked) {
+  if (!blocked) { slideMove(pos, Math.cos(angle) * step, Math.sin(angle) * step, null); return; }
+  const side = pos.detour || 1;
+  const look = Math.max(step, 0.45);
+  for (const off of [0, 0.7, -0.7, 1.4, -1.4, 2.0, -2.0]) {
+    const a = angle + off * side;
+    if (blocked(pos.x + Math.cos(a) * look, pos.y + Math.sin(a) * look)) continue;
+    pos.detour = off ? Math.sign(off) * side : 0;   // đường thẳng thoáng thì thôi rẽ
+    slideMove(pos, Math.cos(a) * step, Math.sin(a) * step, blocked);
+    return;
+  }
+  slideMove(pos, Math.cos(angle) * step, Math.sin(angle) * step, blocked);
+}
+
+// Chỗ trống gần Ronaldo (thấy được Ronaldo nếu có hàm tầm nhìn) để địch kẹt lâu đổi sang.
+function freeSpotNear(player, from, blocked, los, radii = [1.9, 2.5, 3.1]) {
+  const base = Math.atan2(from.y - player.y, from.x - player.x);
+  for (const r of radii) {
+    for (let k = 0; k < 16; k++) {
+      const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+      const x = player.x + Math.cos(a) * r, y = player.y + Math.sin(a) * r;
+      if (blocked?.(x, y)) continue;
+      if (los && los(x, y, player.x, player.y)) continue;
+      return {x, y};
+    }
+  }
+  return null;
+}
+
 export class Stage1Arena {
   constructor() {
     this.active = false;
@@ -207,31 +244,59 @@ export class Stage1Arena {
       const realD = Math.hypot(dx, dy) || 0.001;
 
       if (!locked) {
-        if (!e.ranged) {
+        if (closesIn(e)) {
           // Cận chiến thông minh: khi có nhiều tên thì tạt cánh bao vây từ các hướng khác nhau thay vì đứng xếp hàng.
           const ideal = e.def.boss ? 1.9 : 1.5;
           const mIdx = meleeList.indexOf(e);
-          const flank = meleeList.length > 1 && realD > ideal + 0.5
+          const flank = mIdx >= 0 && meleeList.length > 1 && realD > ideal + 0.5
             ? ((mIdx % 2 === 0 ? 1 : -1) * (0.42 + Math.floor(mIdx / 2) * 0.25))
             : 0;
           // Nếu Ronaldo đã chạy thoát xa khỏi tầm cận chiến khi địch đang vung đòn -> hủy vung để địch đuổi theo thật!
-          if (!e.def.boss && e.state === 'windup' && realD > 3.2) {
+          if (!e.def.boss && !e.ranged && e.state === 'windup' && realD > 3.2) {
             e.state = 'approach'; e.seq = null; e.clock = 0;
           }
           const chaseAng = Math.atan2(dy, dx) + flank;
           const speed = chaseSpeedOf(e) * (e.state === 'windup' ? 0.42 : 1);
           if (realD > ideal + 0.08) {
             const step = Math.min(realD - ideal, speed * dt);
-            slideMove(pos, Math.cos(chaseAng) * step, Math.sin(chaseAng) * step, blocked);
+            chaseStep(pos, chaseAng, step, blocked);
             pos.moving = step > 1e-4;
+            // Kẹt: đuổi mà gần như không lại gần (tường, góc nhà) → sau 2,5 giây đổi sang chỗ trống cạnh Ronaldo.
+            const afterD = Math.hypot(player.x - pos.x, player.y - pos.y);
+            if (realD > MELEE_WORLD && realD - afterD < step * 0.25) pos.stuck = (pos.stuck ?? 0) + dt;
+            else pos.stuck = Math.max(0, (pos.stuck ?? 0) - dt * 2);
+            if (pos.stuck > STUCK_RELOCATE) {
+              const spot = freeSpotNear(player, pos, blocked, los);
+              if (spot) { pos.x = spot.x; pos.y = spot.y; }
+              pos.stuck = 0; pos.detour = 0;
+            }
+          } else pos.stuck = 0;
+        } else if (e.mode === 'retreat') {
+          // Lính súng chạy lùi về tầm bắn (đường nhìn không quan trọng lúc này).
+          if (realD < RETREAT_WORLD) {
+            const step = 2.45 * dt;
+            slideMove(pos, -dx / realD * step, -dy / realD * step, blocked);
+            pos.moving = true;
           }
         } else {
           // Lính súng thông minh: kiểm tra đường nhìn; bị tường che thì tự chạy ngang tìm góc bắn thoáng.
           const sightBlocked = !!(los && los(pos.x, pos.y, player.x, player.y));
+          if (!sightBlocked) pos.blind = 0;
           if (sightBlocked) {
-            const perp = Math.atan2(dy, dx) + ((e.uid % 2 === 0) ? Math.PI / 2.4 : -Math.PI / 2.4);
+            // Chạy chéo ngang; đâm vào tường thì đổi phía. Bị che quá lâu (trước 17/12 chạy vào tường mãi,
+            // không bao giờ bắn) thì đổi sang chỗ trống thấy được Ronaldo.
+            const side = pos.strafe || ((e.uid % 2 === 0) ? 1 : -1);
+            const perp = Math.atan2(dy, dx) + side * Math.PI / 2.4;
+            const bx = pos.x, by = pos.y;
             slideMove(pos, Math.cos(perp) * 2.5 * dt, Math.sin(perp) * 2.5 * dt, blocked);
+            pos.strafe = Math.hypot(pos.x - bx, pos.y - by) < 2.5 * dt * 0.25 ? -side : side;
             pos.moving = true;
+            pos.blind = (pos.blind ?? 0) + dt;
+            if (pos.blind > BLIND_RELOCATE) {
+              const spot = freeSpotNear(player, pos, blocked, los, [4.6, 5.4, 3.8]);
+              if (spot) { pos.x = spot.x; pos.y = spot.y; }
+              pos.blind = 0;
+            }
           } else if (e.state !== 'windup' && e.state !== 'firing') {
             if (realD < 3.4) {
               const step = 2.45 * dt;
@@ -263,7 +328,11 @@ export class Stage1Arena {
       pos.facingLeft = isoScreenX(player.x, player.y) <= isoScreenX(pos.x, pos.y);
       const newD = Math.hypot(pos.x - player.x, pos.y - player.y);
       // Cận chiến đã vào sát tầm (<= 1.95 ô): mở khóa tấn công ngay không chờ lính súng hay đồng đội nhường nhịp.
-      e.distance = (!e.ranged && newD <= 1.95) ? 2.42 : worldToCombatDist(newD);
+      let synced = (closesIn(e) && newD <= 1.95) ? 2.42 : worldToCombatDist(newD);
+      // Chạy lùi: Combat tự tăng khoảng cách theo thời gian; không kéo ngược lại kể cả khi lưng chạm tường,
+      // để lính súng chắc chắn về lại chế độ bắn.
+      if (e.mode === 'retreat') synced = Math.max(e.distance, synced);
+      e.distance = synced;
       this.lastSynced.set(e.uid, e.distance);
     }
 
