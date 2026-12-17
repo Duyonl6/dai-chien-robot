@@ -882,13 +882,16 @@ export class SpriteScene {
     const active=this.city.activeEncounter();
     for (const id of ENCOUNTER_ORDER) {
       if (this.city.isCleared(id)) continue;
-      // Cổng thành: Tướng Gác Cổng đứng uy nghiêm ở cuối cổng; ẩn khi đang vào trận đấu trùm.
+      // Cổng thành: Tướng Gác Cổng đứng trên đỉnh cổng; ẩn khi đang vào trận đấu trùm.
       if (id==='cong') {
         if (id===active&&run?.fighting&&!run.patrolFight&&(game.boss||game.phase==='won')) continue;
-        const x=102.4, y=37.0, s=this.city.screen({x,y},width,height,unit);
+        // Tướng Gác Cổng đứng TRÊN đỉnh cổng, giữa hai tháp (vào trận trùm thì nhảy từ trên tường xuống).
+        // Gốc chiều sâu là chân cổng (x 104.75, y 37); hình nâng lên 1,25 ô để bàn chân đặt trên mặt tường.
+        const x=104.75, y=37.0, ground=this.city.screen({x,y},width,height,unit);
+        const s={x:ground.x,y:ground.y-unit*1.25};
         if (s.x<-140||s.x>width+140||s.y<-80||s.y>height+220) continue;
         const r=.4, bob=Math.sin(this.age*1.8)*unit*.014, sz=unit*ACTOR*(this.bossSheet?1.55:1.35);
-        out.push({id:'__guard-boss', guard:true, boss:true, at:s, minX:x-r,maxX:x+r,minY:y-r,maxY:y+r, sortY:s.y,
+        out.push({id:'__guard-boss', guard:true, boss:true, at:s, minX:x-r,maxX:x+r,minY:y-r,maxY:y+r, sortY:ground.y,
           screenBox:{l:s.x-sz*.5,r:s.x+sz*.5,t:s.y-sz*.925,b:s.y+sz*.1},
           draw:()=>this.paintActor(s,'idle',true,{dy:bob,sheet:this.bossSheet||this.enemySheets?.nang,scale:this.bossSheet?1.55:1.35,tile:this.bossSheet?BOSS_TILE:TILE})});
         continue;
