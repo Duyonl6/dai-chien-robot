@@ -4,6 +4,7 @@ import {CityMap, sortIsometricDrawables, MAP_WIDTH, MAP_HEIGHT, ENCOUNTER_ORDER}
 import {WORLD_PX} from './ground-painter.js';
 import {CRATES, CARS, CIVILIANS, CHESTS, PATROLS, STATIONS, CONE, CHEST_SIGHT, CIVILIAN_SIGNAL} from './street.js';
 import {releaseCanvas} from './stage-manager.js';
+import {actorsOverBoss, coversAfter} from './boss-overlap.js';
 
 // Cảnh màn 1 kiểu nhập vai 2.5D vẽ tay: Manchester đêm mất điện, ánh sáng chủ yếu từ lửa và đèn dầu.
 // Thứ tự vẽ: nền liền → đồ vật + nhân vật + NPC (sắp chiều sâu, lửa động gắn theo đồ vật) → khói
@@ -886,8 +887,9 @@ export class SpriteScene {
         if (id===active&&run?.fighting&&!run.patrolFight&&(game.boss||game.phase==='won')) continue;
         const x=102.4, y=37.0, s=this.city.screen({x,y},width,height,unit);
         if (s.x<-140||s.x>width+140||s.y<-80||s.y>height+220) continue;
-        const r=.4, bob=Math.sin(this.age*1.8)*unit*.014;
+        const r=.4, bob=Math.sin(this.age*1.8)*unit*.014, sz=unit*ACTOR*(this.bossSheet?1.55:1.35);
         out.push({id:'__guard-boss', guard:true, boss:true, at:s, minX:x-r,maxX:x+r,minY:y-r,maxY:y+r, sortY:s.y,
+          screenBox:{l:s.x-sz*.5,r:s.x+sz*.5,t:s.y-sz*.925,b:s.y+sz*.1},
           draw:()=>this.paintActor(s,'idle',true,{dy:bob,sheet:this.bossSheet||this.enemySheets?.nang,scale:this.bossSheet?1.55:1.35,tile:this.bossSheet?BOSS_TILE:TILE})});
         continue;
       }
@@ -1821,13 +1823,21 @@ export class SpriteScene {
     if(roam) this.city.paintMarker(ctx,width,height,unit,clockTime);
     this.paintStreetGround(clockTime);
     // Trùm to gấp đôi đứng sát tường cổng: vẽ sau mọi đồ vật để tường không che nửa người,
-    // rồi vẽ lại Ronaldo nếu hai người chồng lên nhau (Ronaldo gần máy quay hơn).
+    // rồi vẽ lại Ronaldo và lính địch đứng trước trùm nếu chồng lên nhau (boss-overlap.js).
     const bossItem=objects.find(o=>o.boss);
-    this.drawStreetLayers(sortIsometricDrawables(objects.filter(o=>!o.boss)),player,size);
+    const sorted=sortIsometricDrawables(objects.filter(o=>!o.boss));
+    this.drawStreetLayers(sorted,player,size);
     if(bossItem) {
       bossItem.draw();
-      const pl=objects.find(o=>o.id==='__player'), a=pl?.screenBox, b=bossItem.screenBox;
-      if(a&&b&&!(a.r<b.l||b.r<a.l||a.b<b.t||b.b<a.t)) pl.draw();
+      for (const o of actorsOverBoss(objects,bossItem).sort((p,q)=>p.sortY-q.sortY)) {
+        o.draw();
+        if (o.id==='__player') continue;  // Ronaldo vẫn hiện xuyên tường như kính nhìn xuyên (giữ như cũ)
+        // Lính: vẽ lại những thứ đứng trước lính, chỉ trong khung của lính, để tường/rào vẫn che lính đúng chiều sâu.
+        const box=o.screenBox;
+        ctx.save(); ctx.beginPath(); ctx.rect(box.l,box.t,box.r-box.l,box.b-box.t); ctx.clip();
+        for (const c of coversAfter(sorted,o)) c.draw();
+        ctx.restore();
+      }
     }
     this.paintSmoke();
 

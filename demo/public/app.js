@@ -254,7 +254,7 @@ function startPatrolFight(patrol){
   scene.city.freeRoam=false;scene.city.path.length=0;
   retryBag.capture(run);
   run.enterPatrol(game,patrol);
-  arena.begin(scene.city.player,game,patrol);
+  arena.begin(scene.city.player,game,patrol,cityBlocked);
   scene.reset();clearCombatKeys();handInput.clearGestures();needsNeutral=mode==='camera';
   hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
   beep('bossPhase');
@@ -658,7 +658,7 @@ function startRoadFight(squad){
   scene.city.freeRoam=false;scene.city.path.length=0;
   retryBag.capture(run);
   road.enterSquad(run,game,squad);
-  arena.begin(scene.city.player,game,squad);
+  arena.begin(scene.city.player,game,squad,cityBlocked);
   scene.reset();clearCombatKeys();handInput.clearGestures();needsNeutral=mode==='camera';
   hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
 }
@@ -671,7 +671,7 @@ function beginGame(retry=false){
   if(retry===true&&road.activeSquad){
     setExploring(false);scene.city.freeRoam=false;
     road.retrySquad(run,game);
-    arena.begin(scene.city.player,game,road.activeSquad);
+    arena.begin(scene.city.player,game,road.activeSquad,cityBlocked);
     scene.reset();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
     hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
     return;
@@ -679,7 +679,7 @@ function beginGame(retry=false){
   if(retry===true&&run.patrolFight){
     setExploring(false);scene.city.freeRoam=false;
     run.retry(game);
-    arena.begin(scene.city.player,game,street.patrols.find(p=>p.id===run.patrolFight.id));
+    arena.begin(scene.city.player,game,street.patrols.find(p=>p.id===run.patrolFight.id),cityBlocked);
     scene.reset();clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';
     hideOverlay();$('pauseBtn').disabled=false;lastPhase='playing';
     return;
@@ -691,7 +691,7 @@ function beginGame(retry=false){
   // Đánh ngay tại chỗ đang đứng (Duy 16/12): không kéo Ronaldo về điểm đứng sẵn của chốt, chỉ dừng lối tự đi.
   scene.city.path.length=0;scene.city.walking=false;
   road.enterCheckpoint(run,game,{retry:retry===true});
-  arena.begin(scene.city.player,game);
+  arena.begin(scene.city.player,game,null,cityBlocked);
   scene.reset();updateChoiceBadge();
   if(retry||game.phase!=='playing')clearKeys();
   else clearCombatKeys();
@@ -1225,6 +1225,8 @@ $('invEquip').onclick=()=>invActivate('equip');
 $('invUse').onclick=()=>invActivate('use');
 $('invQuick').onclick=()=>invActivate('quick');
 $('invClose').onclick=()=>closeInventory();
+// Hàm va chạm của bản đồ: arena.begin cần nó để không đặt lính vào trong tường/cổng (17/12/2026).
+function cityBlocked(x,y){return scene.city.blocked(x,y);}
 $('routeBtn').onclick=()=>{
   if(!exploring||screen!=='game'||title.visible)return;
   stopWalking();

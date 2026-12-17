@@ -53,6 +53,35 @@ function chaseStep(pos, angle, step, blocked) {
   slideMove(pos, Math.cos(angle) * step, Math.sin(angle) * step, blocked);
 }
 
+// Ô bị che: ngay phía trước (phía gần máy quay, +x/+y) có vật cản. Tường, cổng cao hơn ô va chạm nhiều nên
+// lính đứng đó bị hình tường che kín, chỉ thò nòng súng (lỗi 17/12/2026 ở góc cổng thành và tường nam).
+export function hiddenBehindWall(x, y, blocked) {
+  return blocked(x + 1.2, y) || blocked(x, y + 1.2) || blocked(x + 0.9, y + 0.9);
+}
+
+// Chỗ trống gần (x, y) nhất, xét các vòng 0,4–3,6 ô; ưu tiên chỗ không quá sát Ronaldo (≥ 1,6 ô) và không bị
+// tường che. Không có chỗ nào không bị che thì lấy chỗ trống gần nhất.
+function nearestFree(x, y, blocked, player) {
+  return nearestFreeWith(x, y, blocked, player, true) ?? nearestFreeWith(x, y, blocked, player, false);
+}
+
+function nearestFreeWith(x, y, blocked, player, visible) {
+  for (let r = 0.4; r <= 3.6 + 1e-9; r += 0.4) {
+    let best = null, bestD = Infinity;
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r;
+      if (blocked(tx, ty)) continue;
+      if (visible && hiddenBehindWall(tx, ty, blocked)) continue;
+      if (player && Math.hypot(tx - player.x, ty - player.y) < 1.6) continue;
+      const d = player ? Math.hypot(tx - player.x, ty - player.y) : 0;
+      // cùng vòng thì chọn chỗ xa Ronaldo hơn một chút cho có nhịp nhìn đòn
+      if (best === null || -d < bestD) { best = {x: tx, y: ty}; bestD = -d; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
 // Chỗ trống gần Ronaldo (thấy được Ronaldo nếu có hàm tầm nhìn) để địch kẹt lâu đổi sang.
 function freeSpotNear(player, from, blocked, los, radii = [1.9, 2.5, 3.1]) {
   const base = Math.atan2(from.y - player.y, from.x - player.x);
@@ -77,7 +106,9 @@ export class Stage1Arena {
     this.playerMoving = false;
   }
 
-  begin(player, combat, origin = null) {
+  // blocked: hàm va chạm của bản đồ. Thiếu nó thì lính có thể bị đặt vào trong tường/cổng (lỗi 17/12/2026:
+  // lính súng ở cổng thành đặt tại (104.2, 38), giữa khối cổng).
+  begin(player, combat, origin = null, blocked = null) {
     this.active = true;
     this.positions.clear();
     this.lastSynced.clear();
@@ -85,7 +116,7 @@ export class Stage1Arena {
     this.playerMoving = false;
     if (combat?.enemies?.length && player) {
       for (let i = 0; i < combat.enemies.length; i++) {
-        this.placeEnemy(combat.enemies[i], player, null, origin, i);
+        this.placeEnemy(combat.enemies[i], player, blocked, origin, i);
       }
     }
   }
@@ -140,6 +171,10 @@ export class Stage1Arena {
       cy = player.y + Math.sin(a) * Math.max(2.3, baseDist * 0.8);
     }
 
+    // Chỗ định đặt bị chắn: tìm chỗ trống gần nó nhất trước (giữ đúng phía, vd phía cổng),
+    // không được thì mới tìm quanh Ronaldo như cũ.
+    const near = blocked && (blocked(cx, cy) || hiddenBehindWall(cx, cy, blocked)) ? nearestFree(cx, cy, blocked, player) : null;
+    if (near) { cx = near.x; cy = near.y; }
     if (blocked?.(cx, cy)) {
       const angles = [0, -0.45, 0.45, -1.0, 1.0, Math.PI, -1.6, 1.6, 2.3, -2.3];
       let found = null;
@@ -221,6 +256,13 @@ export class Stage1Arena {
         e.distance = 9;
         this.lastSynced.set(e.uid, 9);
         continue;
+      }
+
+      // Lỡ nằm trong tường/vật cản (đặt từ chỗ khác không kiểm va chạm) → đưa ra chỗ trống gần nhất.
+      if (blocked?.(pos.x, pos.y)) {
+        // lưới an toàn: ra chỗ trống gần nhất, không nhảy xa (vị trí đặt ban đầu đã tránh chỗ bị tường che)
+        const out = nearestFreeWith(pos.x, pos.y, blocked, player, false) ?? nearestFreeWith(pos.x, pos.y, blocked, null, false);
+        if (out) { pos.x = out.x; pos.y = out.y; }
       }
 
       // Phát hiện lực đẩy/hút đột ngột từ Combat (Sóng xung kích, Găng Gác Cổng).
