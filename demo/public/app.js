@@ -19,6 +19,7 @@ import {Ambience} from './ambience.js';
 import {TrainingCourse,TrainingView,signalsFromHands} from './training.js';
 import {Stage2Battle} from './stage2-battle.js';
 import {Stage2Run,Stage2Field,STAGE2_WAVES} from './stage2-run.js';
+import {routeFromNearby} from './route-unstick.js';
 
 const $=id=>document.getElementById(id);
 document.querySelector('.title-ver').textContent=`v0.7 · ${location.port||location.host} · Asset 2046 · R5`;
@@ -1227,13 +1228,14 @@ $('invClose').onclick=()=>closeInventory();
 $('routeBtn').onclick=()=>{
   if(!exploring||screen!=='game'||title.visible)return;
   stopWalking();
-  if(scene.city.routeToObjective()) game.message=`AN: Ronaldo đang tiến tới ${run.current.short}.`;
+  // Đứng sát góc nhà thì tìm đường gốc không ra: xuất phát từ ô trống ngay cạnh (route-unstick.js).
+  if(routeFromNearby(scene.city,()=>scene.city.routeToObjective())) game.message=`AN: Ronaldo đang tiến tới ${run.current.short}.`;
 };
 $('scene').addEventListener('click',event=>{
   if(!exploring||screen!=='game'||title.visible||!event.detail||event.button!==0||event.metaKey||event.ctrlKey||event.altKey)return;
   if(directions.keyboard.size||padPointers.size)return;
   const bounds=$('scene').getBoundingClientRect();
-  scene.city.clickAt(event.clientX-bounds.left,event.clientY-bounds.top,bounds.width,bounds.height,scene.unit);
+  routeFromNearby(scene.city,()=>scene.city.clickAt(event.clientX-bounds.left,event.clientY-bounds.top,bounds.width,bounds.height,scene.unit));
 });
 $('pauseBtn').onclick=()=>{if(game.phase==='playing')pause();else if(game.phase==='paused')resume();};
 $('soundBtn').onclick=()=>{soundOn=!soundOn;applySettings();$('soundBtn').textContent=soundOn?'🔊':'🔇';$('soundBtn').setAttribute('aria-label',`Âm thanh: ${soundOn?'bật':'tắt'}`);$('soundBtn').setAttribute('aria-pressed',String(soundOn));};
