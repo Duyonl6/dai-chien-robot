@@ -1,0 +1,19 @@
+{
+  "provider": "google-flow",
+  "kind": "image",
+  "batch_id": "3bb2f8be-52cd-4ade-ab60-bc26f38a9dc9",
+  "key": "fx_dam_nap_nb3_a",
+  "project": "https://flow.google.com/project/f6d15550-4483-4937-bc13-2a7c6bc52a09",
+  "model": "Nano Banana 3",
+  "aspect_ratio": "1:1",
+  "credits": 0,
+  "media_id": "033da550-1024-45be-bc3a-04d713436674",
+  "prompt": "Video game VFX sprite sheet, 16 animation frames of ONE impact explosion, arranged in a strict 4x4 grid of equal square cells, read left to right, top to bottom. Solid pure BLACK background #000000 everywhere, no grid lines, no borders, no numbers, no text. Each frame is centred in its cell with black margin around it, nothing crosses into the neighbouring cell. Hand-painted early-2000s isometric RPG effect style, glowing, made for additive blending.\n\nThe effect: a heavy charged robot punch hitting a target, golden-yellow energy with a white-hot core, orange fire edges and a few thin electric-cyan sparks.\nFrame 1: tiny bright white point. Frame 2: small white-yellow flash. Frames 3-4: a sharp star-shaped burst grows fast, white core, yellow spikes. Frames 5-7: biggest moment, round shockwave ring expands, hot yellow-orange fireball, streaks of sparks shooting outward, a few electric zigzags. Frames 8-10: fireball breaks into orange flames and flying embers, ring thins and widens. Frames 11-13: flames turn dark red and grey smoke, embers fall. Frames 14-16: faint smoke wisps and last tiny embers fading to nothing, frame 16 almost empty.\nSame camera, same scale and same centre point in every frame so it animates smoothly.",
+  "reference_hashes": [],
+  "width": 2048,
+  "height": 2048,
+  "sha256": "78925ab28b0f0bbc9d04945558fa6d41456653802281a5f26496758f4ce89535",
+  "original_download": "/Users/taducduy/Movies/Flow MCP/images/3bb2f8be-52cd-4ade-ab60-bc26f38a9dc9/fx_dam_nap_nb3_a.source",
+  "file": "/Users/taducduy/Movies/Flow MCP/images/3bb2f8be-52cd-4ade-ab60-bc26f38a9dc9/fx_dam_nap_nb3_a.png",
+  "created_at": "2026-12-16T07:44:53.046Z"
+}

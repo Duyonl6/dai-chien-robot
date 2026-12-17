@@ -18,6 +18,11 @@ const BOSS_TILE = 448;
 const ENEMY_ART = ['chuan','khien','khien-mat','sung','nang','lien-hoan','tuan'];
 // Hiệu ứng vẽ bằng Flow (đợt 6), nền đen đã đổi sang trong suốt; thiếu file thì về cách vẽ bằng code.
 const FX_ART = {shieldBreak:'khien-vo', laser:'laser', steam:'hoi-nuoc', tesla:'tia-dien', item:'hoi-mau'};
+// Hiệu ứng nhiều khung vẽ bằng Flow (bảng 4×4 nền đen, cắt bằng tai-lieu/do-hoa-man1/cong-cu/cat_fx_khung.py).
+// Có dải khung thì đòn đó phát dải khung thay cho vòng/tia vẽ bằng mã; thiếu file thì vẫn dùng kiểu cũ.
+// size: cạnh mỗi khung trên màn hình, tính theo unit. start: bỏ mấy khung đầu (chấm sáng nhỏ) để trúng là nổ ngay.
+// 16/12: dùng bản Nano Banana 3 (khung đều, 2K); bản Nano 2.1 vẫn giữ ở fx-dam-nap.webp (frames:14, size:1.9).
+const FX_SHEETS = {power:{file:'dam-nap-nb3', cols:4, frames:15, start:2, fps:24, size:2.6}};
 const ZOOM = 0.8;          // khung nhìn rộng hơn bản cũ
 const ACTOR = 1.24;        // nhân vật nhỏ lại so với bản đồ (cũ 1.38) → khoảng 0.7× trên màn hình
 const LIGHT_RES = 4;       // lớp sáng vẽ ở 1/4 độ phân giải
@@ -110,6 +115,13 @@ function routePoint(pts, d) {
   return {x: pts[0][0], y: pts[0][1], dx: 1, dy: 0};
 }
 
+// Đòn nào phát dải khung Flow. Chỉ cú đấm nạp lực thật (power) mới nổ quả cầu lửa:
+// cờ charged còn bật cho tia điện nhảy sang địch khác, sóng điện, vỡ giáp trùm và đòn phản sau đỡ hoàn hảo,
+// những đòn đó giữ hiệu ứng vẽ bằng mã như cũ.
+export function fxSheetFor(event) {
+  return event?.type === 'hit' && event.power ? 'power' : null;
+}
+
 export class SpriteScene {
   constructor(canvas) {
     this.canvas = canvas;
@@ -124,6 +136,9 @@ export class SpriteScene {
     this.age = 0;
     this.previousTime = 0;
     this.effects = [];
+    this.fxSheets = {};
+    for (const [k,sh] of Object.entries(FX_SHEETS))
+      loadImage(`./assets/fx-${sh.file}.webp`).then(img => { this.fxSheets[k] = {...sh, img, cell: img.width / sh.cols}; }).catch(() => {});
     this.smoke = [];
     this.embers = [];
     this.dust = [];
@@ -281,16 +296,21 @@ export class SpriteScene {
         this.coreOrbs.push({uid: event.uid, from: null, age: -i * .06, life: .85, spread: (Math.random() - .5) * 2, lift: .6 + Math.random() * .6});
     }
     if (['bossLand','armorBroken','bossPhase','finisher','plateBreak'].includes(event.type)) this.shakeLeft = event.type==='plateBreak'?.18:.45;
-    const style = FX[event.charged?'charged':event.type];
+    const key = event.charged?'charged':event.type;
+    const style = FX[key];
     if (!style) return;
+    const sheetKey = fxSheetFor(event);
+    const sheet = sheetKey ? this.fxSheets?.[sheetKey] : null;
     this.effects.push({
       style,
+      key,
+      sheetKey,
       type:event.type,
       label:event.damage?'−'+event.damage:style.label,
       damage:!!event.damage,
       uid:event.uid,
       age:0,
-      duration:event.type==='pulse'?.8:.7,
+      duration:sheet?Math.max(.7,(sheet.frames-(sheet.start??0))/sheet.fps):event.type==='pulse'?.8:.7,
       seed:Math.random()*6.28
     });
   }
@@ -679,6 +699,12 @@ export class SpriteScene {
     const y=at.y;
     const strength=style.strength*unit*.9;
     const center=y-unit*ACTOR*.45;
+    const sheet=effect.sheetKey?this.fxSheets?.[effect.sheetKey]:null;
+    if (sheet) {
+      this.paintSheetFrame(sheet,age,x,center);
+      this.paintEffectLabel(effect,x,y);
+      return;
+    }
     // Sóng xung kích sáng: vòng trắng lõi + vòng màu ngoài, cộng sáng
     ctx.save();
     ctx.globalCompositeOperation='lighter';
@@ -741,6 +767,24 @@ export class SpriteScene {
       }
     }
     ctx.restore();
+    this.paintEffectLabel(effect,x,y);
+  }
+
+  // Một khung của dải hiệu ứng Flow, cộng sáng, tâm khung đặt ở điểm trúng.
+  paintSheetFrame(sheet,age,x,cy) {
+    const i=(sheet.start??0)+Math.floor(age*sheet.fps);
+    if (i>=sheet.frames) return;
+    const {ctx,unit}=this, c=sheet.cell, s=sheet.size*unit;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    ctx.drawImage(sheet.img,(i%sheet.cols)*c,Math.floor(i/sheet.cols)*c,c,c,x-s/2,cy-s/2,s,s);
+    ctx.restore();
+  }
+
+  paintEffectLabel(effect,x,y) {
+    const {ctx,unit}=this;
+    const {style,type,age,duration,label}=effect;
+    const p=age/duration;
     if (!label) return;
     // Số sát thương bay lên: phóng to rồi thu lại, trôi chéo, mờ dần
     ctx.save();
