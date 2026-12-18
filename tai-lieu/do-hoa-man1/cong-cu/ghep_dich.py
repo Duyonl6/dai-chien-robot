@@ -2,6 +2,8 @@
 
 Lệnh: ghep_dich.py <ảnh Flow.png> <ra.webp> [chiều cao tư thế đứng, mặc định 182] [--chon 1,2,3,5,6,7]
 --ti-le 0.52: cố định tỉ lệ thu nhỏ (các bảng Flow vẽ người cùng cỡ, giữ mọi loại địch cùng chiều cao).
+--o 288: cỡ ô (mặc định 224). Tư thế rộng (khăn bay, lưỡi chém dài) cần ô to hơn để không bị thu nhỏ
+  hay lệch chân; game tự đọc cỡ ô từ chiều rộng tấm / 3 (khung đi bộ dich-*-dong.webp).
 --chon: số thứ tự hình (đếm theo hàng, trái sang phải, từ 1) cho 6 ô; Flow hay vẽ thừa/thiếu tư thế.
 - Tách nền hồng tím (key_magenta của xu_ly_asset), mỗi hình lớn là một tư thế; mảnh rời nhỏ
   (tia laser, chớp nòng súng) gộp vào hình gần nhất.
@@ -68,7 +70,8 @@ def body_height(c):
     return ys.max() - ys.min() + 1
 
 
-def main(src, dst, idle_h=182, chon=None, ti_le=None):
+def main(src, dst, idle_h=182, chon=None, ti_le=None, o=TILE):
+    TILE, FOOT = o, int(o * 0.92)
     allc = tach_hinh(src)
     print('thấy', len(allc), 'hình')
     crops = [allc[k - 1] for k in (chon or range(1, 7))]
@@ -104,4 +107,9 @@ if __name__ == '__main__':
         k = args.index('--ti-le')
         ti_le = float(args[k + 1])
         del args[k:k + 2]
-    main(args[0], args[1], *(int(a) for a in args[2:]), chon=chon, ti_le=ti_le)
+    o = TILE
+    if '--o' in args:
+        k = args.index('--o')
+        o = int(args[k + 1])
+        del args[k:k + 2]
+    main(args[0], args[1], *(int(a) for a in args[2:]), chon=chon, ti_le=ti_le, o=o)

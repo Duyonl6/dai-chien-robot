@@ -114,6 +114,11 @@ export class Stage1Arena {
     this.lastSynced.clear();
     this.playerFacingLeft = false;
     this.playerMoving = false;
+    // Ronaldo vào trận ngay trong vùng cấm (vd dải sát sau tường thành, wall-shadow.js) → ra chỗ trống gần nhất.
+    if (player && blocked?.(player.x, player.y)) {
+      const out = nearestFreeWith(player.x, player.y, blocked, null, false);
+      if (out) { player.x = out.x; player.y = out.y; }
+    }
     if (combat?.enemies?.length && player) {
       for (let i = 0; i < combat.enemies.length; i++) {
         this.placeEnemy(combat.enemies[i], player, blocked, origin, i);

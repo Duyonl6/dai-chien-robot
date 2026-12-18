@@ -20,6 +20,7 @@ import {TrainingCourse,TrainingView,signalsFromHands} from './training.js';
 import {Stage2Battle} from './stage2-battle.js';
 import {Stage2Run,Stage2Field,STAGE2_WAVES} from './stage2-run.js';
 import {routeFromNearby} from './route-unstick.js';
+import {keepOutOfShadow} from './wall-shadow.js';
 
 const $=id=>document.getElementById(id);
 document.querySelector('.title-ver').textContent=`v0.7 · ${location.port||location.host} · Asset 2046 · R5`;
@@ -1225,8 +1226,10 @@ $('invEquip').onclick=()=>invActivate('equip');
 $('invUse').onclick=()=>invActivate('use');
 $('invQuick').onclick=()=>invActivate('quick');
 $('invClose').onclick=()=>closeInventory();
-// Hàm va chạm của bản đồ: arena.begin cần nó để không đặt lính vào trong tường/cổng (17/12/2026).
-function cityBlocked(x,y){return scene.city.blocked(x,y);}
+// Hàm va chạm trong trận: vật cản của bản đồ + chỗ bị tháp/tường thành che thân (wall-shadow.js, 18/12/2026).
+// arena.begin dùng để không đặt lính/Ronaldo vào trong tường hay chỗ bị tường cổng che.
+function inWallShadow(x,y){return scene.wallCovered(x,y);}
+function cityBlocked(x,y){return scene.city.blocked(x,y)||inWallShadow(x,y);}
 $('routeBtn').onclick=()=>{
   if(!exploring||screen!=='game'||title.visible)return;
   stopWalking();
@@ -1329,9 +1332,13 @@ function frame(now){
         player:scene.city.player,
         combat:game,
         mx,my,
-        movePlayer:(d,h,v,sp)=>mode==='keyboard'&&game.time>=game.dashUntil
-          ? moveStraight(scene.city,d,h,v,sp) : scene.city.move(d,h,v,sp),
-        blocked:(x,y)=>scene.city.blocked(x,y),
+        movePlayer:(d,h,v,sp)=>{
+          const p=scene.city.player, before={x:p.x,y:p.y};
+          const r=mode==='keyboard'&&game.time>=game.dashUntil ? moveStraight(scene.city,d,h,v,sp) : scene.city.move(d,h,v,sp);
+          keepOutOfShadow(scene.city.player,before,inWallShadow);
+          return r;
+        },
+        blocked:cityBlocked,
         los
       });
     }
