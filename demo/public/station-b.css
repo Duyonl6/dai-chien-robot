@@ -1,0 +1,85 @@
+/* Bản mẫu Trạm tiếp tế hướng B (?tram=b): thùng sau xe tải AN mở ra dưới ánh đèn pin.
+   Chỉ nạp khi bật cờ. Khung, nút, ô lấy từ bộ giao diện vẽ tay assets/ui (như .plate, .framed). */
+@property --lx{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --ly{syntax:'<percentage>';inherits:true;initial-value:50%}
+
+.station-panel.tram-b{padding:12px;background:radial-gradient(ellipse at 50% 45%,#0a0705a6 0,#050302e6 62%,#030201f5);display:flex;align-items:center;justify-content:center}
+.tram-b .tb{--w:min(1040px,94vw,calc((100vh - 220px) * 16 / 9));width:var(--w);display:flex;flex-direction:column;gap:8px;animation:tbIn .35s ease-out both}
+@keyframes tbIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+
+/* ---- Cảnh thùng xe ---- */
+.tram-b .tb-scene{position:relative;aspect-ratio:16/9;container-type:inline-size;--lx:50%;--ly:50%;
+  -webkit-mask-image:radial-gradient(ellipse 72% 78% at 50% 46%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 78% at 50% 46%,#000 62%,transparent 100%);
+  transition:--lx .28s cubic-bezier(.3,.7,.3,1),--ly .28s cubic-bezier(.3,.7,.3,1)}
+.tram-b .tb-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}
+/* Bóng tối + quầng đèn pin: chỗ đèn rọi sáng ấm, quanh đó tối dần. Nằm TRÊN món đồ để món không được rọi chìm vào tối. */
+.tram-b .tb-shade{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse 9cqw 11cqw at var(--lx) var(--ly),#ffd08a40 0,#ffb4641c 50%,transparent 75%),
+    radial-gradient(ellipse 13cqw 17cqw at var(--lx) var(--ly),transparent 38%,#04020152 78%,#04020178 100%);
+  mix-blend-mode:normal;transition:opacity .25s}
+.tram-b .tb-scene.rest .tb-shade{background:radial-gradient(ellipse 30cqw 20cqw at var(--lx) var(--ly),transparent 30%,#04020166 100%)}
+
+.tram-b .tb-goods{position:absolute;inset:0;z-index:1;pointer-events:none}
+.tram-b .tb-good{pointer-events:auto}
+.tram-b .tb-good{position:absolute;left:var(--x);bottom:calc(100% - var(--shelf-y,52%));width:9.2cqw;height:10.2cqw;transform:translateX(-50%);
+  padding:0;border:0;background:none;cursor:pointer;display:block;outline:none}
+.tram-b .tb-item{position:absolute;left:50%;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform:translateX(-50%);
+  filter:drop-shadow(0 .35cqw .25cqw #000c) brightness(.8);transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s;pointer-events:none}
+.tram-b .tb-good.sel .tb-item,.tram-b .tb-good:hover .tb-item{transform:translateX(-50%) translateY(-.6cqw);filter:drop-shadow(0 1cqw .5cqw #000b) brightness(1.08)}
+.tram-b .tb-good.poor .tb-item,.tram-b .tb-good.full .tb-item{filter:drop-shadow(0 .35cqw .25cqw #000c) saturate(.45) brightness(.62)}
+.tram-b .tb-good.poor.sel .tb-item,.tram-b .tb-good.full.sel .tb-item{filter:drop-shadow(0 1cqw .5cqw #000b) saturate(.6) brightness(.92)}
+/* Thẻ giấy ghi giá, treo dưới mép ván */
+.tram-b .tb-tag{position:absolute;left:50%;top:calc(100% + 2.1cqw);width:4.2cqw;height:8.36cqw;transform:translateX(-50%) rotate(var(--tilt));transform-origin:50% 4%;
+  background:url(./assets/tram/the-gia.webp) center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.15cqw;padding-bottom:1.5cqw;
+  filter:drop-shadow(0 .25cqw .2cqw #000b);transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.tram-b .tb-good.sel .tb-tag{transform:translateX(-50%) rotate(calc(var(--tilt) * -1.6))}
+.tram-b .tb-tag img{width:1.25cqw;height:1.25cqw;filter:sepia(1) saturate(.6) brightness(.35)}
+.tram-b .tb-tag b{font:800 1.9cqw/1 var(--title-font);color:#2b1a0b;font-variation-settings:"opsz" 30}
+.tram-b .tb-good.poor .tb-tag b{color:#7a2c17;text-decoration:line-through 2px #9b2d16}
+.tram-b .tb-good.poor .tb-tag,.tram-b .tb-good.full .tb-tag{filter:drop-shadow(0 .25cqw .2cqw #000b) brightness(.72)}
+.tram-b .tb-good.nope{animation:tbNope .35s}
+@keyframes tbNope{25%{translate:-.6cqw 0}75%{translate:.6cqw 0}}
+
+/* Lõi đang có: tấm biển nhỏ của bộ giao diện, đặt trên bàn cạnh túi */
+.tram-b .tb-cores{display:flex;align-items:center;gap:6px;align-self:flex-start;
+  border:solid transparent;border-width:10px 14px;border-image:url(./assets/ui/plaque.webp) 36 46 fill / 10px 14px stretch;padding:0 4px;
+  font-family:var(--ui-font);color:#e8d5ad;text-shadow:0 1px 0 #000}
+.tram-b .tb-cores img{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000)}
+.tram-b .tb-cores b{font-weight:800;font-size:21px;line-height:1;color:var(--gold)}
+.tram-b .tb-cores span{font-weight:600;font-size:14px}
+
+/* ---- Bàn dưới: bộ đàm AN, lời AN, túi, nút ---- */
+.tram-b .tb-desk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;
+  border:solid transparent;border-width:22px;border-image:url(./assets/ui/frame.webp) 74 fill / 22px round;padding:0 6px;min-height:118px;margin-top:-2.5cqw;position:relative;z-index:3}
+.tram-b .tb-radio{position:relative;width:105px;height:200px;margin:-92px 0 -22px -6px;flex:none;align-self:end}
+.tram-b .tb-radio img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #000c);pointer-events:none}
+.tram-b .tb-radio .an-portrait{position:absolute;left:21.5%;top:30%;width:58%;height:25.2%;object-fit:cover;object-position:50% 22%;
+  background:#2a1d10;filter:sepia(.55) saturate(1.1) contrast(1.05) brightness(1.05)}
+.tram-b .tb-say{min-width:0}
+.tram-b .tb-say small{display:block;font:600 13px var(--ui-font);color:var(--bronze);letter-spacing:.02em}
+.tram-b .tb-say b{display:block;font:800 24px/1.1 var(--title-font);color:var(--gold);text-shadow:0 2px 0 #000;margin:1px 0 3px}
+.tram-b .tb-say p{margin:0;font:600 16px/1.3 var(--ui-font);color:#e8d5ad}
+.tram-b .tb-say em{display:block;margin-top:4px;font:italic 500 13px var(--title-font);color:#b7a582}
+.tram-b .tb-say[data-state=poor] em,.tram-b .tb-say[data-state=full] em{color:#ff9b70;font-style:normal;font-family:var(--ui-font);font-weight:800;font-size:14px}
+
+.tram-b .tb-bag{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.tram-b .tb-bag small{font:600 13px var(--ui-font);color:var(--bronze)}
+.tram-b .tb-bag div{display:flex;align-items:center;gap:4px}
+.tram-b .tb-slot{position:relative;width:42px;height:42px;display:grid;place-items:center;border:solid transparent;border-width:6px;border-image:url(./assets/ui/slot.webp) 14 fill / 6px stretch}
+.tram-b .tb-slot img{width:30px;height:30px;object-fit:contain}
+.tram-b .tb-slot b{position:absolute;right:-3px;bottom:-5px;font:800 13px var(--ui-font);color:#ffe7b5;text-shadow:0 1px 0 #000,0 0 3px #000}
+.tram-b .tb-free{font:600 13px var(--ui-font);color:#8d7d62;padding:0 4px}
+.tram-b .tb-use{min-height:38px;padding:0 6px;font-size:13px;border-width:10px 14px;border-image-width:10px 14px}
+.tram-b .tb-acts{display:flex;flex-direction:column;gap:4px}
+.tram-b .tb-act{min-width:136px;min-height:40px;padding:0 6px;font-size:14px;border-width:11px 15px;border-image-width:11px 15px}
+.tram-b .plate.sel{border-image-source:url(./assets/ui/btn-hover.webp);color:#ffe7b5}
+.tram-b .plate.nope{animation:nope .35s}
+.tram-b .tb-hint{display:block;text-align:center;font:600 13px var(--ui-font);color:#a99b84;text-shadow:0 1px 0 #000}
+
+@media (max-width:760px){
+  .tram-b .tb{--w:96vw}
+  .tram-b .tb-desk{grid-template-columns:auto minmax(0,1fr);row-gap:8px}
+  .tram-b .tb-bag,.tram-b .tb-acts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
+  .tram-b .tb-cores{top:2cqw;right:2cqw}
+}
+@media (prefers-reduced-motion:reduce){.tram-b .tb,.tram-b .tb-scene,.tram-b .tb-item,.tram-b .tb-tag{animation:none;transition:none}}

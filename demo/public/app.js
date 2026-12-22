@@ -21,8 +21,15 @@ import {Stage2Battle} from './stage2-battle.js';
 import {Stage2Run,Stage2Field,STAGE2_WAVES} from './stage2-run.js';
 import {routeFromNearby} from './route-unstick.js';
 import {keepOutOfShadow} from './wall-shadow.js';
+import {StationB} from './station-b.js';
+import {panelsBWanted,applyPanelsB,iconSrc,coresHtml} from './bang-b.js';
 
 const $=id=>document.getElementById(id);
+// Bảng kiểu B (Duy duyệt 22/12): Trạm tiếp tế, Kho đồ, Chọn thẻ là cảnh trong thế giới game. ?bang=cu để xem lại bảng cũ.
+// applyPanelsB thay khung HTML hai bảng (giữ nguyên id) nên phải chạy trước mọi dòng gắn onclick bên dưới.
+const panelsB=panelsBWanted();
+if(panelsB)applyPanelsB(document);
+const stationB=panelsB?new StationB($('stationPanel')):null;
 document.querySelector('.title-ver').textContent=`v0.7 · ${location.port||location.host} · Asset 2046 · R5`;
 // Màn 1 v1.9: bốn trận nối nhau (3 chốt + cổng), mỗi trận đánh từng tên một bằng Combat.
 // game: trận đang đánh. Sân thử Màn 2 (__demo.stage2) thay bằng Stage2Battle; không gọi thì Màn 1 y như cũ.
@@ -311,6 +318,12 @@ function renderStation(){
   stationOpts=[...SHOP.map(id=>({kind:'buy',id})),...(bagCount(run.street.bag,'sua-chua')?[{kind:'use',id:'sua-chua'}]:[]),{kind:'inv'},{kind:'leave'}];
   stationIndex=Math.min(stationIndex,stationOpts.length-1);
   const full=run.street.bag.length>=BAG_SLOTS;
+  if(stationB){
+    stationB.render({opts:stationOpts,index:stationIndex,items:ITEMS,cores:run.cores,hp:run.hp,maxHp:run.maxHp,bag:run.street.bag,bagSlots:BAG_SLOTS,mode,
+      canBuy:id=>!full||run.street.bag.some(s=>s.id===id&&s.n<3)},
+      {pick:i=>{stationIndex=i;stationActivate();},hover:i=>{stationIndex=i;markStation();}});
+    return;
+  }
   $('spList').innerHTML=stationOpts.map((o,i)=>{
     if(o.kind==='leave')return `<button type="button" class="sp-opt leave" data-i="${i}"><kbd>${i+1}</kbd><b>Rời trạm</b><span>Đi tiếp</span></button>`;
     if(o.kind==='inv')return `<button type="button" class="sp-opt leave" data-i="${i}"><kbd>${i+1}</kbd><b>Kho đồ</b><span>Đổi găng, chọn đồ cho ô nhanh</span></button>`;
@@ -327,13 +340,13 @@ function renderStation(){
     ?'Chỉ ngón trỏ trái sang ngang để đổi mục · nắm tay phải để chọn. Trong trận: giữ ngón trỏ phải 1 giây để dùng đồ ở ô nhanh.'
     :'Phím số hoặc ↑/↓ rồi Enter · Esc rời trạm. Trong trận: Q dùng đồ ở ô nhanh.';
 }
-function markStation(){[...$('spList').children].forEach((b,i)=>b.classList.toggle('sel',i===stationIndex));}
+function markStation(){if(stationB)return stationB.mark(stationIndex);[...$('spList').children].forEach((b,i)=>b.classList.toggle('sel',i===stationIndex));}
 function stationMove(d){const n=stationOpts.length;if(!n)return;stationIndex=(stationIndex+d+n)%n;markStation();beep('dash');}
 function stationActivate(){
   const o=stationOpts[stationIndex];if(!o)return;
   if(o.kind==='leave'){closeStation();return;}
   if(o.kind==='inv'){$('stationPanel').classList.add('hidden');screen='game';openInventory('station');return;}
-  const nope=msg=>{const b=$('spList').children[stationIndex];b?.classList.remove('nope');void b?.offsetWidth;b?.classList.add('nope');beep('hurt');if(msg)game.message=msg;};
+  const nope=msg=>{const b=stationB?stationB.el(stationIndex):$('spList').children[stationIndex];b?.classList.remove('nope');void b?.offsetWidth;b?.classList.add('nope');beep('hurt');if(msg)game.message=msg;};
   if(o.kind==='use'){
     if(run.hp>=run.maxHp)return nope('Máu đang đầy.');
     takeFromBag(run.street.bag,o.id);run.hp=Math.min(run.maxHp,run.hp+30);game.hp=run.hp;
@@ -354,7 +367,7 @@ const PERK_ART={'nam-dam-thep':'the-dam','bua-pha-khien':'the-dam','luot-gio':'t
   'do-thep':'the-do','khien-gai':'the-do','khung-gia-co':'the-do','phan-kich-sam':'the-set','cuong-no':'the-set',
   'song-rong':'the-song','song-dien':'the-song','loi-nap-nhanh':'the-sao','nam-cham-loi':'the-sao',
   'nhip-tim':'the-tim','combo-dai':'the-vong','tai-che-giap':'the-vong'};
-const art=(name,cls='')=>`<img class="art ${cls}" src="./assets/icons/${name}.webp" alt="" draggable="false">`;
+const art=(name,cls='')=>`<img class="art ${cls}" src="${iconSrc(name,panelsB)}" alt="" draggable="false">`;
 const perkArt=(id,cls='')=>PERK_ART[id]?art(PERK_ART[id],cls):CARD_BY_ID[id].icon;
 
 // ---- Ô nhanh và kho đồ (kịch bản v2.0 mục 4.7) ----
@@ -497,7 +510,7 @@ function renderInventory(){
   $('invDetail').innerHTML=detail;
   $('invEquip').disabled=!a.equip;$('invUse').disabled=!a.use;$('invQuick').disabled=!a.quick;
   $('invPerks').innerHTML=run.perks.length?run.perks.map(id=>`<span title="${CARD_BY_ID[id].text}">${perkArt(id,'sm')} ${CARD_BY_ID[id].name}</span>`).join(''):'<em>Chưa có thẻ nâng cấp</em>';
-  $('invCores').textContent=`◈ ${run.cores} lõi`;
+  $('invCores').innerHTML=coresHtml(run.cores,panelsB);
   $('invHint').textContent=mode==='camera'
     ?'Chỉ ngón trỏ trái sang ngang để đổi ô · nắm tay phải để trang bị / dùng / đặt vào ô nhanh.'
     :'←/→ đổi ô · ↑/↓ sang túi hoặc găng · Enter chọn · E trang bị · U dùng · Q đặt vào ô nhanh · Esc đóng.';
@@ -515,7 +528,7 @@ function renderCards(){
   $('cpCards').innerHTML=hand.map(cardHtml).join('');
   [...$('cpCards').children].forEach((b,i)=>{b.onclick=()=>pickCard(i);b.onmouseenter=()=>{cardIndex=i;markCard();};});
   markCard();
-  $('cpCores').textContent=`◈ ${run.cores} lõi`;
+  $('cpCores').innerHTML=coresHtml(run.cores,panelsB);
   const cost=run.rerollCost;
   $('cpReroll').innerHTML=`Đổi bộ thẻ · ${cost} lõi <kbd>R</kbd>`;
   $('cpReroll').disabled=run.cores<cost;
