@@ -39,11 +39,43 @@ export const SABOTEUR_LANE = SABOTEUR_SPEED * 3;
 // ngang qua (khoảng 1,1 giây), sóng xung kích với tới nó từ khi nó còn cách bệ ~4 ô; đứng sát máy phát thì đấm tới.
 export const LANE_OFFSET = 2;
 
+// ---- Trùm nhỏ XE PHÁO ĐIỆN TỪ (5.8, đợt code 2) --------------------------------------
+export const TRUCK_HP = 150;
+export const TRUCK_PHASE2_AT = 75;        // vạch 75: pháo quá nhiệt, xe lao vào húc ủi
+export const TRUCK_DROPS = Object.freeze([110, 40]);   // thả 1 Kẻ phá hoại ở 110 máu (pha 1) và 40 máu (pha 2)
+export const TRUCK_INTRO = 4;             // đoạn mở màn 4 giây, bỏ qua được
+export const BIG_PERIOD = 3.5;            // cứ 3,5 giây một đạn lớn
+export const BIG_LEAD = 1.2;              // báo trước 1,2 giây, vòng thu hẹp to
+export const BIG_REFLECT = 35;            // đỡ hoàn hảo đạn lớn: phản 35
+export const BIG_BLOCK = 8;               // đỡ thường đạn lớn: −8 máu
+export const BIG_GENERATOR = 25;          // cúi hoặc lướt: máy phát −25
+export const BURST_EVERY = 2;             // cứ sau 2 đạn lớn xen 1 loạt nhỏ 3 viên
+export const BURST_BOUNCE = 10;           // viên đầu loạt nhỏ đỡ hoàn hảo bật ngược 10
+export const RADIATOR_OPEN = 2.5;         // đòn đỏ mở két tản nhiệt 2,5 giây
+export const RADIATOR_MUL = 1.5;          // mọi cú đấm vào két ×1,5
+export const RAM_WINDUP = Object.freeze({yellow: [1.0, 1.4], red: [1.3, 1.7]});   // húc vàng / đập càng đỏ
+// Số kịch bản 5.8 không ghi: Claude đề xuất, Duy duyệt 22/12 ("Đồng ý cả 6"). Đổi số ở đây.
+export const BIG_HIT = 16;                // đứng chịu đạn lớn: gấp đôi đỡ thường, theo tỉ lệ 5/10 của pháo thủ
+export const BIG_FLIGHT = CANNON_FLIGHT;  // đạn lớn bay 0,9 giây như đạn pháo thủ
+export const BIG_REFLECT_FLIGHT = REFLECT_FLIGHT;   // đạn lớn phản bay ngược 0,55 giây
+export const BURST_OFFSET = BIG_PERIOD / 2;          // loạt nhỏ bắn giữa hai đạn lớn; báo trước như lính súng
+export const BURST_WINDUP = Object.freeze([0.8, 1.3]);
+export const TRUCK_RECOVER = 1.8;         // pha 2: nghỉ giữa hai đòn như lính nặng (sau đòn đỏ: đứng yên 2,5 giây)
+export const TRUCK_CHARGE = 1.5;          // chuyển pha: lao từ khoảng cách 12 vào 2,5 trong 1,5 giây, không đánh
+// Duy duyệt thêm 22/12 ("Duyệt cả 4"):
+export const TRUCK_EMP = 1.2;             // lựu đạn EMP chỉ làm xe khựng 1,2 giây như trùm Màn 1
+
 export const STAGE2_TYPES = Object.freeze({
   // Pháo thủ: hình tạm dùng sprite lính súng.
   'phao-thu': Object.freeze({name: 'Pháo thủ', hp: 60, cores: 4, ranged: true, cannon: true, sprite: 'sung', recover: [2, 2]}),
   // Kẻ phá hoại: hình tạm dùng sprite binh xung kích thu nhỏ 0,8.
-  'pha-hoai': Object.freeze({name: 'Kẻ phá hoại', hp: 20, cores: 2, saboteur: true, sprite: 'xung-kich', scale: 0.8, recover: [0.6, 0.6]})
+  'pha-hoai': Object.freeze({name: 'Kẻ phá hoại', hp: 20, cores: 2, saboteur: true, sprite: 'xung-kich', scale: 0.8, recover: [0.6, 0.6]}),
+  // Xe pháo điện từ: pha 1 đứng xa bắn (ranged), pha 2 cận chiến không khựng vì combo như lính nặng (heavy).
+  // Không có lõi rơi như Tướng Gác Cổng; hạ lần đầu được 15 lõi (stage2-run.js). Hình tạm vẽ bằng code.
+  'xe-phao': Object.freeze({name: 'Xe pháo điện từ', title: 'XE PHÁO ĐIỆN TỪ', hp: TRUCK_HP, cores: 0, truck: true,
+    ranged: true, heavy: true, scale: 2, speed: 2.1, attacks: [['yellow'], ['red']],
+    windupBy: Object.freeze({...RAM_WINDUP, bullet: BURST_WINDUP}),
+    recover: [TRUCK_RECOVER, TRUCK_RECOVER], recoverAfterRed: RADIATOR_OPEN})
 });
 
 // Phân loại địch theo luật "tối đa ba địch" (5.6).
@@ -61,6 +93,7 @@ export function checkGroup(group) {
   return list.length <= 3 && n.melee <= 1 && n.ranged <= 1 && n.saboteur <= 1;
 }
 const isMelee = e => !e.ranged && !e.def.saboteur;
+const BURST_SHOTS = 3, BURST_GAP = 0.2;   // loạt nhỏ giống lính súng: 3 viên trong 0,4 giây (game-core.js)
 
 export class Stage2Battle extends Combat {
   constructor(options = {}) {
@@ -94,7 +127,16 @@ export class Stage2Battle extends Combat {
     this.pendingWin = false;    // đã hạ hết địch nhưng còn mìn trên máy phát
     this.lastShellImpactAt = -100;
     this.lossCause = null;
+    this.minionKills = 0;       // kẻ phá hoại do xe thả: không tính vào bộ đếm 16
+    this.truckDown = false;
+    this.smokeUntil = -1;       // xe nổ: khói che nửa sân (chỉ để vẽ)
     super.reset();
+  }
+  get truck() { return this.enemies.find(e => e.def.truck && e.state !== 'dead') ?? null; }
+  // Hết địch sống sau khi xe nổ: thẻ địch vẫn chỉ vào xác xe, không chỉ vào kẻ phá hoại bị khói cuốn đi.
+  get focus() {
+    if (!this.alive().length) { const t = this.enemies.find(e => e.def.truck); if (t) return t; }
+    return super.focus;
   }
 
   // ---- Vị trí Ronaldo trên trục máy phát → bệ chắn (0 = sát máy phát, 3 = bệ chắn) ----------
@@ -122,6 +164,13 @@ export class Stage2Battle extends Combat {
     if (def.cannon) Object.assign(e, {life: 0, fireAt: CANNON_PERIOD, shots: 0});
     if (def.saboteur) Object.assign(e, {state: 'run', lane: e.uid % 2 ? 'rail' : 'ditch', laneX: SABOTEUR_LANE,
       distance: this.saboteurDistance(SABOTEUR_LANE)});
+    if (def.truck) {
+      // Mốc máu theo tỉ lệ khi độ khó đổi máu địch (Thường: đúng 75 / 110 / 40), như mốc giai đoạn của trùm Màn 1.
+      const at = v => Math.round(hp * v / TRUCK_HP);
+      Object.assign(e, {truckPhase: 1, life: 0, phaseShots: 0, nextKind: 'big', nextAt: BIG_PERIOD, bigAt: BIG_PERIOD, burstLead: 0,
+        p2At: at(TRUCK_PHASE2_AT), drops: TRUCK_DROPS.map(at), dropsDone: 0, pendingDrops: 0,
+        radiatorUntil: -1, chargeFrom: CANNON_DIST, chargeAt: 0, planted: false});
+    }
     return e;
   }
   spawnNext() {
@@ -130,7 +179,27 @@ export class Stage2Battle extends Combat {
       this.events.push({type: 'saboteurIn', uid: e.uid, lane: e.lane});
       this.message = 'KẺ PHÁ HOẠI vào sân! Giơ ba ngón đẩy nó về trước khi nó tới máy phát.';
     }
+    if (ok && this.truck) {
+      // Điểm lưu để "Thử lại" từ đoạn xe pháo nằm ở Stage2Run (máu và độ bền lúc xe vào).
+      if (this.phase === 'playing') this.beginIntro(); else this.introQueued = true;
+    }
     return ok;
+  }
+
+  // ---- Đoạn mở màn của xe pháo: 4 giây, bỏ qua được; đồng hồ đòn đứng yên (phase 'intro') ----
+  beginIntro() {
+    if (!this.truck) return super.beginIntro();
+    this.phase = 'intro'; this.introLeft = TRUCK_INTRO; this.introQueued = false;
+    this.guard = false; this.crouch = false; this.comboHit = null; this.queuedPunch = null;
+    this.message = 'Loa xe pháo: “Yêu cầu bị từ chối. Ở yên tại nơi trú ẩn.”';
+    this.events.push({type: 'truckIntro'});
+  }
+  skipIntro() {
+    if (this.phase !== 'intro' || !this.truck) return super.skipIntro();
+    this.phase = 'playing'; this.introLeft = 0; this.guardAt = -100;
+    this.message = 'XE PHÁO ĐIỆN TỪ! Đỡ hoàn hảo đạn lớn để phản 35 — đừng né, máy phát ở sau lưng.';
+    this.events.push({type: 'truckFight'});
+    return true;
   }
 
   // ---- Máy phát ----------------------------------------------------------------------
@@ -164,6 +233,7 @@ export class Stage2Battle extends Combat {
     // Phần riêng Màn 2 chạy cả khi bước này vừa hạ địch cuối, để xét "cùng một bước".
     this.tickProjectiles();
     this.tickMines();
+    this.tickTruckDrops();
     for (const e of this.alive()) if (e.def.saboteur) e.distance = this.saboteurDistance(e.laneX);
     this.settle();
   }
@@ -179,9 +249,12 @@ export class Stage2Battle extends Combat {
     }
   }
   killEnemy(e) {
+    // Kẻ phá hoại do xe thả thêm: không tính vào bộ đếm 16 và không làm đợt xong sớm.
+    if (e.minion) { this.total++; this.minionKills++; }
     super.killEnemy(e);
     // Người bắn chết thì viên đang bay bị hủy (5.5).
     this.projectiles = this.projectiles.filter(p => p.uid !== e.uid);
+    if (e.def.truck) this.truckExplodes(e);
     if (this.phase !== 'won') return;
     if (this.generator <= 0) { this.lose('generator'); return; }
     // Còn mìn đang đếm: đợt chưa xong tới khi mìn được gỡ hoặc nổ (chỗ tự diễn giải).
@@ -197,6 +270,7 @@ export class Stage2Battle extends Combat {
     return lead + (this.earlyWarn && e.shots === 0 ? EARLY_WARN : 0);
   }
   tickGunner(e, dt) {
+    if (e.def.truck) return this.tickBarrage(e, dt);
     if (e.def.cannon) return this.tickCannon(e, dt);
     return super.tickGunner(e, dt);
   }
@@ -227,9 +301,9 @@ export class Stage2Battle extends Combat {
     e.fireAt = e.life + CANNON_PERIOD;
   }
   // Luật nhường nhịp (4.2, 5.5): viên đạn không chạm trong 0,6 giây quanh lúc đòn cận chiến chạm.
-  cannonYield() {
+  cannonYield(flight = CANNON_FLIGHT) {
     const gap = this.tuning.yieldGap;
-    const planned = this.time + CANNON_FLIGHT;
+    const planned = this.time + flight;
     let hit = planned;
     if (hit - this.lastMeleeImpactAt < gap) hit = this.lastMeleeImpactAt + gap;
     for (const m of this.alive()) {
@@ -252,14 +326,18 @@ export class Stage2Battle extends Combat {
     for (const p of [...this.projectiles]) {
       if (this.phase === 'lost') return;
       if (this.time + 1e-9 < p.arriveAt) continue;
-      this.projectiles.splice(this.projectiles.indexOf(p), 1);
+      const i = this.projectiles.indexOf(p);
+      if (i < 0) continue;   // đã bị hủy trong bước này (người bắn chết, xe chuyển pha)
+      this.projectiles.splice(i, 1);
       const shooter = this.enemies.find(e => e.uid === p.uid && e.state !== 'dead');
       if (p.back) {
-        // Phản đạn tự tìm đúng người bắn, trúng 30 sát thương.
+        // Phản đạn tự tìm đúng người bắn: 30 (pháo thủ), 35 (đạn lớn của xe), 10 (viên đầu loạt nhỏ bật ngược).
         if (shooter) {
-          this.events.push({type: 'reflectHit', uid: shooter.uid});
-          this.damageEnemy(shooter, REFLECT_DAMAGE, {reflect: true, charged: true});
-          if (shooter.state === 'dead') this.message = 'PHẢN ĐẠN HẠ PHÁO THỦ!';
+          this.events.push({type: 'reflectHit', uid: shooter.uid, big: !!p.big});
+          this.damageEnemy(shooter, p.big ? BIG_REFLECT : p.bounce ? BURST_BOUNCE : REFLECT_DAMAGE, {reflect: true, charged: true});
+          if (shooter.state === 'dead') this.message = shooter.def.truck ? 'PHẢN ĐẠN HẠ XE PHÁO!' : 'PHẢN ĐẠN HẠ PHÁO THỦ!';
+          else if (shooter.def.truck && this.phase === 'playing' && shooter.truckPhase === 1)
+            this.message = p.big ? `PHẢN ĐẠN LỚN TRÚNG XE · −${BIG_REFLECT}` : `ĐẠN BẬT NGƯỢC TRÚNG XE · −${BURST_BOUNCE}`;
         }
         continue;
       }
@@ -268,6 +346,7 @@ export class Stage2Battle extends Combat {
   }
   // Bảng bốn cách xử lý đạn (5.5).
   shellImpact(p, shooter) {
+    if (p.big) return this.bigImpact(p, shooter);
     this.lastShellImpactAt = this.time;
     if (this.time < this.dashUntil || this.crouch) {
       this.damageGenerator(SHELL_GENERATOR, 'shell');
@@ -298,7 +377,13 @@ export class Stage2Battle extends Combat {
   // Lính súng (5.6): lướt né loạt đạn thì cả loạt lọt vào máy phát, −4 mỗi viên.
   shot(e) {
     const leak = !!e.burst?.dodged;
+    // Xe pháo: viên đầu loạt nhỏ đỡ hoàn hảo thì bật ngược 10 sát thương (5.8).
+    const bounce = e.def.truck && e.burst && e.burst.shots === 0 && e.burst.perfect && !leak && this.guard && !this.stunned();
     super.shot(e);
+    if (bounce && e.state !== 'dead' && this.phase === 'playing') {
+      this.projectiles.push({uid: e.uid, firedAt: this.time, arriveAt: this.time + BIG_REFLECT_FLIGHT, back: true, bounce: true});
+      this.message = 'ĐỠ HOÀN HẢO — VIÊN ĐẦU BẬT NGƯỢC VỀ XE PHÁO';
+    }
     if (!leak || this.phase !== 'playing') return;
     const d = this.damageGenerator(LEAK_PER_BULLET, 'leak');
     if (this.phase !== 'playing') return;
@@ -313,6 +398,7 @@ export class Stage2Battle extends Combat {
       this.events.push({type: 'cannonImmune', uid: e.uid});
       return;
     }
+    if (e.def.truck) return this.damageTruck(e, damage, opts);
     super.damageEnemy(e, damage, opts);
     if (e.def.saboteur && e.hp > 0) {
       e.staggerUntil = Math.max(e.staggerUntil, this.time + SABOTEUR_FALL);
@@ -320,9 +406,176 @@ export class Stage2Battle extends Combat {
     }
   }
 
+  // ---- XE PHÁO ĐIỆN TỪ (5.8) ------------------------------------------------------------
+  // Đồng hồ riêng `life` chỉ chạy khi xe không khựng. Pha 1 đứng ở khoảng cách 12 bắn; pha 2 lao vào húc ủi.
+  truckLead(e) {
+    if (e.nextKind !== 'big') return e.burstLead;
+    const lead = Math.max(this.tuning.minWindup, BIG_LEAD * this.tuning.windupMul);
+    // Mở hầm: báo sớm 0,4 giây phát đạn lớn đầu tiên của mỗi pha. Duy chọn A (22/12): pha 2 không bắn đạn lớn nên không có.
+    return lead + (this.earlyWarn && e.truckPhase === 1 && e.phaseShots === 0 ? EARLY_WARN : 0);
+  }
+  // Pha 1 · Pháo kích: đạn lớn đều 3,5 giây; sau mỗi 2 đạn lớn xen 1 loạt nhỏ 3 viên ở giữa hai đạn lớn.
+  tickBarrage(e, dt) {
+    e.life += dt;
+    if (e.state === 'firing') {
+      while (e.burst && e.burst.shots < BURST_SHOTS && this.time >= e.burst.start + e.burst.shots * BURST_GAP - 1e-9) {
+        this.shot(e);
+        if (this.phase !== 'playing' || e.truckPhase !== 1) return;
+      }
+      if (e.burst && e.burst.shots >= BURST_SHOTS) { e.burst = null; e.state = 'recover'; e.seq = null; e.clock = 0; }
+      return;
+    }
+    if (e.state !== 'windup') {
+      const lead = this.truckLead(e);
+      if (e.life + 1e-9 >= e.nextAt - lead) {
+        const big = e.nextKind === 'big';
+        e.state = 'windup'; e.seq = [big ? 'yellow' : 'bullet']; e.seqIndex = 0;
+        e.windup = lead; e.clock = Math.max(0, e.life - (e.nextAt - lead));
+        this.events.push({type: 'windup', uid: e.uid, color: big ? 'yellow' : 'bullet', shell: big, big});
+        if (big) this.message = this.earlyWarn && e.phaseShots === 0
+          ? 'ĐOÀN DẪN ĐƯỜNG: “Xe pháo nạp đạn lớn!” — xòe tay đỡ đúng lúc đạn chạm để phản 35'
+          : 'XE PHÁO NẠP ĐẠN LỚN — xòe tay đỡ đúng lúc đạn chạm để phản 35!';
+        else this.message = 'Xe pháo xả loạt nhỏ — xòe tay đỡ, viên đầu đỡ hoàn hảo sẽ bật ngược!';
+      }
+      return;
+    }
+    if (e.life + 1e-9 < e.nextAt) return;
+    const fireLife = e.nextAt;
+    if (e.nextKind === 'big') {
+      // Mỗi người bắn tối đa một viên đang bay; luật nhường nhịp với đòn cận chiến.
+      const wait = this.projectiles.some(p => p.uid === e.uid && !p.back) ? dt : this.cannonYield(BIG_FLIGHT);
+      if (wait > 1e-6) { e.nextAt += wait; e.windup += wait; return; }
+      this.projectiles.push({uid: e.uid, firedAt: this.time, arriveAt: this.time + BIG_FLIGHT, back: false, big: true});
+      this.events.push({type: 'shell', uid: e.uid, big: true});
+      e.phaseShots++;
+      e.state = 'recover'; e.seq = null; e.clock = 0;
+      e.bigAt = fireLife + BIG_PERIOD;
+      if (e.phaseShots % BURST_EVERY === 0) {
+        e.nextKind = 'burst'; e.nextAt = fireLife + BURST_OFFSET;
+        e.burstLead = Math.min(BURST_OFFSET - 0.2, this.rollWindup(e, 'bullet'));
+      } else { e.nextKind = 'big'; e.nextAt = e.bigAt; }
+      return;
+    }
+    const wait = this.yieldDelay(e);
+    if (wait > 1e-6) { e.nextAt += wait; e.windup += wait; return; }
+    const perfect = this.guard && !this.stunned() && this.time - this.guardAt <= this.perfectWindow + this.mods.perfectBonus + 1e-9;
+    e.burst = {start: this.time, shots: 0, dodged: this.time < this.dashUntil, perfect};
+    e.state = 'firing'; e.clock = 0;
+    e.nextKind = 'big'; e.nextAt = Math.max(e.bigAt, fireLife + 0.6);
+    this.shot(e);
+  }
+  // Đạn lớn chạm (5.8): đỡ hoàn hảo phản 35, đỡ thường −8, đứng chịu −16 (Duy duyệt 22/12), cúi/lướt máy phát −25.
+  bigImpact(p, shooter) {
+    this.lastShellImpactAt = this.time;
+    if (this.time < this.dashUntil || this.crouch) {
+      const d = this.damageGenerator(BIG_GENERATOR, 'bigShell');
+      this.events.push({type: 'shellPass', uid: p.uid, big: true});
+      if (this.phase !== 'playing' && this.phase !== 'won') return;
+      if (!this.seenGeneratorHint) {
+        this.seenGeneratorHint = true;
+        this.message = 'Phía sau bạn là máy phát — hãy đỡ đạn!';
+        this.events.push({type: 'generatorHint'});
+      } else this.message = `Đạn lớn bay qua — máy phát −${d}`;
+      return;
+    }
+    const guard = this.guard && !this.stunned();
+    const perfect = guard && this.time - this.guardAt <= this.perfectWindow + this.mods.perfectBonus + 1e-9;
+    if (perfect && shooter) {
+      this.perfects++;
+      this.projectiles.push({uid: p.uid, firedAt: this.time, arriveAt: this.time + BIG_REFLECT_FLIGHT, back: true, big: true});
+      this.message = 'PHẢN ĐẠN LỚN! Đạn bay ngược về xe pháo';
+      this.events.push({type: 'perfect', shell: true, big: true}, {type: 'deflect', uid: p.uid, big: true});
+      return;
+    }
+    const dmg = this.tuning.dmgMul;
+    if (guard) this.hurt(Math.max(1, Math.round(BIG_BLOCK * dmg)), true, 'Đỡ đạn lớn');
+    else this.hurt(Math.max(1, Math.round(BIG_HIT * dmg)), false, 'Trúng đạn lớn');
+    this.events.push({type: 'shellBreak', uid: p.uid, big: true});
+  }
+  // Máu xe: pha 1 dừng đúng ở vạch 75 rồi sang pha 2 (Duy duyệt 22/12); cú đấm vào két đang mở ×1,5; qua mốc 110 / 40 thì thả kẻ phá hoại.
+  damageTruck(e, damage, opts = {}) {
+    if (e.state === 'dead') return;
+    if (e === this.radiatorTarget && !opts.reflect) {
+      damage = Math.round(damage * RADIATOR_MUL);
+      this.radiatorHit = damage;
+      this.events.push({type: 'radiatorHit', uid: e.uid, damage});
+    }
+    if (e.truckPhase === 1) damage = Math.max(0, Math.min(damage, e.hp - e.p2At));
+    super.damageEnemy(e, damage, opts);
+    if (e.state === 'dead') return;
+    while (e.dropsDone < e.drops.length && e.hp <= e.drops[e.dropsDone]) { e.dropsDone++; e.pendingDrops++; }
+    if (e.truckPhase === 1 && e.hp <= e.p2At) this.startCharge(e);
+  }
+  startCharge(e) {
+    e.truckPhase = 2; e.ranged = false; e.heavy = true; e.mode = 'melee';
+    e.burst = null; e.seq = null; e.state = 'charge'; e.clock = 0;
+    e.chargeFrom = e.distance; e.chargeAt = e.life;
+    e.phaseShots = 0; e.lastColor = null; e.sameCount = 0;
+    if (this.comboHit?.uid === e.uid) this.comboHit = null;
+    // Pháo quá nhiệt: viên đang bay của xe bị hủy (Duy duyệt 22/12); đạn phản đang bay về xe vẫn trúng.
+    this.projectiles = this.projectiles.filter(p => p.uid !== e.uid || p.back);
+    this.message = 'PHÁO QUÁ NHIỆT — XE PHÁO LAO VÀO HÚC ỦI! Đỡ đòn vàng, lướt né đòn đỏ, đấm vào két tản nhiệt.';
+    this.events.push({type: 'truckPhase', uid: e.uid, phase: 2});
+  }
+  // Pha 2 · Húc ủi. Trả true nếu đã xử lý xong bước này; false thì để luật cận chiến chung (Màn 1 + bám theo) lo.
+  tickRam(e, dt) {
+    e.life += dt;
+    if (e.state === 'charge') {
+      const k = Math.min(1, (e.life - e.chargeAt) / TRUCK_CHARGE);
+      e.distance = e.chargeFrom + (MELEE_DIST - e.chargeFrom) * k;
+      if (k >= 1) { e.distance = MELEE_DIST; this.beginSequence(e, this.pickSequence(e)); }
+      return true;
+    }
+    // Xong lúc cắm càng mà Ronaldo đã lùi về máy phát: xe chạy tới rồi mới đánh.
+    if (e.state === 'recover' && e.clock >= e.recoverFor && e.distance > MELEE_DIST + 1e-6 && e.followUntil == null) {
+      e.state = 'approach'; e.clock = 0;
+    }
+    return false;
+  }
+  // Đòn đỏ cắm càng xuống đất: xe đứng yên và mở két tản nhiệt 2,5 giây (lướt né hay trúng đều mở).
+  meleeImpact(e, color) {
+    super.meleeImpact(e, color);
+    if (!e.def.truck || color !== 'red' || e.state === 'dead') return;
+    e.radiatorUntil = this.time + RADIATOR_OPEN;
+    this.events.push({type: 'radiator', uid: e.uid});
+    if (this.phase === 'playing') this.message += ' · KÉT TẢN NHIỆT MỞ — ĐẤM DỒN ×1,5!';
+  }
+  // Thả kẻ phá hoại ở mốc 110 và 40; luật tối đa một kẻ phá hoại: lần sau chờ tên trước chết (Duy duyệt 22/12).
+  tickTruckDrops() {
+    const t = this.truck;
+    if (!t || !t.pendingDrops || this.phase !== 'playing') return;
+    if (this.alive().some(e => e.def.saboteur)) return;
+    t.pendingDrops--;
+    const s = this.makeEnemy('pha-hoai');
+    s.minion = true;
+    this.enemies.push(s);
+    this.events.push({type: 'spawn', uid: s.uid, enemy: s.type, minion: true}, {type: 'saboteurIn', uid: s.uid, lane: s.lane});
+    this.message = 'XE PHÁO THẢ KẺ PHÁ HOẠI! Giơ ba ngón đẩy nó về trước khi nó tới máy phát.';
+  }
+  // Hết máu: xe nổ, khói che nửa sân, kẻ phá hoại do xe thả bị khói nổ cuốn đi (không tính vào 16; Duy duyệt 22/12).
+  truckExplodes(e) {
+    this.truckDown = true;
+    this.smokeUntil = this.time + 6;
+    for (const s of this.alive()) if (s.minion) {
+      s.state = 'dead'; s.hp = 0; s.clock = 0; s.staggerUntil = -1; s.seq = null;
+      this.events.push({type: 'swept', uid: s.uid});
+    }
+    this.events.push({type: 'truckDown', uid: e.uid});
+    if (this.phase === 'won') this.message = 'XE PHÁO NỔ TUNG! Trạm năng lượng khởi động 100%.';
+  }
+  // Lựu đạn EMP: xe chỉ khựng 1,2 giây như trùm Màn 1, không mất lượt bắn đang ngắm.
+  useItem(id) {
+    const t = id === 'emp' ? this.truck : null;
+    const keep = t ? {...t} : null;
+    const ok = super.useItem(id);
+    if (ok && t) { Object.assign(t, keep); t.staggerUntil = Math.max(keep.staggerUntil, this.time + TRUCK_EMP); }
+    return ok;
+  }
+
   // ---- Kẻ phá hoại và mìn -------------------------------------------------------------
   tickMelee(e, dt) {
     if (e.def.saboteur) return this.tickSaboteur(e, dt);
+    if (e.def.truck && this.tickRam(e, dt)) return;
     // Ronaldo vừa rời chỗ: địch cận chiến bám theo, tới sát sau 0,8 giây.
     if (e.followUntil != null) {
       if (this.time < e.followUntil) {
@@ -384,14 +637,39 @@ export class Stage2Battle extends Combat {
       if (this.pendingWin && !this.mines.length) this.settle();
       return true;
     }
+    const truck = this.truck;
+    this.radiatorHit = null;
+    this.radiatorTarget = truck && this.time < truck.radiatorUntil && this.target() === truck ? truck : null;
     const result = super.punch(hand, options);
+    this.radiatorTarget = null;
+    if (result && this.radiatorHit && this.phase !== 'lost') this.message += ` · KÉT TẢN NHIỆT ×1,5 (−${this.radiatorHit})`;
+    this.radiatorHit = null;
     if (!result && this.phase === 'playing' && !this.queuedPunch && !this.target()) {
       const alive = this.alive();
       if (alive.length && alive.every(e => e.def.cannon)) this.message = 'PHÁO THỦ Ở XA — ĐỠ HOÀN HẢO ĐỂ PHẢN ĐẠN';
+      else if (truck && truck.truckPhase === 1 && alive.every(e => e.def.truck || e.def.saboteur))
+        this.message = 'XE PHÁO Ở XA — ĐỠ HOÀN HẢO ĐẠN LỚN ĐỂ PHẢN ĐẠN';
     }
     return result;
   }
+  // Sóng xung kích không tác dụng lên xe pháo: "Giáp chặn sóng xung kích", không tốn lượt hồi (5.8).
+  // Còn địch khác trong tầm (kẻ phá hoại) thì sóng vẫn đánh địch đó, xe đứng nguyên.
   pulse() {
+    const truck = this.truck;
+    if (!truck || this.phase !== 'playing') return this.pulseField();
+    const could = !this.crouch && this.time >= this.dashUntil && this.time >= this.pulseReadyAt && !this.stunned();
+    const i = this.enemies.indexOf(truck);
+    this.enemies.splice(i, 1);
+    let ok;
+    try { ok = this.pulseField(); } finally { if (!this.enemies.includes(truck)) this.enemies.splice(Math.min(i, this.enemies.length), 0, truck); }
+    if (this.phase !== 'playing') return ok;
+    if (!ok && could) {
+      this.message = 'Giáp chặn sóng xung kích';
+      this.events.push({type: 'pulseBlocked', uid: truck.uid});
+    } else if (ok) this.message += ' · GIÁP XE CHẶN SÓNG';
+    return ok;
+  }
+  pulseField() {
     const range = this.mods.pulseRange;
     const pushed = this.alive().filter(e => e.def.saboteur && e.distance <= range);
     const ok = super.pulse();
@@ -415,9 +693,11 @@ export class Stage2Battle extends Combat {
   }
   // Găng Gác Cổng chỉ đẩy địch cận chiến; kẻ phá hoại giữ nguyên chỗ trên làn.
   guardWave() {
-    const keep = this.alive().filter(e => e.def.saboteur).map(e => [e, e.state, e.distance, e.laneX]);
+    // Xe pháo cũng không bị đẩy (giống trùm Màn 1) và giữ nguyên đòn đang vung.
+    const keep = this.alive().filter(e => e.def.saboteur || e.def.truck)
+      .map(e => [e, {state: e.state, distance: e.distance, laneX: e.laneX, seq: e.seq, seqIndex: e.seqIndex, clock: e.clock, windup: e.windup}]);
     super.guardWave();
-    for (const [e, state, distance, laneX] of keep) Object.assign(e, {state, distance, laneX});
+    for (const [e, saved] of keep) Object.assign(e, saved);
   }
 
   // ---- Lướt đổi nghĩa ở Màn 2 (5.3) ----------------------------------------------------
@@ -435,6 +715,12 @@ export class Stage2Battle extends Combat {
       this.comboHit = null;
       for (const m of this.alive()) {
         if (!isMelee(m)) continue;
+        if (m.def.truck && m.state === 'charge') continue;   // đang lao vào: vẫn lao tới chỗ Ronaldo đứng
+        if (m.def.truck && this.time < m.radiatorUntil) {
+          // Xe đang cắm càng xuống đất: đứng yên, chỉ đổi khoảng cách theo chỗ Ronaldo đứng (Duy duyệt 22/12).
+          m.distance = Math.max(MELEE_DIST, m.distance + (target === 'generator' ? GENERATOR_BACK : -GENERATOR_BACK));
+          continue;
+        }
         m.followFrom = m.distance + GENERATOR_BACK; m.followAt = this.time; m.followUntil = this.time + FOLLOW_DELAY;
         m.distance = m.followFrom; m.seq = null; m.state = 'approach'; m.clock = 0;
       }
