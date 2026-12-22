@@ -8,6 +8,7 @@ import {bodyMotion, trackFrame, NEUTRAL} from './motion-layer.js';
 import {motionCell, MOTION_TYPES} from './enemy-cycle.js';
 import {WORLD_PX} from './ground-painter.js';
 import {CRATES, CARS, CIVILIANS, CHESTS, PATROLS, STATIONS, CONE, CHEST_SIGHT, CIVILIAN_SIGNAL} from './street.js';
+import {STATION_GLOW, paintStationRing} from './bang-b.js';
 import {releaseCanvas} from './stage-manager.js';
 import {actorsOverBoss, coversAfter} from './boss-overlap.js';
 import {HAND_ART, HAND_META, ENEMY_HAND_ART, ENEMY_ART_SCALE, HAND_SIZE, generatorCell, truckCell, saboteurPose, projectileArt, flameFrame, TINT_KEEP_WHITE} from './hand-art.js';
@@ -1337,10 +1338,7 @@ export class SpriteScene {
       const s=this.city.screen(st,width,height,unit);
       if (s.x<-200||s.x>width+200||s.y<-100||s.y>height+100) continue;
       const pulse=1+.06*Math.sin(time*3);
-      ctx.save();
-      ctx.strokeStyle='rgba(120,255,170,.75)'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
-      ctx.beginPath(); ctx.ellipse(s.x,s.y,unit*1.9*pulse,unit*.82*pulse,0,0,Math.PI*2); ctx.stroke();
-      ctx.restore();
+      paintStationRing(ctx,s.x,s.y,unit*1.9*pulse,unit*.82*pulse);
     }
   }
 
@@ -1351,7 +1349,7 @@ export class SpriteScene {
     const near=s=>s.x>-unit*4&&s.x<width+unit*4&&s.y>-unit*4&&s.y<height+unit*4;
     for (const st of STATIONS) {
       const s=city.screen(st,width,height,unit);
-      if (near(s)) out.push({x:s.x,y:s.y,sx:s.x,sy:s.y-unit*.6,r:unit*2.4,power:.8,color:[120,255,170]});
+      if (near(s)) out.push({x:s.x,y:s.y,sx:s.x,sy:s.y-unit*.6,r:unit*2.4,power:.8,color:STATION_GLOW.light});
     }
     for (const v of CIVILIANS) {
       if (S.rescued(v)) continue;
@@ -1497,7 +1495,7 @@ export class SpriteScene {
     for (const st of STATIONS) {
       const s=city.screen(st,width,height,unit);
       if (s.x<-100||s.x>width+100||s.y<-100||s.y>height+100) continue;
-      label('TRẠM TIẾP TẾ AN',s.x,s.y-unit*1.05,'#9dffc4',unit*.15);
+      label('TRẠM TIẾP TẾ AN',s.x,s.y-unit*1.05,STATION_GLOW.label,unit*.15);
     }
     // Hiệu ứng ngắn: vỡ thùng, xe trúng đòn / bốc cháy, lửa bùng, rương mở, hạ gọn, dân được cứu đi về trạm.
     for (let i=this.streetFx.length-1;i>=0;i--) {
@@ -1543,7 +1541,7 @@ export class SpriteScene {
     for (const st of markers.stations) {
       const p=P(st.x,st.y);
       g.beginPath(); g.arc(p.x,p.y,4.6*dpr,0,Math.PI*2); g.fillStyle='rgba(8,26,16,.9)'; g.fill();
-      g.fillStyle='#4dff9e';
+      g.fillStyle=STATION_GLOW.mini;
       g.fillRect(p.x-3.1*dpr,p.y-1.1*dpr,6.2*dpr,2.2*dpr);
       g.fillRect(p.x-1.1*dpr,p.y-3.1*dpr,2.2*dpr,6.2*dpr);
     }

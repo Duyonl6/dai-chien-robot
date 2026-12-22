@@ -1422,7 +1422,7 @@ function frame(now){
   setText('hpText',game.hp);setWidth('hpBar',game.hp/game.maxHp*100);
   const cores=road.coresNow(run,game);
   if(cores!==shownCores){
-    const el=$('coreCount');el.textContent=`◈ ${cores}`;
+    const el=$('coreCount');if(panelsB)el.innerHTML=`<img class="core-ico" src="./assets/icons/loi.webp" alt="">${cores}`;else el.textContent=`◈ ${cores}`;
     if(cores>shownCores){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
     shownCores=cores;
   }
