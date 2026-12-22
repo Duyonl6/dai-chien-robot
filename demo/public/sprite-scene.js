@@ -10,6 +10,7 @@ import {WORLD_PX} from './ground-painter.js';
 import {CRATES, CARS, CIVILIANS, CHESTS, PATROLS, STATIONS, CONE, CHEST_SIGHT, CIVILIAN_SIGNAL} from './street.js';
 import {releaseCanvas} from './stage-manager.js';
 import {actorsOverBoss, coversAfter} from './boss-overlap.js';
+import {HAND_ART, HAND_META, ENEMY_HAND_ART, ENEMY_ART_SCALE, HAND_SIZE, generatorCell, truckCell, saboteurPose, projectileArt, flameFrame, TINT_KEEP_WHITE} from './hand-art.js';
 
 // Cảnh màn 1 kiểu nhập vai 2.5D vẽ tay: Manchester đêm mất điện, ánh sáng chủ yếu từ lửa và đèn dầu.
 // Thứ tự vẽ: nền liền → đồ vật + nhân vật + NPC (sắp chiều sâu, lửa động gắn theo đồ vật) → khói
@@ -149,6 +150,11 @@ export class SpriteScene {
     this.fxSheets = {};
     for (const [k,sh] of Object.entries(FX_SHEETS))
       loadImage(`./assets/fx-${sh.file}.webp`).then(img => { this.fxSheets[k] = {...sh, img, cell: img.width / sh.cols}; }).catch(() => {});
+    // Hình vẽ tay thay chỗ vẽ bằng code (hand-art.js). Thiếu file nào thì đúng chỗ đó vẽ bằng code như cũ.
+    this.hand = {}; this.handMeta = {}; this.handEnemy = {}; this.handTints = new Map();
+    for (const [k,f] of Object.entries(HAND_ART)) loadImage(`./assets/${f}`).then(img => { this.hand[k] = img; }).catch(() => {});
+    for (const [k,f] of Object.entries(HAND_META)) loadJson(`./assets/${f}`).then(m => { this.handMeta[k] = m; }).catch(() => {});
+    for (const [t,f] of Object.entries(ENEMY_HAND_ART)) loadImage(`./assets/${f}`).then(img => { this.handEnemy[t] = img; }).catch(() => {});
     this.smoke = [];
     this.embers = [];
     this.dust = [];
@@ -378,7 +384,10 @@ export class SpriteScene {
       const wind=e.state==='windup'&&!staggered;
       const recoil=(e.state==='recover'&&e.clock<.29||e.state==='firing')&&!staggered;
       let pose=dead?'down':wind?'guard':recoil?'attack':moving&&Math.floor(game.time*8)%2?'walk':'idle';
-      const scale=e.def.scale??1;
+      // Địch Màn 2 có sprite vẽ riêng (hand-art.js): kẻ phá hoại cúi đặt mìn, ngã khi bị đấm; cỡ theo hình riêng.
+      const own=this.handEnemy?.[e.type];
+      if (own&&e.def.saboteur) pose=saboteurPose(e,game.mines,game.time,pose);
+      const scale=(own&&ENEMY_ART_SCALE[e.type])||(e.def.scale??1);
       let drop=0;
       if (e.def.boss) {
         const sheet=!!this.bossSheet;
@@ -541,21 +550,27 @@ export class SpriteScene {
     } else {
       const cx=f.at.x+dir*s*.24, cy=f.at.y-s*.58+f.bob;
       const r0=unit*.14, r=r0+unit*.62*(1-p);
-      ctx.lineWidth=Math.max(1.2,unit*.012);
-      ctx.strokeStyle='rgba(255,250,235,.55)';
-      ctx.beginPath(); ctx.arc(cx,cy,r0,0,Math.PI*2); ctx.stroke();
-      ctx.globalAlpha=.55+.45*p; ctx.strokeStyle=info.css; ctx.lineWidth=Math.max(2.2,unit*.03);
-      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+      // vòng đồng khắc vạch vẽ tay (tô theo màu đòn); độ co và lúc khép vẫn do code tính như cũ
+      const drawn=this.frontRing('ringInner',cx,cy,r0,'#fffaeb',.7)&&this.frontRing('ring',cx,cy,r,info.css,.6+.4*p);
+      if (!drawn) {
+        ctx.lineWidth=Math.max(1.2,unit*.012);
+        ctx.strokeStyle='rgba(255,250,235,.55)';
+        ctx.beginPath(); ctx.arc(cx,cy,r0,0,Math.PI*2); ctx.stroke();
+        ctx.globalAlpha=.55+.45*p; ctx.strokeStyle=info.css; ctx.lineWidth=Math.max(2.2,unit*.03);
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+      }
       if (color==='red') {
         ctx.globalAlpha=1;
-        this.ring(player.x,player.y,unit*(.3+.45*(1-p)),info.css,.6+.4*p,2.6);
+        this.groundMark(player.x,player.y,unit*(.3+.45*(1-p)),info.css,.6+.4*p,2.6);
         ctx.globalCompositeOperation='lighter';
         ctx.globalAlpha=.25+.35*Math.abs(Math.sin(this.age*14));
         ctx.drawImage(this.glowSprite([255,50,40]),f.at.x-s*.5,f.at.y-s*.95,s,s);
       } else if (color==='blue') {
         const hy=player.y-unit*ACTOR*.86;
-        ctx.globalAlpha=.25+.6*p; ctx.strokeStyle=info.css; ctx.lineWidth=Math.max(2,unit*.035);
-        ctx.beginPath(); ctx.moveTo(player.x-unit*.55,hy); ctx.lineTo(player.x+unit*.55,hy); ctx.stroke();
+        if (!this.handBeam({x:player.x-unit*.6,y:hy},{x:player.x+unit*.6,y:hy},unit*(.12+.06*p),info.css,.35+.6*p)) {
+          ctx.globalAlpha=.25+.6*p; ctx.strokeStyle=info.css; ctx.lineWidth=Math.max(2,unit*.035);
+          ctx.beginPath(); ctx.moveTo(player.x-unit*.55,hy); ctx.lineTo(player.x+unit*.55,hy); ctx.stroke();
+        }
       }
     }
     // Chữ hành động nhỏ trên đầu địch: ĐỠ / CÚI / LƯỚT.
@@ -591,10 +606,104 @@ export class SpriteScene {
     this.ctx.restore();
   }
 
+  // ---- Hình vẽ tay (hand-art.js) ----
+  // Hình trắng (vòng báo, vệt chân) tô theo màu, giữ chút lõi trắng cho ra chất vẽ tay. Lưu sẵn từng màu.
+  handTint(key,color) {
+    const img=this.hand[key];
+    if (!img) return null;
+    const id=key+'|'+color;
+    let c=this.handTints.get(id);
+    if (!c) {
+      c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+      const g=c.getContext('2d');
+      g.drawImage(img,0,0);
+      g.globalCompositeOperation='source-atop'; g.globalAlpha=1-TINT_KEEP_WHITE; g.fillStyle=color;
+      g.fillRect(0,0,c.width,c.height);
+      this.handTints.set(id,c);
+    }
+    return c;
+  }
+  // Vệt sáng vẽ tay nằm trên mặt đất (thay elip vẽ bằng code); không có hình thì về ring().
+  groundMark(x,y,rx,color,opacity=1,width=1) {
+    const img=this.handTint('groundMark',color);
+    if (!img) return this.ring(x,y,rx,color,opacity,width);
+    const w=Math.max(.1,rx)*2.24, h=w*.43;
+    const {ctx}=this;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=Math.max(0,Math.min(1,opacity*(.75+.12*width)));
+    ctx.drawImage(img,x-w/2,y-h/2,w,h);
+    ctx.restore();
+  }
+  // Vòng tròn vẽ tay nhìn thẳng (vòng báo đòn). Trả false nếu chưa có hình để chỗ gọi vẽ bằng code.
+  frontRing(key,x,y,r,color,opacity=1) {
+    const img=this.handTint(key,color);
+    if (!img) return false;
+    const {ctx}=this, d=Math.max(.1,r)*2/.94;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=Math.max(0,Math.min(1,opacity));
+    ctx.drawImage(img,x-d/2,y-d/2,d,d);
+    ctx.restore();
+    return true;
+  }
+  // Tia vẽ tay (fx-tia-ngam) kéo từ a tới b; thick = bề dày px. Trả false nếu chưa có hình.
+  handBeam(a,b,thick,color,opacity=1) {
+    const img=color?this.handTint('aim',color):this.hand.aim;
+    if (!img) return false;
+    const {ctx}=this, len=Math.hypot(b.x-a.x,b.y-a.y);
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=Math.max(0,Math.min(1,opacity));
+    ctx.translate(a.x,a.y); ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+    ctx.drawImage(img,0,-thick/2,len,thick);
+    ctx.restore();
+    return true;
+  }
+  // Một ô của tấm lưới vẽ tay: chân đế đặt ở (x, y), bề ngang đế = width px; flip lật ngang quanh chân.
+  drawCell(img,meta,col,row,x,y,width,{flip=false,alpha=1}={}) {
+    const {ctx}=this, k=width/meta.bodyW;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.translate(x,y);
+    if (flip) ctx.scale(-1,1);
+    ctx.drawImage(img,col*meta.cellW,row*meta.cellH,meta.cellW,meta.cellH,-meta.footX*k,-meta.footY*k,meta.cellW*k,meta.cellH*k);
+    ctx.restore();
+  }
+  // Thanh ngang vẽ tay (khung sắt viền đồng) bao quanh ruột thanh do code tô. Ba lát: hai đầu giữ nguyên, giữa kéo dài.
+  barFrame(bx,by,w,h) {
+    const img=this.hand.barFrame;
+    if (!img) return false;
+    const {ctx}=this, [sx0,sx1,sy0,sy1]=HAND_SIZE.barSlot;
+    // lòng khung trùng đúng ruột thanh (bx, by, w, h); hai đầu đinh tán giữ tỉ lệ, đoạn giữa kéo dài
+    const fh=h/(sy1-sy0), y=by-sy0*fh, k=fh/img.height;
+    const capSrc=img.width*.2, capW=capSrc*k;
+    const leftIn=sx0*img.width*k, rightIn=(1-sx1)*img.width*k;
+    const x=bx-leftIn, fw=w+leftIn+rightIn;
+    if (fw<=capW*2) { ctx.drawImage(img,x,y,fw,fh); return true; }
+    ctx.drawImage(img,0,0,capSrc,img.height,x,y,capW,fh);
+    ctx.drawImage(img,capSrc,0,img.width-capSrc*2,img.height,x+capW,y,fw-capW*2,fh);
+    ctx.drawImage(img,img.width-capSrc,0,capSrc,img.height,x+fw-capW,y,capW,fh);
+    return true;
+  }
+
   // Ngọn lửa vẽ tay: vài lưỡi lửa hình giọt nước chồng cộng sáng, rung theo thời gian.
   paintFlame(x,y,size,t,seed,intensity=1,spread=1) {
     const {ctx} = this;
     if (size < 2) return;
+    const strip=this.hand.flame;
+    if (strip) {
+      // dải 7 khung lửa vẽ tay, cộng sáng; mỗi ngọn lệch pha theo seed, chân lửa ở 95% ô
+      const frames=Math.max(1,Math.round(strip.width/strip.height)), c=strip.height;
+      const i=this.reduced?0:flameFrame(t,seed,frames,11);
+      const h=size*1.55, w=h*Math.min(1.7,Math.max(.8,spread**.6));
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=Math.min(1,.82*intensity);
+      ctx.drawImage(strip,i*c,0,c,c,x-w/2,y-h*.95,w,h);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const tongues = this.reduced ? 2 : 4;
@@ -730,9 +839,11 @@ export class SpriteScene {
     const fs=Math.round(Math.max(small?9:11,Math.min(small?12:15,unit*(small?.11:.15))));
     ctx.save();
     if (bar) {
-      const h=small?3:5, bx=at.x-w/2, by=y+4;
-      ctx.fillStyle='rgba(18,12,8,.85)';
-      ctx.fillRect(bx-1.5,by-1.5,w+3,h+3);
+      const h=small?3:5, bx=at.x-w/2, by=y+4, framed=!!this.hand.barFrame;
+      if (!framed) {
+        ctx.fillStyle='rgba(18,12,8,.85)';
+        ctx.fillRect(bx-1.5,by-1.5,w+3,h+3);
+      }
       ctx.fillStyle='#3a2a20';
       ctx.fillRect(bx,by,w,h);
       const hp=Math.max(0,Math.min(1,health));
@@ -744,6 +855,7 @@ export class SpriteScene {
         ctx.fillStyle='rgba(18,12,8,.6)';
         for (let i=1;i<5;i++) ctx.fillRect(bx+w*i/5-.5,by,1,h);
       }
+      if (framed) this.barFrame(bx,by,w,h);   // khung sắt viền đồng vẽ tay; ruột thanh vẫn tô theo % máu
     }
     // Không ghi tên trên đầu (đỡ rối màn); chỉ còn thanh máu.
     if (title) {
@@ -1284,6 +1396,28 @@ export class SpriteScene {
       const a=p.facing+p.sweep, len=this.sneaking?CONE.sneakRange:CONE.range;
       const warm=p.meter;
       const col=`${255},${Math.round(236-150*warm)},${Math.round(150-110*warm)}`;
+      const torch=this.hand.torch&&this.handTint('torch',`rgb(${255},${Math.round(236-150*Math.round(warm*4)/4)},${Math.round(150-110*Math.round(warm*4)/4)})`);
+      if (torch) {
+        // vệt đèn pin vẽ tay (bụi trong luồng sáng), cắt đúng hình quạt phát hiện 60° × 6 ô (4 ô khi lẻn) như hình code cũ:
+        // ngoài nón là an toàn, trong nón là bị thấy. Hình bè sớm (nửa tầm đã phủ 60% bề cao) nên vẽ cao 1,75 lần dây cung rồi cắt.
+        const tip=city.screen({x:p.x+Math.cos(a)*len,y:p.y+Math.sin(a)*len},width,height,unit);
+        const e1=city.screen({x:p.x+Math.cos(a-CONE.half)*len,y:p.y+Math.sin(a-CONE.half)*len},width,height,unit);
+        const e2=city.screen({x:p.x+Math.cos(a+CONE.half)*len,y:p.y+Math.sin(a+CONE.half)*len},width,height,unit);
+        const L=Math.hypot(tip.x-s0.x,tip.y-s0.y), spread=Math.hypot(e2.x-e1.x,e2.y-e1.y)*1.75;
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(s0.x,s0.y);
+        for (let i=0;i<=10;i++) {
+          const b=a-CONE.half+CONE.half*2*i/10;
+          const q=city.screen({x:p.x+Math.cos(b)*len,y:p.y+Math.sin(b)*len},width,height,unit);
+          ctx.lineTo(q.x,q.y);
+        }
+        ctx.closePath(); ctx.clip();
+        ctx.globalCompositeOperation='screen'; ctx.globalAlpha=.6+warm*.35;
+        ctx.translate(s0.x,s0.y); ctx.rotate(Math.atan2(tip.y-s0.y,tip.x-s0.x));
+        ctx.drawImage(torch,-L*.04,-spread/2,L*1.08,spread);
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.globalCompositeOperation='screen';
       const tip=city.screen({x:p.x+Math.cos(a)*len,y:p.y+Math.sin(a)*len},width,height,unit);
@@ -1307,15 +1441,17 @@ export class SpriteScene {
       if (p.meter>0.01||p.alert) {
         const w=unit*.5, h=Math.max(4,unit*.06);
         ctx.save();
-        ctx.fillStyle='rgba(10,6,4,.85)'; ctx.fillRect(s.x-w/2-2,top-h-2,w+4,h+4);
+        if (this.hand.barFrame) { ctx.fillStyle='#2a1c14'; ctx.fillRect(s.x-w/2,top-h,w,h); }
+        else { ctx.fillStyle='rgba(10,6,4,.85)'; ctx.fillRect(s.x-w/2-2,top-h-2,w+4,h+4); }
         ctx.fillStyle=p.meter>.66?'#ff4a2e':p.meter>.33?'#ffb03a':'#ffe27a';
         ctx.fillRect(s.x-w/2,top-h,w*Math.min(1,p.meter),h);
+        this.barFrame(s.x-w/2,top-h,w,h);
         ctx.restore();
         label('!',s.x-w/2-unit*.12,top,p.meter>.66?'#ff4a2e':'#ffe27a',unit*.2);
       }
       if (p===takedown) {
         const pulse=.5+.5*Math.sin(time*8);
-        this.ring(s.x,s.y,unit*(.3+pulse*.05),'#ffffff',.7+pulse*.3,2);
+        this.groundMark(s.x,s.y,unit*(.3+pulse*.05),'#ffffff',.7+pulse*.3,2);
         label('HẠ GỌN',s.x,top-unit*.2,'#ffffff',unit*.17);
       }
     }
@@ -1328,9 +1464,16 @@ export class SpriteScene {
       ctx.save();
       ctx.font=font(unit*.15);
       const tw=ctx.measureText('Cứu với!').width+unit*.16;
-      ctx.fillStyle='rgba(250,246,232,.95)'; ctx.strokeStyle='#2a1a10'; ctx.lineWidth=1.5;
-      ctx.beginPath(); ctx.roundRect(s.x-tw/2,y-unit*.2,tw,unit*.26,unit*.08); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(s.x-unit*.05,y+unit*.06); ctx.lineTo(s.x,y+unit*.14); ctx.lineTo(s.x+unit*.05,y+unit*.06); ctx.fill();
+      const bub=this.hand.bubble;
+      if (bub) {
+        // giấy da vẽ tay, đuôi chỉ xuống người kẹt; phần thân giấy chiếm 76% chiều cao hình
+        const bw=tw*1.35, bh=bw*bub.height/bub.width;
+        ctx.drawImage(bub,s.x-bw/2,y-bh*.62,bw,bh);
+      } else {
+        ctx.fillStyle='rgba(250,246,232,.95)'; ctx.strokeStyle='#2a1a10'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.roundRect(s.x-tw/2,y-unit*.2,tw,unit*.26,unit*.08); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s.x-unit*.05,y+unit*.06); ctx.lineTo(s.x,y+unit*.14); ctx.lineTo(s.x+unit*.05,y+unit*.06); ctx.fill();
+      }
       ctx.fillStyle='#8a1d12'; ctx.textAlign='center'; ctx.fillText('Cứu với!',s.x,y);
       const hits=S.rescueHits(v);
       for (let i=0;i<3;i++) {
@@ -1384,7 +1527,7 @@ export class SpriteScene {
         ctx.restore();
         label('RƯƠNG MỞ!',s.x,s.y-unit*.8-k*unit*.4,'#ffd86a',unit*.17);
       } else if (f.type==='takedown') {
-        this.ring(s.x,s.y-unit*.4,unit*(.3+k*1.2),'#ffffff',1-k,3);
+        this.groundMark(s.x,s.y-unit*.4,unit*(.3+k*1.2),'#ffffff',1-k,3);
         label('HẠ GỌN!',s.x,s.y-unit*1.1-k*unit*.3,'#ffffff',unit*.22);
       } else if (f.type==='rescued') {
         const x=s.x+k*unit*2.2, y=s.y+k*unit*.3;
@@ -1972,7 +2115,8 @@ export class SpriteScene {
             const boss=f.e.def.boss&&this.bossSheet;
             const rage=boss&&f.e.bossPhase===3;
             const hitAge=this.age-(this.hitAt.get(f.e.uid)??-9);
-            const kind=f.e.def.sprite??f.e.type, heavy=f.e.type==='nang'||!!f.e.def.boss, phase=f.e.uid*1.7;
+            const own=this.handEnemy?.[f.e.type];
+            const kind=own?f.e.type:(f.e.def.sprite??f.e.type), heavy=f.e.type==='nang'||!!f.e.def.boss, phase=f.e.uid*1.7;
             const bare=f.e.type==='khien'&&!f.e.shield&&this.enemyArt?.['khien-mat'];
             // Khung vẽ thêm: vòng bước 4 ô, khung giữa đòn, khung thu đòn (lính khiên mất khiên thì đi kiểu cũ).
             const mc=boss||bare||!this.motionSheets?.[kind]?null:motionCell({type:kind,moving:f.moving,t:this.age,heavy,phase,
@@ -1980,7 +2124,7 @@ export class SpriteScene {
             this.paintActor(f.at,f.pose,f.flip??true,{actor,frame,alpha:f.opacity,dy:f.bob,lean:f.staggered?-.12:0,enemy:true,id:'__enemy'+f.e.uid,
               motion:f.dead?null:{t:this.age,moving:f.moving,phase,heavy,
                 act:hitAge<.25?'hurt':mc===4?null:f.wind?'windup':f.pose==='attack'?'attack':null,actAge:hitAge<.25?hitAge:f.e.clock},
-              sheet:mc!==null?this.motionSheets[kind]:boss?(rage&&f.pose!=='rage'?this.bossRage:this.bossSheet):bare?bare:this.enemySheets?.[kind],
+              sheet:mc!==null?this.motionSheets[kind]:boss?(rage&&f.pose!=='rage'?this.bossRage:this.bossSheet):bare?bare:own??this.enemySheets?.[kind],
               cell:mc,scale:f.scale,tile:boss?BOSS_TILE:TILE});
             if (f.e.def.boss) this.paintBossExtras(f,game);
             this.paintWeapon(f,game);
@@ -2011,7 +2155,7 @@ export class SpriteScene {
     const baseLights=this.city.lights(width,height,unit,clockTime);
     this.fireLights=baseLights;
     this.paintContactShadows();
-    this.ring(player.x,player.y,unit*.26,'#a6e1bd',.55);
+    this.groundMark(player.x,player.y,unit*.26,'#a6e1bd',.55);
     if(roam) this.city.paintMarker(ctx,width,height,unit,clockTime);
     this.paintStreetGround(clockTime);
     // Trùm to gấp đôi đứng sát tường cổng: vẽ sau mọi đồ vật để tường không che nửa người,
@@ -2037,6 +2181,11 @@ export class SpriteScene {
     lights.push({x:player.x,y:player.y,sx:player.x,sy:player.y,r:unit*2.6,power:.75,color:[170,200,255],hero:true});
     for (const f of foes) if (!f.dead) lights.push({x:f.at.x,y:f.at.y,sx:f.at.x,sy:f.at.y,r:unit*1.4,power:.5,color:[255,120,80],hero:true});
     lights.push(...this.streetLights(clockTime));
+    // Máy phát vẽ tay có đèn: hắt ánh vàng xuống sân khi khởi động ≥ 50%, ánh đỏ yếu khi còn tắt.
+    if (this.stage2Field?.active&&this.hand.generator) {
+      const gs=this.city.screen(this.stage2Field.generatorPos,width,height,unit), lit=(this.stage2Field.progress??0)>=50;
+      lights.push({x:gs.x,y:gs.y,sx:gs.x,sy:gs.y-unit*.9,r:unit*(lit?3.4:1.6),power:lit?.9:.35,color:lit?[255,210,110]:[255,90,70]});
+    }
     const foeAt=new Map(foes.map(f=>[f.e.uid,f.at]));
     const effectAt=ef=>ef.style.target==='enemy'?(foeAt.get(ef.uid)??enemy??player):player;
     for (const ef of this.effects) {
@@ -2048,10 +2197,10 @@ export class SpriteScene {
     this.paintEmbers();
     this.paintStreetOverlay(clockTime,effectDt);
 
-    if(guarded) this.ring(player.x,player.y-unit*.45,unit*.38,'#7befff',.7,1.4);
+    if(guarded) this.groundMark(player.x,player.y-unit*.45,unit*.38,'#7befff',.7,1.4);
     // Tấm chắn ion đang bật: bong bóng xanh quanh Ronaldo. Pin quá tải: vòng vàng chạy dưới chân.
-    if(!roam&&playing&&game.ionActive) this.ring(player.x,player.y-unit*.5,unit*(.52+.03*Math.sin(clockTime*6)),'#8fe8ff',.75,2.4);
-    if(!roam&&playing&&game.overcharged) this.ring(player.x,player.y,unit*(.42+.06*Math.sin(clockTime*9)),'#ffd95a',.65,2);
+    if(!roam&&playing&&game.ionActive) this.groundMark(player.x,player.y-unit*.5,unit*(.52+.03*Math.sin(clockTime*6)),'#8fe8ff',.75,2.4);
+    if(!roam&&playing&&game.overcharged) this.groundMark(player.x,player.y,unit*(.42+.06*Math.sin(clockTime*9)),'#ffd95a',.65,2);
     // Lúc đi bộ không vẽ tên hay thanh máu đầy trên đầu ai; chỉ trong trận mới có thanh máu.
     if(!roam&&playing) {
       this.paintName(player,'',game.hp/game.maxHp,'#9ff0b8',guarded);
@@ -2082,13 +2231,20 @@ export class SpriteScene {
     const out=[];
     const gs=this.city.screen(g,width,height,unit), ps=this.city.screen(pl,width,height,unit);
     out.push({id:'__plinth',minX:pl.x-.6,maxX:pl.x+.6,minY:pl.y-.6,maxY:pl.y+.6,sortY:ps.y-unit*.6,draw:()=>{
+      const art=this.hand.plinth;
+      if (art) {
+        const w=unit*HAND_SIZE.plinth, h=w*art.height/art.width, [ax,ay]=HAND_SIZE.plinthAnchor;
+        ctx.drawImage(art,ps.x-w*ax,ps.y-h*ay,w,h);
+        return;
+      }
       ctx.save();
       ctx.fillStyle='rgba(120,128,140,.55)'; ctx.strokeStyle='#ffc94a'; ctx.lineWidth=Math.max(1.5,unit*.02);
       ctx.beginPath(); ctx.ellipse(ps.x,ps.y,unit*.62,unit*.3,0,0,Math.PI*2); ctx.fill(); ctx.setLineDash([unit*.08,unit*.06]); ctx.stroke();
       ctx.restore();
     }});
-    out.push({id:'__generator',minX:g.x-.7,maxX:g.x+.7,minY:g.y-.7,maxY:g.y+.7,sortY:gs.y,draw:()=>{
+    out.push({id:'__generator',minX:g.x-1,maxX:g.x+1,minY:g.y-1,maxY:g.y+1,sortY:gs.y,draw:()=>{
       const hp=game.generator/game.generatorMax, t=this.age;
+      if (this.hand.generator&&this.handMeta.generator) return this.paintGenerator(game,gs,hp,t);
       const w=unit*1.15, h=unit*1.25, x=gs.x, y=gs.y;
       ctx.save();
       ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x,y,w*.7,w*.28,0,0,Math.PI*2); ctx.fill();
@@ -2114,8 +2270,45 @@ export class SpriteScene {
     }});
     return out;
   }
+  // Máy phát vẽ tay: 3 mức hư × đèn tắt/sáng (hand-art.js generatorCell). Thêm chút sống động bằng hình vẽ tay sẵn có:
+  // lõi chập chờn khi hư, tia điện (fx-tia-dien) lúc tóe lửa, cụm khói (fx-khoi-nho) bay lên khi khói đen.
+  paintGenerator(game,gs,hp,t) {
+    const {ctx,unit}=this, meta=this.handMeta.generator, field=this.stage2Field;
+    const {col,row}=generatorCell(hp,field.progress??0);
+    const w=unit*HAND_SIZE.generator, x=gs.x, y=gs.y;
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(x,y-w*.02,w*.55,w*.2,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    this.drawCell(this.hand.generator,meta,col,row,x,y,w);
+    const [cx,cy]=HAND_SIZE.generatorCore, core={x:x+cx*w,y:y+cy*w};
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    if (row===1) {
+      const flick=col===0?.55+.08*Math.sin(t*3):col===1?.35+.3*Math.abs(Math.sin(t*17)):.2+.35*Math.abs(Math.sin(t*6));
+      ctx.globalAlpha=flick;
+      ctx.drawImage(this.glowSprite([255,200,80]),core.x-unit*.55,core.y-unit*.55,unit*1.1,unit*1.1);
+    }
+    const bolt=this.fxArt?.tesla;
+    if (col===1&&bolt&&!this.reduced&&Math.sin(t*23)>.55) {
+      const bw=unit*.42, bh=bw*bolt.height/bolt.width, side=Math.sin(t*5)>0?1:-1;
+      ctx.globalAlpha=.9; ctx.translate(x+side*w*.3,y-w*.42); ctx.rotate(side*.5);
+      ctx.drawImage(bolt,-bw/2,-bh/2,bw,bh);
+    }
+    ctx.restore();
+    const puff=this.hand.puff;
+    if (col===2&&puff&&!this.reduced) {
+      ctx.save();
+      for (let i=0;i<3;i++) {
+        const k=(t*.45+i/3)%1, s=unit*(.35+k*.7), ph=s*puff.height/puff.width;
+        ctx.globalAlpha=.55*(1-k)*Math.min(1,k*4);
+        ctx.drawImage(puff,x+w*.18+Math.sin(i*2+t)*unit*.12-s/2,y-w*.62-k*unit*1.4-ph/2,s,ph);
+      }
+      ctx.restore();
+    }
+  }
   // XE PHÁO ĐIỆN TỪ vẽ tạm bằng code (đồ họa Flow ở đợt code 5): xích, thân, tháp pháo, càng ủi, két tản nhiệt.
   paintTruck(f,game) {
+    if (this.hand.truck&&this.handMeta.truck) return this.paintTruckArt(f,game);
     const {ctx,unit}=this, e=f.e, t=this.age;
     const x=f.at.x, y=f.at.y, w=unit*1.45, h=unit*.7;
     const dead=f.dead, open=!dead&&game.time<e.radiatorUntil, charge=e.state==='charge';
@@ -2192,6 +2385,57 @@ export class SpriteScene {
     ctx.restore();
     if (!dead&&game.time<e.staggerUntil) this.ring(x,y-h*.5,unit*.9,'#bfe8ff',.5,2);
   }
+  // Xe pháo vẽ tay (xe-phao.webp, 6 khung theo truckCell): ánh két tản nhiệt, nòng nạp điện, xác cháy, hơi nòng quá nhiệt.
+  paintTruckArt(f,game) {
+    const {ctx,unit}=this, e=f.e, t=this.age, meta=this.handMeta.truck;
+    const w=unit*HAND_SIZE.truck, left=f.flip!==false, dir=left?-1:1;
+    const dead=f.dead, open=!dead&&game.time<e.radiatorUntil, charge=e.state==='charge';
+    const shake=charge||open&&game.time-(e.radiatorUntil-2.5)<.25?Math.sin(t*60)*unit*.03:0;
+    const cell=truckCell(e,game.time);
+    // pha 2 xe áp sát: hình vẽ tay to hơn hình tạm, lùi thêm 0,2 bề ngang để lưỡi ủi không che Ronaldo
+    const x=f.at.x+shake-dir*(e.truckPhase===2?w*.2:0), y=f.at.y;
+    ctx.save();
+    ctx.globalAlpha=f.opacity??1;
+    ctx.fillStyle='rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(x,y-w*.02,w*.58,w*.17,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    this.drawCell(this.hand.truck,meta,cell%3,Math.floor(cell/3),x,y,w,{flip:left});
+    const wind=!dead&&e.state==='windup'&&e.seq, color=wind?e.seq[e.seqIndex]:null;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    if (open) {
+      const [rx,ry]=HAND_SIZE.truckRadiator, r=unit*.75;
+      ctx.globalAlpha=.45+.35*Math.abs(Math.sin(t*10));
+      ctx.drawImage(this.glowSprite([255,120,40]),x+dir*rx*w-r,y+ry*w-r,r*2,r*2);
+    }
+    if (wind&&e.truckPhase===1) {
+      const [mx,my]=HAND_SIZE.truckAimMuzzle, pk=Math.min(1,e.clock/e.windup), r=unit*(.3+.3*pk);
+      ctx.globalAlpha=.35+.6*pk;
+      ctx.drawImage(this.glowSprite(color==='bullet'?[255,80,90]:[255,200,70]),x+dir*mx*w-r,y+my*w-r,r*2,r*2);
+    }
+    if (dead) {
+      ctx.globalAlpha=.3+.25*Math.abs(Math.sin(t*7));
+      ctx.drawImage(this.glowSprite([255,110,40]),x-w*.3,y-w*.55,w*.6,w*.45);
+    }
+    ctx.restore();
+    const steam=this.fxArt?.steam;
+    if (e.truckPhase===2&&!dead&&steam&&!this.reduced) {
+      const [mx,my]=HAND_SIZE.truckMuzzle;
+      for (let i=0;i<3;i++) {
+        const k=(t*.8+i/3)%1, sw=unit*(.25+k*.4), sh=sw*steam.height/steam.width;
+        ctx.save(); ctx.globalAlpha=.4*(1-k);
+        ctx.drawImage(steam,x+dir*mx*w*.8-sw/2+Math.sin(i*3+t)*unit*.05,y+my*w-k*unit*.7-sh*.8,sw,sh);
+        ctx.restore();
+      }
+    }
+    if (!dead&&game.time<e.staggerUntil) this.groundMark(x,y,w*.6,'#bfe8ff',.6,2);
+  }
+  // Miệng nòng xe trên màn hình: hình vẽ tay thì lấy theo số đo trong hình (nòng giơ cao lúc ngắm).
+  truckMuzzle(f) {
+    if (!(this.hand.truck&&this.handMeta.truck)) return {x:f.at.x-this.unit*.78,y:f.at.y-this.unit*.67};
+    const w=this.unit*HAND_SIZE.truck, dir=f.flip!==false?-1:1;
+    const [mx,my]=f.e.state==='windup'&&f.e.truckPhase===1?HAND_SIZE.truckAimMuzzle:HAND_SIZE.truckMuzzle;
+    return {x:f.at.x+dir*mx*w,y:f.at.y+my*w};
+  }
   // Đạn lớn: vòng báo to quanh nòng xe và quanh Ronaldo; khói nổ che nửa sân khi xe nổ.
   paintTruckFx(game,foes,player,muzzle,chest) {
     const {ctx,unit,width,height}=this;
@@ -2199,10 +2443,12 @@ export class SpriteScene {
       const e=f.e;
       if (f.dead||!e.def.truck||e.state!=='windup'||e.truckPhase!==1||e.seq?.[0]!=='yellow') continue;
       const p=Math.max(0,Math.min(1,e.clock/e.windup)), m=muzzle(f);
-      ctx.globalAlpha=.4+.6*p; ctx.strokeStyle='#ffc94a'; ctx.lineWidth=2+p*3.5; ctx.setLineDash([unit*.16,unit*.08]);
-      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(chest.x,chest.y); ctx.stroke(); ctx.setLineDash([]);
       // vòng thu hẹp to, khép lại đúng lúc bắn
       const r=unit*(.35+1.5*(1-p));
+      if (this.handBeam(m,chest,unit*(.12+.2*p),null,.45+.55*p)&&this.frontRing('ringInner',m.x,m.y,unit*.35,'#fffaeb',.75)
+          &&this.frontRing('ring',m.x,m.y,r,'#ffc94a',.5+.5*p)) continue;
+      ctx.globalAlpha=.4+.6*p; ctx.strokeStyle='#ffc94a'; ctx.lineWidth=2+p*3.5; ctx.setLineDash([unit*.16,unit*.08]);
+      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(chest.x,chest.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle='rgba(255,250,235,.6)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(m.x,m.y,unit*.35,0,Math.PI*2); ctx.stroke();
       ctx.strokeStyle='#ffc94a'; ctx.lineWidth=Math.max(3,unit*.05); ctx.beginPath(); ctx.arc(m.x,m.y,r,0,Math.PI*2); ctx.stroke();
       ctx.globalAlpha=1;
@@ -2220,6 +2466,27 @@ export class SpriteScene {
           ctx.globalCompositeOperation='source-over';
         }
         const fade=age<5?1:1-(age-5)/2;
+        const boom=this.hand.boom, smokes=[this.hand.smokeA,this.hand.smokeB].filter(Boolean);
+        if (boom&&smokes.length) {
+          // quả nổ vẽ tay phồng lên rồi tắt trong 0,8 giây, sau đó 12 cụm khói vẽ tay lan rộng che nửa sân
+          if (age<.8) {
+            const s=unit*(1.6+age*3.2), k=1-age/.8;
+            ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=k;
+            ctx.drawImage(boom,c.x-s/2,c.y-unit*1.1-s/2,s,s*boom.height/boom.width);
+            ctx.globalCompositeOperation='source-over';
+          }
+          for (let i=0;i<12;i++) {
+            const img=smokes[i%smokes.length], a=i*2.39, rr=unit*(1.1+(i%5)*.5)*(1+Math.min(age,3)*.25);
+            const sx=c.x+Math.cos(a)*rr*1.6, sy=c.y+Math.sin(a)*rr*.7-Math.min(age,4)*unit*.15;
+            const sz=unit*(2.2+(i%3)*.7)*(1+Math.min(age,4)*.18);
+            ctx.globalAlpha=.85*fade*Math.min(1,age*2.5);
+            ctx.save(); ctx.translate(sx,sy); if (i%2) ctx.scale(-1,1);
+            ctx.drawImage(img,-sz/2,-sz*.6,sz,sz*img.height/img.width);
+            ctx.restore();
+          }
+          ctx.globalAlpha=1;
+          return;
+        }
         // khói sáng hơn khói phố (được lửa nổ chiếu) để nổi trên nền đêm
         this.truckSmoke??=radialSprite(64,[[0,'rgba(190,178,165,.8)'],[.5,'rgba(130,120,112,.5)'],[1,'rgba(80,76,72,0)']]);
         for (let i=0;i<14;i++) {
@@ -2237,15 +2504,18 @@ export class SpriteScene {
   paintStage2(game,foes,player) {
     const field=this.stage2Field, {ctx,unit,width,height}=this;
     const chest={x:player.x,y:player.y-unit*ACTOR*.5};
-    const muzzle=f=>f.e.def.truck?{x:f.at.x-unit*.78,y:f.at.y-unit*.67}:({x:f.at.x+(f.flip===false?1:-1)*f.size*.45,y:f.at.y-f.size*.55});
+    const muzzle=f=>f.e.def.truck?this.truckMuzzle(f):({x:f.at.x+(f.flip===false?1:-1)*f.size*.45,y:f.at.y-f.size*.55});
     const byUid=new Map(foes.map(f=>[f.e.uid,f]));
     ctx.save();
     for (const f of foes) {
       if (f.dead||!f.e.def.cannon||f.e.state!=='windup') continue;
       const p=Math.max(0,Math.min(1,f.e.clock/f.e.windup)), m=muzzle(f);
-      ctx.globalAlpha=.35+.6*p; ctx.strokeStyle='#ffc94a'; ctx.lineWidth=1+p*2.4; ctx.setLineDash([unit*.12,unit*.07]);
-      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(chest.x,chest.y); ctx.stroke();
-      ctx.setLineDash([]); ctx.globalCompositeOperation='lighter';
+      if (!this.handBeam(m,chest,unit*(.07+.12*p),null,.4+.6*p)) {
+        ctx.globalAlpha=.35+.6*p; ctx.strokeStyle='#ffc94a'; ctx.lineWidth=1+p*2.4; ctx.setLineDash([unit*.12,unit*.07]);
+        ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(chest.x,chest.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.globalAlpha=.35+.6*p; ctx.globalCompositeOperation='lighter';
       ctx.drawImage(this.glowSprite([255,200,70]),m.x-unit*.3,m.y-unit*.3,unit*.6,unit*.6);
       ctx.globalCompositeOperation='source-over';
     }
@@ -2257,13 +2527,35 @@ export class SpriteScene {
       const x=a.x+(b.x-a.x)*k, y=a.y+(b.y-a.y)*k-Math.sin(k*Math.PI)*unit*.25;
       ctx.globalAlpha=1; ctx.globalCompositeOperation='lighter';
       const big=pr.big?2:pr.bounce?.7:1;   // đạn lớn của xe to gấp đôi, viên bật ngược nhỏ
+      const orb=this.hand[projectileArt(pr)];
+      if (orb) {
+        // quả cầu năng lượng vẽ tay, đuôi lửa quay ngược hướng bay; đầu quả cầu ở 78% bề ngang hình
+        const ang=Math.atan2((b.y-a.y)-Math.cos(k*Math.PI)*Math.PI*unit*.25,b.x-a.x);
+        const oh=unit*(pr.big?.62:.34)*(pr.bounce?.7:1), ow=oh*orb.width/orb.height;
+        ctx.drawImage(this.glowSprite(pr.back?[90,180,255]:[255,205,70]),x-unit*.25*big,y-unit*.25*big,unit*.5*big,unit*.5*big);
+        ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.drawImage(orb,-ow*.78,-oh/2,ow,oh); ctx.restore();
+        ctx.globalCompositeOperation='source-over';
+        continue;
+      }
       ctx.drawImage(this.glowSprite(pr.back?[90,180,255]:[255,205,70]),x-unit*.32*big,y-unit*.32*big,unit*.64*big,unit*.64*big);
       ctx.globalCompositeOperation='source-over';
       ctx.fillStyle=pr.back?'#bfe6ff':'#fff1b0'; ctx.beginPath(); ctx.arc(x,y,unit*.07*big,0,Math.PI*2); ctx.fill();
     }
     const gs=this.city.screen(field.generatorPos,width,height,unit);
+    const mineArt=this.hand.mineOff&&this.hand.mineOn;
     game.mines.forEach((mi,i)=>{
       const left=Math.max(0,mi.explodeAt-game.time), on=Math.sin(this.age*(8+(4-left)*6))>0;
+      if (mineArt) {
+        // mìn vẽ tay dán ở chân máy phát, đèn đỏ nháy nhanh dần; còn đúng con số đếm ngược để đọc kịp
+        const img=on?this.hand.mineOn:this.hand.mineOff, mw=unit*HAND_SIZE.mine, mh=mw*img.height/img.width;
+        const x=gs.x-unit*.12+i*unit*.34, y=gs.y-unit*.06;
+        ctx.globalAlpha=1; ctx.drawImage(img,x-mw/2,y-mh*.8,mw,mh);
+        if (on) { ctx.globalCompositeOperation='lighter'; ctx.drawImage(this.glowSprite([255,50,40]),x-unit*.3,y-mh*.5-unit*.3,unit*.6,unit*.6); ctx.globalCompositeOperation='source-over'; }
+        ctx.font=`900 ${Math.round(Math.max(12,unit*.18))}px "Barlow Condensed", sans-serif`; ctx.textAlign='center';
+        ctx.lineWidth=3.5; ctx.strokeStyle='#140c08'; const txt=left.toFixed(1);
+        ctx.strokeText(txt,x,y-mh*.95); ctx.fillStyle='#ff6a4a'; ctx.fillText(txt,x,y-mh*.95);
+        return;
+      }
       const x=gs.x-unit*.3+i*unit*.3, y=gs.y-unit*.25;
       ctx.globalAlpha=1; ctx.fillStyle=on?'#ff3a2a':'#6a1410'; ctx.beginPath(); ctx.arc(x,y,unit*.1,0,Math.PI*2); ctx.fill();
       ctx.font=`900 ${Math.round(Math.max(12,unit*.2))}px "Barlow Condensed", sans-serif`; ctx.textAlign='center';
@@ -2274,6 +2566,8 @@ export class SpriteScene {
       if (f.dead||!f.e.def.saboteur||f.e.state!=='run'||f.e.laneX<5.5) continue;
       if (Math.sin(this.age*12)<0) continue;
       const x=f.at.x, y=f.at.y-f.size*1.05;
+      const arrow=this.hand.arrow;
+      if (arrow) { const ah=unit*HAND_SIZE.arrow, aw=ah*arrow.width/arrow.height; ctx.drawImage(arrow,x-aw/2,y-ah*.75,aw,ah); continue; }
       ctx.fillStyle='#ff3a2a'; ctx.beginPath(); ctx.moveTo(x-unit*.16,y-unit*.12); ctx.lineTo(x+unit*.16,y-unit*.12); ctx.lineTo(x,y+unit*.08); ctx.fill();
     }
     ctx.restore();

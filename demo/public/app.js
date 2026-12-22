@@ -1639,6 +1639,7 @@ function stage2Frame(now,dt){
   if(mode==='camera'&&game.phase==='playing'&&now-lastValid>800)pause('Camera mất dấu bàn tay. Đưa tay vào khung rồi chọn Tiếp tục.');
   if(!document.hidden&&!title.visible)game.tick(dt);
   s2.field.step(scene.city.player,game);
+  s2.field.progress=r.progress;   // máy phát vẽ tay bật đèn khi khởi động ≥ 50% (kịch bản 5.2)
   for(const event of game.drainEvents()){
     scene.event(event);beep(event.power?'power':event.type);
     if(event.type==='introColor')showBigHint(event.color);
