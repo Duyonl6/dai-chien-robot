@@ -1,0 +1,124 @@
+/* Kiểu B đợt 2: các bảng và thanh trong trận còn kiểu hộp phẳng (bang-b.js gắn body.bang-b; ?bang=cu xem bản cũ).
+   Bảng giữa màn (bắt đầu, tạm dừng, đồng bộ camera, thua, thắng, chọn ở cổng), dòng lời AN, nhãn lựa chọn,
+   thanh dưới, hàng phím, bàn phím WASD trên màn, khung camera bên phải. Dùng bộ assets/ui + bộ đàm của Trạm. */
+
+/* ---------- Bảng giữa màn: khung sắt bộ giao diện, AN nói qua bộ đàm cầm tay ---------- */
+body.bang-b .overlay{display:flex;align-items:flex-end;justify-content:center;padding:0 16px clamp(118px,16vh,170px);
+  background:radial-gradient(ellipse 75% 65% at 50% 80%,#0a060330 0,#050302a6 72%,#030201d9 100%)}
+body.bang-b .overlay.hidden{display:none}
+body.bang-b .overlay-card{position:relative;width:min(900px,100%);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"eye act" "title act" "text act" "foot act" "choice choice";column-gap:22px;align-items:start;
+  padding:2px 10px 4px;background:none;border:solid transparent;border-width:22px;border-image:url(./assets/ui/frame.webp) 74 fill / 22px round;
+  border-radius:0;box-shadow:0 18px 50px #000d}
+body.bang-b .overlay.with-radio .overlay-card{grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"radio eye act" "radio title act" "radio text act" "radio foot act" "radio choice choice"}
+body.bang-b .overlay-card:has(#choiceButtons:not(.hidden)){width:min(980px,100%)}
+body.bang-b .overlay.with-radio .overlay-card:has(#choiceButtons:not(.hidden)){grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"radio eye" "radio title" "radio text" "radio choice" "radio foot"}
+body.bang-b .overlay-card>.ov-radio{display:none}
+body.bang-b .ov-radio{position:relative;width:105px;height:200px;flex:none}
+body.bang-b .ov-radio>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #000c);pointer-events:none}
+body.bang-b .overlay.with-radio .overlay-card>.ov-radio{display:block;grid-area:radio;align-self:start;margin:-70px 0 -12px -8px}
+/* Tranh AN cầm bộ đàm bàn: chỉ lấy khuôn mặt đặt vào màn bộ đàm cầm tay, ngả màu ấm như ở Trạm */
+body.bang-b .ov-radio .ov-screen{position:absolute;left:21.5%;top:30%;width:58%;height:25.2%;overflow:hidden;border-radius:2px}
+body.bang-b #overlay .ov-radio .ov-screen .an-portrait{display:block;position:absolute;left:-42%;top:-72%;width:196%;height:auto;aspect-ratio:1;
+  max-width:none;object-fit:fill;float:none;margin:0;filter:sepia(.55) saturate(.8) brightness(.95) contrast(1.05)}
+body.bang-b .overlay .eyebrow{grid-area:eye;margin:0 0 2px;font:600 13px var(--ui-font);letter-spacing:.02em;text-transform:none;color:var(--bronze)}
+body.bang-b .overlay h2{grid-area:title;margin:0 0 6px;font:800 30px/1.08 var(--title-font);letter-spacing:0;color:var(--gold);text-shadow:0 2px 0 #000}
+body.bang-b .overlay p{grid-area:text;margin:0;font:600 16px/1.35 var(--ui-font);color:#e8d5ad;max-width:62ch}
+body.bang-b .overlay small#overlayFoot{grid-area:foot;margin:8px 0 0;font:500 14px/1.4 var(--ui-font);color:#c9b48f}
+body.bang-b .overlay #startChoices,body.bang-b .overlay #overlayAction{grid-area:act;align-self:center}
+body.bang-b .overlay #startChoices{display:flex;flex-direction:column;gap:6px;margin:0}
+body.bang-b .overlay #startChoices.hidden{display:none}
+/* .primary/.secondary cũ đặt border 1px (xoá mất border-image) nên đặt lại khung nút của bộ giao diện */
+body.bang-b .overlay .plate,body.bang-b .stage-bottom .plate,body.bang-b .key-controls .plate,body.bang-b .side-bottom .plate,body.bang-b .sidebar .plate{
+  background:none;border-radius:0;box-shadow:none;border:solid transparent;border-width:13px 18px;border-image:url(./assets/ui/btn.webp) 34 44 fill / 13px 18px stretch;
+  color:#e8d5ad;font-family:var(--ui-font);font-weight:800;text-shadow:0 2px 0 #000}
+body.bang-b .overlay .plate{width:auto;min-width:230px;min-height:48px;padding:0 8px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+body.bang-b .overlay .plate span{color:var(--gold)}
+body.bang-b .plate:not(:disabled):hover,body.bang-b .plate:focus-visible,body.bang-b .plate.active{border-image-source:url(./assets/ui/btn-hover.webp);color:#ffe7b5;outline:none;filter:none}
+body.bang-b .plate:not(:disabled):active{border-image-source:url(./assets/ui/btn-press.webp)}
+body.bang-b .plate:disabled{filter:grayscale(.7) brightness(.7);opacity:1}
+
+/* Chọn ở cổng: hai tấm tranh (Flow) cùng nét cảnh, số phím ở góc, viền sáng ấm khi đang chọn */
+body.bang-b #choiceButtons{grid-area:choice;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0 2px}
+body.bang-b #choiceButtons.hidden{display:none}
+body.bang-b #choiceButtons .choice-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;min-height:0;
+  background:#120c07;border:solid transparent;border-width:14px;border-image:url(./assets/ui/frame.webp) 74 fill / 14px round;border-radius:0;outline:none;
+  box-shadow:0 10px 22px #000a;transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}
+body.bang-b #choiceButtons .choice-card .cc-art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin:0 0 8px;box-shadow:0 0 0 1px #6b5536,0 2px 8px #000c;
+  filter:brightness(.72) saturate(.85);transition:filter .2s}
+body.bang-b #choiceButtons .choice-card b{display:flex;align-items:center;gap:8px;margin:0 2px 3px;font:800 17px/1.15 var(--title-font);color:var(--gold);text-shadow:0 2px 0 #000}
+body.bang-b #choiceButtons .choice-card b kbd{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:0;
+  background:url(./assets/ui/slot.webp) center/100% 100%;font:800 14px var(--ui-font);color:#ffe7b5;box-shadow:none}
+body.bang-b #choiceButtons .choice-card span{margin:0 2px 2px;font:600 15px/1.3 var(--ui-font);color:#e3d0a8}
+body.bang-b #choiceButtons .choice-card.sel,body.bang-b #choiceButtons .choice-card:hover,body.bang-b #choiceButtons .choice-card:focus-visible{
+  outline:none;transform:translateY(-4px);filter:drop-shadow(0 0 10px #ffb45c66)}
+body.bang-b #choiceButtons .choice-card.sel .cc-art,body.bang-b #choiceButtons .choice-card:hover .cc-art{filter:none}
+
+/* ---------- Dòng lời AN giữa trận (feedback) và nhãn lựa chọn ---------- */
+body.bang-b .feedback{border:solid transparent;border-width:10px 16px;border-image:url(./assets/ui/plaque.webp) 36 46 fill / 10px 16px stretch;border-radius:0;
+  background:none;box-shadow:0 8px 18px #000b;padding:0 6px;font:600 16px/1.3 var(--ui-font);color:#f0dfba;letter-spacing:0}
+body.bang-b .feedback.transmitting{padding:0 8px 0 0;gap:10px}
+body.bang-b .feedback.transmitting .an-portrait{width:46px;height:46px;margin:-6px 0 -6px -4px;border-radius:50%;background:#1a120b;
+  box-shadow:0 0 0 2px #a87632,0 0 0 4px #2b1a0b;filter:sepia(.5) saturate(.8)}
+body.bang-b .choice-badge{border:solid transparent;border-width:8px 12px;border-image:url(./assets/ui/plaque.webp) 36 46 fill / 8px 12px stretch;border-radius:0;
+  background:none;padding:0 2px;font:700 12px var(--ui-font);letter-spacing:.02em;color:var(--gold);text-shadow:0 1px 0 #000}
+body.bang-b .core-count{color:var(--gold);font-style:normal}
+body.bang-b .core-count .core-ico{width:14px;height:14px;vertical-align:-2px;margin-right:2px}
+body.bang-b .bar i{box-shadow:0 0 6px #9fd27a44}
+body.bang-b .toast em{letter-spacing:.02em}
+body.bang-b .skill span{letter-spacing:.02em}
+
+/* ---------- Thanh dưới: mép sắt của khung, nút là tấm nút của bộ giao diện ---------- */
+body.bang-b .stage-bottom{background:linear-gradient(#1d150d,#0e0906);border:solid transparent;border-width:10px 0 0;
+  border-image:url(./assets/ui/frame.webp) 74 74 0 / 10px 0 0 / 0 stretch;padding:0 14px 2px}
+body.bang-b .stage-bottom .plate{min-height:36px;padding:0 4px;font-size:12px;border-width:10px 14px;border-image-width:10px 14px;line-height:1.1}
+body.bang-b .stage-bottom kbd,body.bang-b .key-controls kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;margin-left:5px;border:0;border-radius:0;
+  background:url(./assets/ui/slot.webp) center/100% 100%;font:800 11px var(--ui-font);color:#ffe7b5;letter-spacing:0;box-shadow:none}
+body.bang-b .stage-bottom #modeLabel{font:600 12px var(--ui-font);letter-spacing:.02em;color:#b7a582}
+body.bang-b #clock{font:700 15px var(--ui-font);color:#e8d5ad;letter-spacing:.02em}
+body.bang-b footer{background:#0e0906;border-top:1px solid #3a2a18}
+body.bang-b .key-controls{gap:6px}
+body.bang-b .key-controls .plate{min-height:40px;padding:0 3px;font-size:13px;text-transform:none;letter-spacing:.02em;border-width:10px 13px;border-image-width:10px 13px}
+body.bang-b .key-controls .plate kbd{margin:0 5px 0 0}
+
+/* Bàn phím WASD trên màn: ô phím của bộ giao diện */
+body.bang-b .walk-pad{grid-template-columns:repeat(3,38px);gap:3px}
+body.bang-b .walk-pad button{height:38px;border:0;border-radius:0;background:url(./assets/ui/slot.webp) center/100% 100%;box-shadow:0 3px 6px #000a;
+  font:800 16px var(--ui-font);color:#e8d5ad;text-shadow:0 1px 0 #000}
+body.bang-b .walk-pad button.held{background:url(./assets/ui/slot.webp) center/100% 100%;color:#2b1a0b;filter:sepia(1) saturate(3) brightness(1.5);text-shadow:none}
+body.bang-b .walk-pad span{font:600 13px var(--ui-font);color:#e3c896}
+
+/* ---------- Khung camera bên phải (chế độ cử chỉ tay) ---------- */
+/* Lúc bảng giữa màn đang mở (vd "Đưa bàn tay vào khung"), khung camera vẫn phải sáng rõ: đặt trên lớp tối, bảng chừa chỗ bên phải */
+body.bang-b[data-mode=camera]:not(.in-training) .sidebar{z-index:4}
+body.bang-b[data-mode=camera] .overlay{padding-right:262px}
+body.bang-b[data-mode=camera] .sidebar .panel{background:none;border:solid transparent;border-width:14px;border-image:url(./assets/ui/frame.webp) 74 fill / 14px round;
+  border-radius:0;box-shadow:0 10px 24px #000b;padding:0 2px}
+body.bang-b[data-mode=camera] .sidebar .panel-title h2{font:800 15px var(--title-font);letter-spacing:0;color:var(--gold);text-transform:none;text-shadow:0 2px 0 #000}
+body.bang-b .status-dot{background:#6b5536;box-shadow:none}
+body.bang-b .status-dot.good{background:#ffc46a;box-shadow:0 0 8px #ffb45c}
+body.bang-b[data-mode=camera] .camera-frame{border:0;border-radius:0;box-shadow:0 0 0 2px #6b5536,0 0 0 4px #1a120b,inset 0 0 18px #000c;background:#0d0906}
+body.bang-b #cameraPlaceholder .brackets{stroke:#c9984f}
+body.bang-b[data-mode=camera] .tracking-text{font:500 13px/1.3 var(--ui-font);color:#d6c3a0}
+body.bang-b[data-mode=camera] .camera-buttons .plate{min-height:32px;padding:0 4px;font-size:12px;letter-spacing:.02em;border-width:9px 13px;border-image-width:9px 13px}
+body.bang-b[data-mode=camera] .camera-buttons .textbutton{font:600 13px var(--ui-font);color:#e3c896}
+body.bang-b .control-group h3,body.bang-b .control-group.left-hand h3{font:700 12px var(--ui-font);letter-spacing:.02em;color:var(--bronze);margin:5px 0 2px}
+body.bang-b .control-icon{border:0;border-radius:0;background:url(./assets/ui/slot.webp) center/100% 100%;color:var(--gold);flex-basis:24px;height:24px;font-size:13px}
+body.bang-b .control b{font:700 13px/1.15 var(--ui-font);color:#f0dfba}
+body.bang-b .control p{font:500 12px/1.2 var(--ui-font);color:#b7a582}
+body.bang-b .control .cooldown{border:1px solid #6b5536;border-radius:2px;background:#1d150ecc;color:#e3b96a;font:700 10px var(--ui-font);letter-spacing:0;padding:0 4px}
+
+@media (max-width:760px){
+  body.bang-b .overlay{padding-bottom:96px}
+  body.bang-b .overlay-card,body.bang-b .overlay.with-radio .overlay-card{grid-template-columns:1fr;grid-template-areas:"eye" "title" "text" "act" "foot" "choice"}
+  body.bang-b .overlay.with-radio .overlay-card:has(#choiceButtons:not(.hidden)){grid-template-columns:1fr;grid-template-areas:"eye" "title" "text" "choice" "foot"}
+  body.bang-b .overlay.with-radio .overlay-card>.ov-radio{display:none}
+  body.bang-b #choiceButtons{grid-template-columns:1fr}
+  body.bang-b .overlay h2{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){body.bang-b #choiceButtons .choice-card{transition:none}}
+/* Nút trong thanh dưới có luật cũ theo id (padding, viền xanh ngọc khi bật lớp bản đồ) */
+body.bang-b .stage-bottom #menuBtn,body.bang-b #routeBtn,body.bang-b #layersBtn,body.bang-b #invBtn,body.bang-b #pauseBtn{min-height:36px;padding:0 4px;font-size:12px}
+body.bang-b #layersBtn[aria-pressed="true"]{color:#ffe7b5;background:none;border-image-source:url(./assets/ui/btn-hover.webp)}

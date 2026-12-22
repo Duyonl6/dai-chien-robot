@@ -8,6 +8,26 @@ export function panelsBWanted(search = globalThis.location?.search ?? '') {
 }
 
 // 4 vật phẩm bán ở trạm có biểu tượng vẽ lại cùng nét (assets/tram/do-*.webp).
+// Trạm AN ngoài bản đồ (sprite-scene.js gọi): kiểu B đổi đèn xanh + vòng nét đứt xanh sang quầng đèn ấm cho khớp bảng.
+const B_ON = panelsBWanted();
+export const STATION_GLOW = B_ON
+  ? {light: [255, 186, 104], label: '#ffd58a', mini: '#ffc46a'}
+  : {light: [120, 255, 170], label: '#9dffc4', mini: '#4dff9e'};
+export function paintStationRing(ctx, x, y, rx, ry, b = B_ON) {
+  ctx.save();
+  if (b) {
+    // Quầng đèn ấm hắt xuống nền + viền chấm mờ để vẫn thấy vùng ghé trạm
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+    g.addColorStop(0, 'rgba(255,190,110,.3)'); g.addColorStop(.65, 'rgba(255,160,80,.16)'); g.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,196,120,.72)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+  } else {
+    ctx.strokeStyle = 'rgba(120,255,170,.75)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+  }
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
 export const REDRAWN_ITEMS = Object.freeze(['sua-chua', 'emp', 'pin-qua-tai', 'chan-ion']);
 export const iconSrc = (name, b) => b && REDRAWN_ITEMS.includes(name) ? `./assets/tram/do-${name}.webp` : `./assets/icons/${name}.webp`;
 export const coresHtml = (n, b) => b
@@ -83,9 +103,33 @@ function watchCards(doc) {
 }
 
 // Gọi một lần ở đầu app.js, TRƯỚC khi app.js gắn onclick cho các nút trong hai bảng.
+// Đợt 2: bảng giữa màn, dòng lời AN, thanh dưới, hàng phím, khung camera. Chỉ thêm lớp và bọc phần tử, giữ nguyên id và chữ của index.html.
+export const PLATE_IDS = ['overlayAction', 'cameraStart', 'keyboardStart', 'menuBtn', 'pauseBtn', 'layersBtn', 'routeBtn', 'invBtn', 'connectCameraBtn', 'calibrateBtn'];
+export const CHOICE_ART = {chooseEngineers: './assets/giao-dien/cong-ky-su.webp', chooseCivilians: './assets/giao-dien/cong-dan.webp'};
+export function dressChrome(doc = document) {
+  doc.body.classList.add('bang-b');
+  const overlay = doc.getElementById('overlay'), card = overlay?.querySelector('.overlay-card');
+  const face = card?.querySelector(':scope > .an-portrait');
+  if (card && face) {
+    const radio = doc.createElement('div');
+    radio.className = 'tb-radio ov-radio';
+    radio.innerHTML = '<img src="./assets/tram/bo-dam.webp" alt="" draggable="false"><span class="ov-screen"></span>';
+    radio.querySelector('.ov-screen').append(face);
+    card.prepend(radio);
+  }
+  for (const id of PLATE_IDS) doc.getElementById(id)?.classList.add('plate');
+  for (const b of doc.querySelectorAll('#keyControls [data-key]')) b.classList.add('plate');
+  for (const [id, src] of Object.entries(CHOICE_ART)) {
+    const b = doc.getElementById(id);
+    if (b && !b.querySelector('.cc-art')) b.insertAdjacentHTML('afterbegin', `<img class="cc-art" src="${src}" alt="" draggable="false">`);
+  }
+}
+
 export function applyPanelsB(doc = document) {
   css(doc, './station-b.css');
   css(doc, './bang-b.css');
+  css(doc, './giao-dien-b.css');
+  dressChrome(doc);
   const inv = doc.getElementById('invPanel'), cards = doc.getElementById('cardPick');
   inv.classList.add('tram-b', 'kho-b'); inv.innerHTML = KHO_HTML;
   cards.classList.add('tram-b', 'the-b'); cards.innerHTML = THE_HTML;
