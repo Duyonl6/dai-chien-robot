@@ -759,12 +759,27 @@ function finishEncounter(){
 }
 function resume(){
   if(mode==='camera'&&!cameraValid)return;
+  away=false;
   clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';game.resume();hideOverlay();
 }
 function pause(reason='Tạm nghỉ một chút'){
   if(game.phase!=='playing')return;
   game.pause(reason);clearKeys();handInput.clearGestures();
   showOverlay('paused','ĐÃ TẠM DỪNG',reason,'Tiếp tục',resume);
+  $('pauseBtn').disabled=false;
+}
+// Phiếu 08: đi phố cũng tạm dừng được (Esc, rời cửa sổ; ☰ thì vốn đã dừng phố). Màn tạm dừng đặt screen='paused'
+// nên frame() không chạy phố: Ronaldo đứng yên, địch lang thang và lính tuần đứng yên, không ai kéo Ronaldo vào trận.
+function pauseStreet(reason='Tạm nghỉ một chút'){
+  if(!exploring||screen!=='game'||s2)return;
+  stopWalking();clearKeys();handInput.clearGestures();
+  showOverlay('paused','ĐÃ TẠM DỪNG',reason,'Tiếp tục',resumeStreet);
+}
+function resumeStreet(){
+  if(!exploring||screen!=='paused')return;
+  if(mode==='camera'&&!cameraValid)return;
+  away=false;
+  clearKeys();handInput.clearGestures();needsNeutral=mode==='camera';hideOverlay();
 }
 function stopCamera(reset=true){
   cameraGeneration++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
@@ -1119,7 +1134,12 @@ function keyDown(key,repeat=false){
     return;
   }
   if(game.phase==='intro'&&!repeat&&!exploring){game.skipIntro();clearKeys();return;}
-  if(key==='escape'&&!repeat){if(game.phase==='playing')pause();else if(game.phase==='paused')resume();return;}
+  if(key==='escape'&&!repeat){
+    if(game.phase==='playing')pause();
+    else if(game.phase==='paused')resume();
+    else if(exploring&&screen==='paused')resumeStreet();
+    return;
+  }
   // R ở màn kết quả: thua → đánh lại đúng chốt; thắng cả màn → chơi lại từ đầu. Đang đi giữa hai chốt thì bỏ qua.
   if(key==='r'&&!repeat&&!exploring&&game.phase==='lost'){beginGame(true);return;}
   if(key==='r'&&!repeat&&game.phase==='won'&&run.finished){beginApproach();return;}
@@ -1164,10 +1184,15 @@ function stopWalking(){
   handMove=handSneak=null;
   updateKeyboard();
 }
+// Phiếu 08: nhớ người chơi đang rời cửa sổ. Trận nào bắt đầu trong lúc đó (hết màn giới thiệu trùm, …)
+// sẽ tự tạm dừng ở frame() kế tiếp. Quay lại cửa sổ, bấm hay gõ phím là xoá cờ.
+let away=false,awayReason='';
 function loseFocus(reason){
+  away=true;awayReason=reason;
   clearKeys();
   stopWalking();
   if(game.phase==='playing')pause(reason);
+  else if(exploring)pauseStreet(reason);
 }
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.isContentEditable)return;
@@ -1184,7 +1209,10 @@ window.addEventListener('keydown',e=>{
       stopWalking();
       return;
     }
-    if(exploring&&k==='escape'){stopWalking();return;}
+    if(exploring&&k==='escape'){
+      if(!e.repeat){if(scene.city.path.length)stopWalking();else pauseStreet();}
+      return;
+    }
     if(!e.shiftKey&&k!=='shift')keys.delete('shift');
     // Chỉ các phím điều hướng liên tục, không áp dụng cho đòn lướt hoặc kỹ năng.
     if(isDirection(k)&&(exploring||(game.phase==='playing'&&mode==='keyboard'&&!k.startsWith('arrow')))){
@@ -1221,7 +1249,9 @@ window.addEventListener('keyup',e=>{
 },true);
 window.addEventListener('resize',()=>{bossBarPlaced=false;});
 window.addEventListener('blur',()=>loseFocus('Trò chơi tạm dừng khi bạn rời cửa sổ.'));
-document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.');else if(document.hasFocus())away=false;});
+window.addEventListener('focus',()=>{away=false;});
+for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{away=false;},true);
 window.addEventListener('pagehide',()=>loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.'));
 for(const b of document.querySelectorAll('[data-key]')){
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyDown(b.dataset.key);});
@@ -1255,7 +1285,12 @@ $('scene').addEventListener('click',event=>{
   const bounds=$('scene').getBoundingClientRect();
   routeFromNearby(scene.city,()=>scene.city.clickAt(event.clientX-bounds.left,event.clientY-bounds.top,bounds.width,bounds.height,scene.unit));
 });
-$('pauseBtn').onclick=()=>{if(game.phase==='playing')pause();else if(game.phase==='paused')resume();};
+$('pauseBtn').onclick=()=>{
+  if(game.phase==='playing')pause();
+  else if(game.phase==='paused')resume();
+  else if(exploring&&screen==='game')pauseStreet();
+  else if(exploring&&screen==='paused')resumeStreet();
+};
 $('soundBtn').onclick=()=>{soundOn=!soundOn;applySettings();$('soundBtn').textContent=soundOn?'🔊':'🔇';$('soundBtn').setAttribute('aria-label',`Âm thanh: ${soundOn?'bật':'tắt'}`);$('soundBtn').setAttribute('aria-pressed',String(soundOn));};
 
 // Các nút hướng trên màn hình dùng chung trục với bàn phím.
@@ -1359,7 +1394,11 @@ function frame(now){
   showWalk(walkX,walkY);
   updateStreetHint();
   if(mode==='camera'&&game.phase==='playing'&&now-lastValid>800)pause('Camera mất dấu bàn tay. Đưa tay vào khung rồi chọn Tiếp tục.');
-  game.tick(dt);
+  // Phiếu 08: người chơi đang rời cửa sổ thì trận vừa bắt đầu và phố đều dừng lại.
+  if(away&&game.phase==='playing')pause(awayReason);
+  if(away&&exploring&&screen==='game')pauseStreet(awayReason);
+  // Phiếu 08: đang mở màn hình chờ (☰) thì trận không chạy ngầm, kể cả lúc giới thiệu trùm.
+  if(!title.visible)game.tick(dt);
   if(arena.active&&game.phase==='playing')road.syncFight(run,game);
   for(const event of game.drainEvents()){
     scene.event(event);beep(event.power?'power':event.type);
@@ -1759,7 +1798,7 @@ function canReturn(){
   if(s2)return `Sân thử Màn 2 · đợt ${s2.run.current?.n??''}`;
   if(screen==='training')return 'Bãi tập';
   if(exploring&&run.current)return `Màn 1 · tới ${run.current.short}`;
-  if(game.phase==='paused'&&run.current)return `Màn 1 · ${run.current.short}`;
+  if(['paused','intro','choice'].includes(game.phase)&&run.current)return `Màn 1 · ${run.current.short}`;
   return null;
 }
 function returnToGame(){title.hide();ambience.setScene('game');}

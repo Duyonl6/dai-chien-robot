@@ -19,6 +19,20 @@ const MIN_STATION_GAP = 3.6;
 const MIN_START_GAP = 5.5;
 const START_POS = {x: 6.2, y: 37.0};
 
+// Phiếu 08 · Không thua khi vắng mặt: vùng an toàn bán kính 8 ô quanh chỗ xuất phát và 3 trạm tiếp tế.
+// Địch lang thang không sinh ra, không đi vào vùng này, và không kéo Ronaldo vào trận khi Ronaldo đứng trong vùng.
+// Cụm địch chính dọc đường đứng yên nên không bị ảnh hưởng.
+export const SAFE_ZONE_RADIUS = 8;
+export const SAFE_ZONES = Object.freeze([
+  Object.freeze({id: 'xuat-phat', x: START_POS.x, y: START_POS.y}),
+  ...STATIONS.map(st => Object.freeze({id: st.id, x: st.x, y: st.y}))
+]);
+export function inSafeZone(p) {
+  if (!p) return false;
+  for (const z of SAFE_ZONES) if (Math.hypot(p.x - z.x, p.y - z.y) < SAFE_ZONE_RADIUS) return true;
+  return false;
+}
+
 // Dải hành lang đại lộ cho các cụm địch chính thuộc 16 địch mục tiêu (cách barie chốt đủ xa để không chồng tầm 4,2 ô).
 export const ROAD_BANDS = Object.freeze({
   'chot-1': Object.freeze({x0: 11.5, x1: 21.0, y0: 34.0, y1: 40.0}),
@@ -124,7 +138,7 @@ export function generateRoamerSquads(seed = 1, existing = [], {blocked = null, s
       for (let attempt = 0; attempt < 70; attempt++) {
         const x = +(area.x0 + rng() * (area.x1 - area.x0)).toFixed(2);
         const y = +(area.y0 + rng() * (area.y1 - area.y0)).toFixed(2);
-        if (isSpotFree(x, y, all, blocked, streetBlocks, MIN_ROAMER_GAP)) {
+        if (!inSafeZone({x, y}) && isSpotFree(x, y, all, blocked, streetBlocks, MIN_ROAMER_GAP)) {
           chosen = {x, y};
           break;
         }
@@ -270,7 +284,9 @@ export class Stage1Road {
       const area = ZONE_AREAS[sq.encounter];
       const outZone = area && (nx < area.x0 || nx > area.x1 || ny < area.y0 || ny > area.y1);
       const tooFar = Math.hypot(nx - sq.homeX, ny - sq.homeY) > 6.5;
-      if (outZone || tooFar || hit(nx, ny)) {
+      // Không bước từ ngoài vào vùng an toàn (cụm lỡ đứng sẵn bên trong thì vẫn được đi ra).
+      const intoSafe = inSafeZone({x: nx, y: ny}) && !inSafeZone(sq);
+      if (outZone || tooFar || intoSafe || hit(nx, ny)) {
         // Quay hướng ngẫu nhiên nhẹ về gần điểm gốc và dừng 0,6–1,4s.
         const toHome = Math.atan2(sq.homeY - sq.y, sq.homeX - sq.x) + (this.rng() - 0.5) * 1.6;
         sq.vx = Math.cos(toHome);
@@ -303,6 +319,7 @@ export class Stage1Road {
       const y = +(area.y0 + this.rng() * (area.y1 - area.y0)).toFixed(2);
       const dp = player ? Math.hypot(x - player.x, y - player.y) : 12;
       if (dp < 9.5 || dp > 22) continue;
+      if (inSafeZone({x, y})) continue;
       if (!isSpotFree(x, y, occupied, blocked, streetBlocks, MIN_ROAMER_GAP)) continue;
       const group = [...area.pool[Math.floor(this.rng() * area.pool.length)]];
       const angle = this.rng() * Math.PI * 2;
@@ -334,8 +351,10 @@ export class Stage1Road {
       const d = dist(player, sq);
       if (d <= range && d < bestD) { best = sq; bestD = d; }
     }
+    // Ronaldo đứng trong vùng an toàn thì địch lang thang không kéo vào trận.
+    const safe = inSafeZone(player);
     for (const sq of this.roamers) {
-      if (sq.cleared || sq.encounter !== encounterId) continue;
+      if (safe || sq.cleared || sq.encounter !== encounterId) continue;
       const d = dist(player, sq);
       if (d <= Math.max(range, ROAMER_TRIGGER_RANGE) && d < bestD) { best = sq; bestD = d; }
     }
