@@ -1039,3 +1039,11 @@ body[data-mode=camera]:not(.in-training) .sidebar .side-bottom{margin-top:auto;f
 .title.panel-open .title-menu[inert]{opacity:.7}
 /* Sân thử Màn 2 (đợt code 1): thanh máy phát tạm ngay dưới thanh máu Ronaldo */
 .gen-row{margin-top:2px}.gen-row .label b{color:#ffc94a}.gen-row em{font-style:normal;color:#ffd95a}.bar.gen i{background:#ffc94a}.gen-row.mid .bar.gen i{background:#ff9a3a}.gen-row.low .bar.gen i{background:#ff4a32}.gen-row.low .label b{color:#ff6a4a}
+
+/* Màn 2 · Xe pháo điện từ (sân thử, đợt code 2): thanh máu lớn có một vạch ở 75 */
+.truck-bar .bb-bar i{background:linear-gradient(180deg,#9fd8ff,#2f6fd6 45%,#122a5e);box-shadow:0 0 12px #4fb6ff88}
+.truck-bar .bb-bar em{width:3px;background:#ffd95a;box-shadow:0 0 0 1px #1b0f08,0 0 6px #ffd95a}
+.truck-bar .tb-mark{display:block;font:700 10px var(--ui-font,"Barlow Condensed",sans-serif);letter-spacing:.1em;color:#ffd95a;text-shadow:0 1px 0 #000}
+.truck-bar.p2 .bb-bar i{background:linear-gradient(180deg,#ffd08a,#e2502a 45%,#6e1a10);box-shadow:0 0 12px #ff5a3c88}
+.truck-bar.vent .bb-bar i{animation:bossRage .35s ease-in-out infinite alternate}
+.truck-bar.vent .bb-head span{color:#ffb070}

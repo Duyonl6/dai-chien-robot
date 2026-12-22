@@ -1,3 +1,4 @@
 # Tên phiếu đang làm (trong giao-viec/phieu/). Chỉ Duy đổi dòng này.
 # 17/12/2026: phiếu 01, 02, 03 đều đã xong → chưa có phiếu nào đang làm. Có phiếu mới thì ghi tên file vào dòng dưới.
 
+04-man2-dot2-xe-phao.md

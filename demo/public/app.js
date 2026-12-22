@@ -163,8 +163,9 @@ let bossTyping=null,finisherUntil=0,shownCores=-1,bossBarPlaced=false;
 const hudCache={};
 function setText(id,val){const s=String(val);if(hudCache[id]!==s){hudCache[id]=s;$(id).textContent=s;}}
 function setWidth(id,pct){const s=`${pct.toFixed(1)}%`;if(hudCache['w:'+id]!==s){hudCache['w:'+id]=s;$(id).style.width=s;}}
-function showBossCard(){
+function showBossCard(name='TƯỚNG GÁC CỔNG',small='CHỈ HUY MU2026'){
   const el=$('bossCard'),line=$('bossLine');el.classList.remove('hidden');line.textContent='';
+  el.querySelector('b').textContent=name;el.querySelector('small').textContent=small;
   let i=0;clearInterval(bossTyping);
   bossTyping=setInterval(()=>{line.textContent=BOSS_LINE.slice(0,++i);if(i>=BOSS_LINE.length)clearInterval(bossTyping);},55);
 }
@@ -1206,7 +1207,7 @@ window.addEventListener('keyup',e=>{
   if(!e.shiftKey)keys.delete('shift');
   keyUp(pressed||k);
 },true);
-window.addEventListener('resize',()=>{bossBarPlaced=false;});
+window.addEventListener('resize',()=>{bossBarPlaced=false;truckBarPlaced=false;});
 window.addEventListener('blur',()=>loseFocus('Trò chơi tạm dừng khi bạn rời cửa sổ.'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.');});
 window.addEventListener('pagehide',()=>loseFocus('Trò chơi tạm dừng khi bạn chuyển trang.'));
@@ -1450,7 +1451,7 @@ function frame(now){
 }
 // ===== Sân thử Màn 2 (phiếu 03, đợt code 1, hình tạm) =====
 // __demo.stage2(dot, {gate:'engineers'|'civilians', difficulty:'de'|'thuong'|'kho'}) đặt Ronaldo ở quảng trường
-// trước cổng Màn 1, máy phát vẽ tạm sau lưng, rồi chơi đợt `dot` (1–4; đợt 4 dừng trước xe pháo).
+// trước cổng Màn 1, máy phát vẽ tạm sau lưng, rồi chơi đợt `dot` (1–4; đợt 4 có XE PHÁO ĐIỆN TỪ, phiếu 04).
 // Phím: ←/→ lướt (← về máy phát, → về bệ chắn), Enter/N “Đợt tiếp theo”, 1/2 chọn mạch, R thử lại đợt.
 const STAGE2_PLINTH={x:92.6,y:37};
 const CIRCUIT_TEXT={panel:'Bảng điều khiển độc lập',evacuation:'Tuyến sơ tán'};
@@ -1461,7 +1462,8 @@ function stage2Stop(){
   s2=null;
   game=new Combat(2);
   scene.arena=arena;scene.stage2Field=null;
-  $('genRow').classList.add('hidden');
+  $('genRow').classList.add('hidden');$('truckBar').classList.add('hidden');hideBossCard();
+  document.body.classList.remove('boss-intro');scene.truckBoomAt=null;
   hideOverlay();clearKeys();updateChoiceBadge();
 }
 function stage2Start(dot=1,{gate='engineers',difficulty=null,circuit=null}={}){
@@ -1477,7 +1479,7 @@ function stage2Start(dot=1,{gate='engineers',difficulty=null,circuit=null}={}){
   const r=new Stage2Run({gate,difficulty:diff}).jumpTo(dot,{circuit});
   const field=new Stage2Field();
   game=battle;
-  s2={run:r,field,gate,difficulty:diff,lastPhase:null};
+  s2={run:r,field,gate,difficulty:diff,lastPhase:null,truckAt:null};
   scene.city.freeRoam=false;scene.city.path.length=0;
   field.begin(STAGE2_PLINTH);
   scene.arena=field;scene.stage2Field=field;
@@ -1542,6 +1544,7 @@ function stage2Retry(){
 function stage2Key(key,repeat){
   if(repeat)return false;
   const st=s2.run.state;
+  if(st==='won'&&(key==='r'||key==='enter')){stage2Start(4,{gate:s2.gate,difficulty:s2.difficulty,circuit:s2.run.circuit});return true;}
   if(st==='circuit'&&(key==='1'||key==='2')){stage2Choose(key==='1'?'panel':'evacuation');return true;}
   if(st==='rest'&&(key==='enter'||key==='n')){stage2Next();return true;}
   if(st==='lost'&&(key==='r'||key==='enter')){stage2Retry();return true;}
@@ -1554,8 +1557,33 @@ function showBigText(text,css){
   el.classList.remove('hidden');el.style.animation='none';void el.offsetWidth;el.style.animation='';
   clearTimeout(bigHintTimer);bigHintTimer=setTimeout(()=>el.classList.add('hidden'),1900);
 }
+// Xe pháo: thanh máu lớn ngang đỉnh màn hình như TƯỚNG GÁC CỔNG, một vạch ở 75 (index.html #truckBar).
+let truckBarPlaced=false;
+function updateTruckBar(){
+  const t=game.truck,bar=$('truckBar');
+  if(game.phase!=='intro'&&!$('bossCard').classList.contains('hidden'))hideBossCard();
+  document.body.classList.toggle('boss-intro',game.phase==='intro');
+  const show=!!t&&game.phase!=='intro';
+  bar.classList.toggle('hidden',!show);
+  if(!show){truckBarPlaced=false;return;}
+  if(!truckBarPlaced){
+    truckBarPlaced=true;
+    const sc=$('scene').getBoundingClientRect(),bb=bar.getBoundingClientRect();
+    let bottom=document.querySelector('.hud')?.getBoundingClientRect().bottom??sc.top;
+    const q=document.querySelector('.quest')?.getBoundingClientRect();
+    if(q&&q.height&&q.right>bb.left&&q.left<bb.right)bottom=Math.max(bottom,q.bottom);
+    bar.style.top=`${Math.round(bottom-sc.top+8)}px`;
+  }
+  setWidth('truckFill',t.hp/t.maxHp*100);
+  const vent=game.time<t.radiatorUntil;
+  setText('truckPhase',t.truckPhase===1?'PHA 1 · PHÁO KÍCH · ĐỠ HOÀN HẢO ĐẠN LỚN ĐỂ PHẢN':t.state==='charge'?'PHA 2 · XE LAO VÀO!'
+    :vent?`PHA 2 · KÉT TẢN NHIỆT MỞ ${Math.max(0,t.radiatorUntil-game.time).toFixed(1)}s — ĐẤM ×1,5`:'PHA 2 · HÚC ỦI · ĐỠ VÀNG, LƯỚT NÉ ĐỎ');
+  bar.classList.toggle('p2',t.truckPhase===2);bar.classList.toggle('vent',vent);
+}
 function stage2Frame(now,dt){
   const r=s2.run;
+  // Hết nửa đầu đợt 4: nghỉ 1,1 giây như giữa hai địch rồi xe pháo vào (đoạn mở màn 4 giây, bỏ qua được).
+  if(r.state==='boss-pending'&&s2.truckAt!==null&&now>=s2.truckAt){s2.truckAt=null;r.enter(game);$('pauseBtn').disabled=false;}
   if(mode==='camera'&&game.phase==='playing'&&now-lastValid>800)pause('Camera mất dấu bàn tay. Đưa tay vào khung rồi chọn Tiếp tục.');
   if(!document.hidden&&!title.visible)game.tick(dt);
   s2.field.step(scene.city.player,game);
@@ -1564,7 +1592,14 @@ function stage2Frame(now,dt){
     if(event.type==='introColor')showBigHint(event.color);
     if(event.type==='generatorHint')showBigText('Phía sau bạn là máy phát — hãy đỡ đạn!','#ffc94a');
     if(event.type==='mine')showBigText('MÌN! Lướt ← về máy phát, đấm để gỡ','#ff5a3a');
+    if(event.type==='truckIntro')showBossCard('XE PHÁO ĐIỆN TỪ','TRÙM NHỎ MU2026 · ĐƯỜNG RAY PHÍA BẮC');
+    if(event.type==='truckFight')hideBossCard();
+    if(event.type==='truckPhase')showBigText('PHÁO QUÁ NHIỆT — XE LAO VÀO!','#ff8a3a');
+    if(event.type==='radiator')showBigText('KÉT TẢN NHIỆT MỞ — ĐẤM ×1,5','#ffb070');
+    if(event.type==='pulseBlocked')showBigText('GIÁP CHẶN SÓNG XUNG KÍCH','#bfe8ff');
+    if(event.type==='truckDown')showBigText('XE PHÁO NỔ TUNG!','#ffd95a');
   }
+  updateTruckBar();
   scene.charging=mode==='keyboard'?powerKeyAt!==null:cameraValid&&!needsNeutral&&handInput.fistSince!==null&&!handInput.punchArmed;
   scene.render(game,dt);
   const inFight=r.state==='fighting'||r.state==='lost';
@@ -1578,6 +1613,9 @@ function stage2Frame(now,dt){
   setText('enemyName',foe?`MU2026 · ${foe.name.toUpperCase()}${foe.shield?' · KHIÊN':''}`:'MU2026');
   setText('kills',`${String(r.kills(game)).padStart(2,'0')} / ${r.total}`);
   setText('enemyState',game.mines.length?`MÌN ${Math.max(0,game.mines[0].explodeAt-game.time).toFixed(1)} GIÂY`:
+    game.phase==='intro'&&game.truck?'XE PHÁO ĐANG VÀO':
+    foe?.def?.truck&&foe.state==='windup'&&foe.truckPhase===1?(foe.seq?.[0]==='bullet'?'XE PHÁO XẢ LOẠT NHỎ':'XE PHÁO NẠP ĐẠN LỚN'):
+    foe?.def?.truck&&foe.state==='charge'?'XE PHÁO LAO VÀO':foe?.def?.truck&&game.time<foe.radiatorUntil?'KÉT TẢN NHIỆT MỞ ×1,5':
     foe?.def?.cannon&&foe.state==='windup'?'PHÁO THỦ ĐANG NGẮM':foe?.def?.saboteur?'CHẠY TỚI MÁY PHÁT':
     foe?.state==='windup'&&foe.seq?`BÁO ĐÒN ${ATTACK_COLORS[foe.seq[foe.seqIndex]].label}`:
     {approach:'ĐANG TIẾN TỚI',windup:'CHUẨN BỊ TẤN CÔNG',recover:'CƠ HỘI PHẢN CÔNG',dead:'ĐÃ BỊ HẠ',firing:'ĐANG BẮN',retreat:'ĐANG LÙI'}[game.enemyState]??'');
@@ -1593,14 +1631,23 @@ function stage2Frame(now,dt){
   const res=r.update(game);
   if(res?.lost){
     $('pauseBtn').disabled=true;
-    const hp=Math.max(50,r.entry.hp),g=Math.max(40,r.entry.generator);
+    const hp=Math.min(game.maxHp,Math.max(50,r.entry.hp)),g=Math.max(40,r.entry.generator),truck=r.atTruck;
     showOverlay('lost',res.cause==='generator'?'Máy phát đã tắt':'Ronaldo đã bị hạ',
-      `Đánh lại ${r.current.label} với ${hp} máu và máy phát ${g}. Các đợt đã qua và mạch đã chọn vẫn giữ.`,'Thử lại đợt',stage2Retry,stage2Status()+' · R');
+      truck?`Đánh lại ngay từ XE PHÁO ĐIỆN TỪ với ${hp} máu và máy phát ${g}. Binh xung kích và pháo thủ đã hạ vẫn giữ.`
+        :`Đánh lại ${r.current.label} với ${hp} máu và máy phát ${g}. Các đợt đã qua và mạch đã chọn vẫn giữ.`,
+      truck?'Thử lại từ xe pháo':'Thử lại đợt',stage2Retry,stage2Status()+' · R');
     stage2Eyebrow();
   }else if(res?.boss){
+    // Nửa đầu đợt 4 xong: không hiện bảng, xe pháo vào sau 1,1 giây.
+    s2.truckAt=now+1100;
+    game.message='AN: Mặt đất rung lên… có thứ gì rất nặng đang tới trên đường ray phía bắc!';
+  }else if(res?.truck){
     $('pauseBtn').disabled=true;
-    showOverlay('s2boss','Nửa đầu đợt 4 xong',
-      'XE PHÁO ĐIỆN TỪ làm ở đợt code 2. Sân thử dừng ở đây.',null,null,stage2Status());
+    const st=res.stars;
+    showOverlay('s2won','Trạm năng lượng đã khởi động!',
+      `XE PHÁO ĐIỆN TỪ đã nổ tung. Khởi động 100%. ${res.wave.label} ${'★'.repeat(st)}${'☆'.repeat(3-st)} · máy phát còn ${r.generator}/${r.generatorMax}`+
+      (res.firstTruck?` · Hạ xe lần đầu: +${res.bonusCores} lõi (thành tích “Pháo đội im tiếng” hiện ở menu làm ở đợt code 6).`:'.')+
+      ' Kết màn, chọn thẻ và sang Màn 3 làm ở các đợt code sau.','Chơi lại đợt 4',()=>stage2Start(4,{gate:s2.gate,difficulty:s2.difficulty,circuit:s2.run.circuit}),stage2Status()+' · R');
     stage2Eyebrow();
   }else if(res){
     if(r.state==='circuit')stage2Circuit();else stage2Rest();
@@ -1672,7 +1719,11 @@ window.__demo={
     phase:game.phase,post:game.post,ronX:+game.ronX.toFixed(2),mines:game.mines.map(m=>+(m.explodeAt-game.time).toFixed(2)),
     projectiles:game.projectiles.map(p=>({back:p.back,left:+(p.arriveAt-game.time).toFixed(2)})),
     enemies:game.enemies.map(e=>({type:e.type,hp:e.hp,state:e.state,distance:+e.distance.toFixed(2),laneX:e.laneX!=null?+e.laneX.toFixed(2):undefined})),
-    perfects:game.perfects,message:game.message,screen}:null
+    perfects:game.perfects,message:game.message,screen,
+    segment:s2.run.segment,atTruck:s2.run.atTruck,cores:s2.run.cores,introLeft:game.phase==='intro'?+game.introLeft.toFixed(2):0,pulseReadyAt:game.pulseReadyAt,
+    truck:game.enemies.filter(e=>e.def.truck).map(e=>({hp:e.hp,maxHp:e.maxHp,phase:e.truckPhase,state:e.state,distance:+e.distance.toFixed(2),
+      color:e.seq?.[e.seqIndex]??null,kind:e.truckPhase===1?e.nextKind:null,windLeft:e.state==='windup'?+(e.windup-e.clock).toFixed(2):null,
+      radiator:+Math.max(0,e.radiatorUntil-game.time).toFixed(2),staggered:game.time<e.staggerUntil}))[0]??null}:null
 };
 
 // ===== Màn hình chờ, bài luyện, điều hướng (v0.6) =====
