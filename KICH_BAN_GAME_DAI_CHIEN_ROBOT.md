@@ -66,7 +66,7 @@ KẺ PHÁ THÀNH nhận ra Ronaldo từ bản ghi ở cổng. Nó cho rằng ng�
 
 Boss vẫn vung tay, quét tia rồi mở lõi. Lớp giáp chặn cú đấm lẻ; người chơi phải đánh hai cú liền hoặc dùng đấm nạp lực để xuyên giáp.
 
-Pha hai bắt đầu khi máu boss lần đầu còn 80 trở xuống. Nếu Ronaldo còn sống, trận đấu tạm dừng và tín hiệu của MU2026 mời Ronaldo vào mạng phòng thủ dự phòng. Một bên là phần cứng cũ của Ronaldo. Bên kia là hai lớp lá chắn có thể cứu người chơi khỏi những cú đánh kế tiếp.
+Pha hai bắt đầu khi máu boss lần đầu còn một nửa (160) trở xuống. Nếu Ronaldo còn sống, trận đấu tạm dừng và tín hiệu của MU2026 mời Ronaldo vào mạng phòng thủ dự phòng. Một bên là phần cứng cũ của Ronaldo. Bên kia là hai lớp lá chắn có thể cứu người chơi khỏi những cú đánh kế tiếp.
 
 | Hành động | Tác động khi tiếp tục đấu |
 |---|---|
@@ -616,42 +616,341 @@ Mỗi đợt có test mới ở file mới (`demo/tests/stage2-*.test.js`), `npm
 
 ## 6. Màn 3 — Quảng trường trung tâm
 
-**Mục tiêu.** Vô hiệu hóa KẺ PHÁ THÀNH. Chọn giữ điều khiển độc lập hoặc nối mạng MU2026 khi boss sang pha hai.
+> **Bản thiết kế chi tiết 2.2 (22/12/2026), viết theo phiếu 05. Duy duyệt cả 10 điểm ngày 22/12/2026, chưa code.** Bản ngắn cũ của mục này (một trận boss 160 máu, hai đòn) nằm ở `KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.1.md`. Các quyết định đã chốt ghi ở mục 6.17; chỗ ghi **(quyết định N)** là chỗ đã được Duy chọn. Các số ghi **(tự đặt)** là số ban đầu, chỉnh tiếp khi chơi thử ở đợt code 1–2.
 
-Bối cảnh: quảng trường có thiết bị gây nhiễu ở giữa. Chỉ một boss, không sinh thêm địch thường. Có thể lấy bộ khung địch sẵn có, tăng kích thước và thêm các mảng giáp để tiết kiệm tài nguyên.
+**Mục tiêu:** đi qua đại lộ vào quảng trường, phá hàng rào MU2026, hạ **KẺ PHÁ THÀNH**, chọn giữ điều khiển độc lập hay nối mạng MU2026 khi boss sang pha hai, rồi xem cảnh kết theo ba quyết định.
 
-Đầu màn: “KẺ PHÁ THÀNH đang bảo vệ thiết bị gây nhiễu. Ronaldo, né đòn, chờ lõi mở và luân phiên hai tay để phá giáp!”
+**Thời lượng nhắm:** 7–10 phút cho lần chơi đầu: khoảng 40 giây đi đại lộ, 1,5–2 phút trận hàng rào, 2,5–4 phút trận boss, 40–60 giây cảnh kết. Màn 1 dài 15–20 phút, Màn 2 dài 8–12 phút. Màn 3 ngắn nhất nhưng là trận khó nhất **(quyết định 1)**.
 
-Boss có 160 máu, hai kiểu tấn công luân phiên, sau mỗi đòn đều mở lõi ba giây:
+Đầu màn: “KẺ PHÁ THÀNH đang giữ thiết bị gây nhiễu ở giữa quảng trường. Chờ lõi mở, đánh liền tay hai cú để phá giáp!”
 
-| Đòn | Báo trước | Cách xử lý |
+### 6.1 Giữ gì, đổi gì so với bản ngắn
+
+| Giữ nguyên (theo mục 2 và bản ngắn) | Đổi hoặc thêm |
+|---|---|
+| Một boss KẺ PHÁ THÀNH; **trận boss chỉ có boss**, không gọi lính phụ (khác TƯỚNG GÁC CỔNG) | Thêm **đoạn đại lộ ngắn** và **một trận hàng rào** 5 địch thường trước trận boss (quyết định 1) |
+| Boss đánh rồi **mở lõi 3 giây**; lõi đóng thì đấm không gây sát thương; lõi mở thì boss ngừng tấn công | Máu boss **160 → 320**, ba pha, pha hai ở **160** (vẫn là “còn một nửa”), pha ba ở **64** (quyết định 2) |
+| **Giáp phản ứng**: cú lẻ bị chặn nhưng mở chuỗi, cú thứ hai của chuỗi hoặc đấm nạp lực xuyên giáp; boss không khựng, không bị sóng | Hai đòn cũ đổi theo **bốn màu đòn** của 2.0: vung tay = **vàng** (cúi không còn né), tia quét = **lam** (quyết định 3) |
+| Tia quét chỉ cúi né được; khiên không chặn, lướt không thoát | Thêm đòn **đỏ** ở pha 2, **chuỗi liên hoàn** ở pha 3, **đạn nhiễu** bắn từ thiết bị gây nhiễu ở pha 2 (quyết định 3, 4) |
+| Lựa chọn lá chắn MU2026 khi boss **lần đầu** chạm ngưỡng pha hai và Ronaldo còn sống. Lá chắn chặn **hai** đòn làm mất máu, né và đỡ hoàn hảo không tiêu lượt | Bảng chọn có chống chọn nhầm bằng camera (mục 6.9); làm rõ đỡ thường có tiêu lượt hay không (quyết định 5) |
+| Bảng độc lập có điện: lần mở lõi mới đầu tiên sau khi vào pha hai dài **4 giây**. Tuyến sơ tán có điện: vạch cảnh báo tia quét hiện sớm **0,3 giây** suốt trận | Hai hỗ trợ này còn **thấy được trên bản đồ** (bảng sáng/tối, dải đèn tuyến sáng/tối, đội kỹ sư đứng chờ ở mép quảng trường) |
+| Ba cảnh kết A/B/C theo bảng mục 2, màn kết quả có tên kết cục, ba quyết định, nút chiến dịch mới hoặc về menu | Cảnh kết dựng bằng **tranh Flow lia chậm + phụ đề** (quyết định 8); thêm nút “Chơi lại Màn 3” để thử nhánh khác, đúng luật mục 2 |
+| Góc nhìn 2D chéo, cùng bộ dựng hình Màn 1–2 | **Lõi, thẻ, vật phẩm mang sang** từ Màn 2 (mục 6.10). Thêm 2 thẻ mới (quyết định 7) |
+
+### 6.2 Bố cục bản đồ
+
+Bản đồ khoảng **56×40 ô** **(quyết định 1)**, nhỏ hơn Màn 2, đi từ nam lên bắc. Thành phố vẫn mất điện; ánh sáng đến từ xe cháy, màn hình lớn MU2026 đỏ trên tòa thị chính và ánh lam của thiết bị gây nhiễu giữa quảng trường. Càng gần thiết bị, bản đồ nhỏ càng nhiễu sọc (chỉ là hình, không chặn thông tin).
+
+| Khu | Nội dung | Việc để làm |
 |---|---|---|
-| Vung tay ngang | Tay boss sáng đỏ | Đỡ, cúi né hoặc lướt; trúng nhận 15 sát thương, đỡ thường còn 5, đỡ hoàn hảo không mất máu |
-| Tia quét ngang tầm ngực | Vạch cảnh báo và âm báo | Phải cúi né; khiên không chặn tia và lướt không thoát được vì tia phủ cả làn; trúng nhận 20 sát thương |
+| H · Đại lộ vào | Phố thương mại hai bên, xe điện bánh ray đổ ngang, xe MU2026 cháy, biển quảng cáo rơi, loa phát thanh trên cột | Điểm vào màn. **Trạm tiếp tế AN** đặt ngay đầu đại lộ. ~8 thùng, 2 xe hỏng, 2 lính tuần, 1 rương ẩn, **2 dân bị kẹt** |
+| I · Hàng rào quảng trường | Hàng rào bê tông + thép gai chắn ngang đại lộ, hai ụ súng, xe tăng hỏng | **Trận hàng rào** (mục 6.6). Phá xong thì barie mở, hồi 20 máu, chọn thẻ. Có **trạm tiếp tế thứ hai** ngay sau barie, trạm cuối trước boss |
+| J · Quảng trường trung tâm | Sân đá lát hoa văn tròn, **thiết bị gây nhiễu** cao ba tầng ở giữa, tòa thị chính tháp đồng hồ phía bắc, bồn phun nước cạn, **bảng điều khiển độc lập** ở góc tây bắc, **cửa hầm sơ tán** ở mép đông với dải đèn tuyến chạy dọc mép sân | **Trận boss** (mục 6.7) |
 
-Tia là hiệu ứng trên một vùng ngang cố định, không cần ngắm bắn phức tạp. Mỗi đòn chỉ gây sát thương một lần. Lõi đóng thì boss không nhận sát thương từ đòn đấm. Sau khi đánh xong, boss ngừng tấn công trong cửa sổ lõi mở để người chơi có thời gian phản công.
+Ba thứ trên bản đồ J đổi theo lựa chọn trước, để người chơi thấy hậu quả trước khi đánh:
+- **Bảng điều khiển độc lập:** sáng xanh nếu Màn 2 cấp điện cho bảng; tối, có biển “MẤT NGUỒN DỰ PHÒNG” nếu cấp cho tuyến.
+- **Dải đèn tuyến sơ tán:** sáng vàng chạy dọc mép đông nếu Màn 2 cấp điện cho tuyến; tối nếu không.
+- **Đội kỹ sư:** đứng chờ sau hàng rào đã phá, cạnh trạm tiếp tế thứ hai, nếu Màn 1 đã đón họ. Nếu Màn 1 mở hầm thì chỗ đó là hai người hướng dẫn của đoàn dân cầm bộ đàm.
 
-**Điểm sáng tạo: giáp phản ứng.** Giáp chặn mọi cú đấm thường đứng riêng lẻ. Chỉ cú thứ hai của chuỗi hai cú đấm trúng liền nhau, cách nhau không quá 1,6 giây, mới xuyên giáp; cú thứ nhất bị chặn nhưng mở chuỗi. Robot vẫn phát hoạt ảnh khi cú đấm bị chặn, kèm tiếng kim loại và chữ “Đánh liền tay!”. Đấm nạp lực luôn xuyên giáp, nên là cách chắc ăn khi lỡ nhịp. Với bàn phím, hai cú trong chuỗi phải khác tay như combo màn 1; với camera, robot tự đổi tay nên chỉ cần nắm hai lần liền.
+Việc ở đại lộ dùng đúng luật mục 4.6 (đấm thùng, xe, lẻn, hạ gọn, rương, trạm), như sân ngoài Màn 2. Nhiệm vụ phụ “Không bỏ ai lại” tính riêng ở Màn 3 (0/2). Mỗi người cứu được cho 5 lõi và chỉ chỗ rương ẩn. Bị lính tuần phát hiện thì **trận hàng rào có thêm một Lính súng**, tối đa một lần. Đi thẳng từ đầu đại lộ tới hàng rào mất 35–45 giây.
 
-Cơ chế giáp là quy tắc đếm chuỗi cú đấm, không cần huấn luyện mô hình mới hoặc thêm hệ thống học hành vi. Phản kích đồng bộ từ đỡ hoàn hảo vẫn áp dụng, nhưng cú đấm thưởng chỉ gây sát thương khi lõi đang mở và là cú xuyên giáp; nếu bị chặn, thưởng còn tới hết thời hạn ban đầu.
+Bước qua barie đã mở vào quảng trường là bắt đầu trận boss. Màn hình hỏi trước: “Vào quảng trường? Sau khi bắt đầu không quay lại đại lộ được.” Lần hỏi này là lúc cuối mua đồ và đổi găng.
 
-Với boss, giáp phản ứng thay vai trò của combo: cú xuyên giáp gây sát thương nhưng boss không khựng, để cửa sổ lõi mở ba giây giữ nguyên nhịp. Trong ba giây đó người chơi có đủ thời gian cho một chuỗi hai cú và một cú nạp lực nếu đã sẵn. Boss không bị sóng xung kích đẩy lùi hay ngắt đòn; dùng sóng lên boss hiện “Giáp chặn sóng xung kích” và không tốn lượt hồi. Lướt vẫn tránh được vung tay. Hai lượt chắn của lá chắn MU2026 chỉ tiêu khi đòn thực sự làm mất máu, nên lướt hoặc cúi né thành công không tiêu lượt chắn.
+**Hiện trạng trước trận.** Khi vào màn, bảng nhiệm vụ có một khung “Hiện trạng” do AN đọc, đúng lời mục 2: đội kỹ sư có hay không và có chìa khóa không, bảng điều khiển có điện hay không, tuyến sơ tán có điện hay không, và mỗi thứ dẫn tới điều gì ở quảng trường.
 
-Pha một, trên 80 máu: mỗi đòn báo trước 1,5 giây. Pha hai, từ 80 máu trở xuống: giáp đổi màu và báo trước còn 1,2 giây. Giữ nguyên hai kiểu đòn, cửa sổ lõi mở mặc định ba giây và luật giáp; không tạo bộ chiêu mới.
+### 6.3 Sân boss: Ronaldo đứng ở đâu, boss ở đâu
 
-Khi boss lần đầu chạm ngưỡng pha hai và Ronaldo còn sống, tạm ngừng giao tranh để xác nhận có nhận lá chắn MU2026 hay không. Nếu nhận, chặn hai lần sát thương kế tiếp và ghi việc chuyển quyền. Nếu bảng độc lập được cấp điện, lần mở lõi mới đầu tiên sau khi vào pha hai kéo dài 4 giây thay vì 3. Nếu tuyến sơ tán được cấp điện, vạch cảnh báo tia quét hiện sớm 0,3 giây suốt trận; thời điểm bắn tia giữ nguyên.
+- Ronaldo đứng ở **vòng đá lát phía nam** của thiết bị gây nhiễu, mặt quay lên bắc. Như trận chốt, robot giữ vị trí suốt trận; lướt dịch sang bên rồi trở lại như Màn 1.
+- **KẺ PHÁ THÀNH** đứng ở khoảng cách 2,5 như mọi địch cận chiến. Thân to gấp **2,4 lần** binh thường (TƯỚNG GÁC CỔNG gấp 2). Boss không lùi, không nhảy lên chỗ cao như TƯỚNG GÁC CỔNG.
+- **Thiết bị gây nhiễu** đứng sau lưng boss ở khoảng cách **8**. Ở pha 2 nó là “tên đứng xa” theo luật mục 4.2: tối đa hai nguồn đòn cùng lúc (boss cận chiến + thiết bị đứng xa), áp **luật nhường nhịp** (đạn không chạm trong 0,6 giây quanh lúc đòn cận chiến chạm).
+- Sóng xung kích không tới thiết bị (8 > 4,5) và không hút được nó: hiện “Không có mục tiêu cho sóng”, không tốn lượt hồi. Dùng sóng lên boss hiện “Giáp chặn sóng xung kích”, không tốn lượt hồi, như bản ngắn.
 
-Khi boss hết máu và Ronaldo còn sống, dừng giao tranh và phát cảnh kết theo ba quyết định đã ghi ở mục 2. Nhánh nối mạng ưu tiên kết thúc C. Nhánh độc lập có đội kỹ sư và bảng được cấp điện thì ra A. Các trường hợp độc lập còn lại ra B. Màn kết quả có tên kết cục, ba quyết định và nút chơi chiến dịch mới hoặc về menu.
+### 6.4 Bốn màu đòn ở Màn 3
+
+Màn 3 không thêm màu mới. Mỗi đòn của boss gán vào một trong bốn màu của mục 4.1, nên người chơi dùng lại đúng phản xạ đã học.
+
+| Đòn | Màu | Dấu hiệu | Đỡ | Đỡ hoàn hảo | Cúi | Lướt | Trúng | Có từ |
+|---|---|---|---|---|---|---|---|---|
+| **Vung tay ngang** (đòn cũ) | Vàng | Cánh tay phải boss sáng vàng, vòng vàng thu hẹp quanh nắm tay | Còn 5 | 0 máu, thưởng phản kích | **Không né** (bản ngắn ghi né được; đổi theo luật 2.0, quyết định 3) | Né | 15 | Pha 1 |
+| **Tia quét ngang tầm ngực** (đòn cũ) | Lam | Hai mắt boss sáng lam, **vạch cảnh báo lam** kéo ngang qua ngực Ronaldo, âm báo rít lên | **Không chặn**, nhận đủ | Không áp dụng | **Né** | **Không né**, tia phủ cả làn | 20 | Pha 1 |
+| **Nện lõi** (mới) | Đỏ | Boss giơ hai tay chụm lên đầu, thân nháy đỏ, vòng đỏ dưới chân Ronaldo, còi rè | **Không chặn**, nhận đủ, choáng 0,4 giây | Không áp dụng | **Không né** | **Né** | 22 **(tự đặt)** | Pha 2 |
+| **Đạn nhiễu** (mới, của thiết bị) | Đạn | Một trong ba đèn tụ trên thiết bị sáng tím, chấm ngắm tím nháy nhanh dần trên ngực Ronaldo | Mỗi viên còn 2 | **Viên đầu bật ngược vào thiết bị**, hai viên sau còn 2 | Không né | Né cả loạt | 4 mỗi viên | Pha 2 |
+
+- **Báo trước** đổi ngẫu nhiên trong khoảng ghi ở mục 6.7, hai đòn liền nhau lệch ít nhất 0,15 giây, không dưới 0,8 giây ở mức Thường (0,65 giây ở mức Khó), như mục 4.1.
+- **Lần đầu gặp đòn nện lõi và đạn nhiễu** thì chậm còn 30% trong 1,2 giây và hiện chữ to, như mục 4.1: “Đòn ĐỎ — CHỈ NGANG ĐỂ LƯỚT”, “ĐẠN NHIỄU — ĐỠ ĐÚNG NHỊP VIÊN ĐẦU ĐỂ BẮN TRẢ THIẾT BỊ”. Vung tay và tia quét đã gặp ở Màn 1–2 nên không chậm lại; riêng lần đầu boss vung tay, AN nhắc “Vàng là xòe tay đỡ, cúi không tránh được!”.
+- **Hỗ trợ tuyến sơ tán** (mục 2): vạch cảnh báo lam của tia quét hiện sớm **0,3 giây** suốt trận, kể cả nhát lam trong chuỗi pha 3; thời điểm tia bắn giữ nguyên. Chỉ áp cho tia quét, không áp cho đòn khác.
+- **Đòn nhử** chỉ có ở mức Khó, như Màn 1.
+
+### 6.5 Địch ở đại lộ và trận hàng rào
+
+Không có loại địch mới ngoài boss và thiết bị. Năm loại địch thường của Màn 1 quay lại với nguyên luật mục 4.2. Pháo thủ và Kẻ phá hoại của Màn 2 **không** có ở Màn 3, vì chúng sinh ra để đánh vào máy phát; ở quảng trường không có máy phát nên đạn pháo thủ đi qua chẳng gây hại gì.
+
+- **Lính tuần** ở đại lộ: 2 tên, luật mục 4.6. Tên thứ nhất là Binh xung kích, tên thứ hai là Lính súng khi bị phát hiện.
+- Lõi rơi theo bảng 4.2.
+
+### 6.6 Trận hàng rào quảng trường
+
+Một trận như một chốt Màn 1. Địch tiếp theo xuất hiện sau khi địch trước chết và nghỉ 1,1 giây. Dấu “+” là đánh cùng lúc. Tối đa hai địch cùng lúc: một cận chiến, một đứng xa.
+
+| Thứ tự địch | Dạy gì | AN nhắc khi vào trận |
+|---|---|---|
+| Binh khiên **+** Lính súng → Lính nặng **+** Lính súng → Binh liên hoàn | Ôn đủ vàng, lam, đỏ, đạn, khiên, sóng hút trước trận boss | “Hàng rào cuối trước quảng trường. Qua được đây là tới nó.” |
+
+Tổng 5 địch (6 nếu bị báo động). Bộ đếm “địch đã hạ” của Màn 3 tính trên **6**: 5 địch hàng rào và KẺ PHÁ THÀNH. Lính tuần ở đại lộ không tính.
+
+Phá xong hàng rào: barie mở, **hồi 20 máu** (tối đa theo máu tối đa), **chọn một thẻ** (mục 6.10), sao như chốt Màn 1. Trận này là trận cuối có lõi rơi.
+
+### 6.7 Boss: KẺ PHÁ THÀNH
+
+Thân robot chỉ huy của MU2026, cao gấp rưỡi TƯỚNG GÁC CỔNG, ngực có **lõi** tròn sau bốn cánh giáp xếp kiểu cánh cửa. Loa trên vai phát câu của bộ chỉ huy. Lớp giáp ngoài nháy vân lục giác mỗi khi chặn cú đấm.
+
+**Máu 320** **(quyết định 2)**. Thanh máu lớn ngang đỉnh màn hình như TƯỚNG GÁC CỔNG và XE PHÁO ĐIỆN TỪ, tên “KẺ PHÁ THÀNH · THÂN CHỈ HUY MU2026”, hai vạch ở **160** và **64**. Bên dưới thanh máu là **biểu tượng lõi** (đóng xám / mở xanh, có vòng đếm ngược) và **hai chấm chuỗi** (sáng một chấm khi cú mở chuỗi đã vào).
+
+Lý do tăng máu: ở 160 máu, mỗi lần lõi mở người chơi lấy được khoảng 20–40 máu (hai đến ba cặp cú, có khi thêm một cú nạp lực), nên trận chỉ khoảng 5–6 lần lõi mở, chưa tới một phút, ngắn và dễ hơn TƯỚNG GÁC CỔNG 200 máu ở Màn 1. Ở 320 máu trận khoảng 2,5–4 phút cho lần đầu.
+
+**Mở màn (khoảng 8 giây, nắm tay phải hoặc phím bất kỳ để bỏ qua).** Đèn đỏ trên tòa thị chính bật, màn hình lớn hiện huy hiệu MU2026, boss bước ra từ sau thiết bị gây nhiễu, rung màn hình. Thẻ tên và thanh máu lớn trượt vào. Hai dòng thoại của mục 2 hiện trong hộp thoại:
+
+> **KẺ PHÁ THÀNH.** “Người điều khiển ngươi đã mở cổng sau lệnh đóng.”
+>
+> **AN.** “Tôi có bản báo cáo đó. Phần cuối ghi đoàn người đã ra đủ. Trước đây tôi chỉ đọc đến dòng vi phạm.”
+
+Rồi AN: “Chờ lõi trên ngực nó mở, rồi đánh liền tay hai cú!”
+
+| Pha | Máu | Đòn và báo trước | Luật riêng | Kết thúc |
+|---|---|---|---|---|
+| **1 · Giáp phản ứng** | 320 → 160 | Vung tay (vàng) và tia quét (lam) **luân phiên** đúng như bản ngắn. Báo trước **1,3–1,7 giây** (bản ngắn 1,5 giây). Sau mỗi đòn: **lõi mở 3 giây**, boss đứng yên. Lõi đóng xong boss nghỉ 0,5 giây rồi báo đòn kế | Dạy giáp phản ứng (mục 6.8). Thiết bị gây nhiễu chỉ là cảnh nền, chưa bắn | Máu lần đầu chạm 160: **dừng giao tranh, bảng chọn lá chắn MU2026** (mục 6.9) |
+| **2 · Thiết bị gây nhiễu** | 160 → 64 | Giáp boss đổi màu từ xám sang **đỏ cam** (bản ngắn: “giáp đổi màu”). Báo trước **1,0–1,4 giây** (bản ngắn 1,2 giây). Đòn chọn ngẫu nhiên trong vàng, lam và **đỏ nện lõi**, không quá 2 đòn cùng màu liền nhau, đỏ không ra hai lần liền. Sau mỗi đòn lõi mở 3 giây. **Bảng độc lập có điện:** lần lõi mở đầu tiên của pha 2 dài **4 giây** | **Thiết bị gây nhiễu bắn đạn nhiễu** cứ 6–8 giây một loạt, nhưng **không bắn khi lõi đang mở**, để cửa sổ phản công giữ sạch như bản ngắn. Phản trúng thiết bị đủ 3 lần thì **thiết bị quá tải 8 giây** (mục 6.8) | Máu xuống 64 |
+| **3 · Lệnh không thời hạn** | 64 → 0 | Boss rút hết điện của thiết bị gây nhiễu: thiết bị tắt hẳn, không bắn nữa. Thân boss đỏ rực, loa gầm “**Lệnh phong tỏa không có thời hạn.**” (nhắc lại ô thời hạn bỏ trống AN thú nhận ở Màn 2). Báo trước nhát đầu **0,9–1,2 giây**. Xen kẽ một đòn lẻ rồi một **chuỗi liên hoàn**: vàng-lam-đỏ hoặc vàng-vàng-lam, nhát sau cách 0,5 giây (vàng) / 0,7 giây (lam, đỏ) như binh liên hoàn | Đòn lẻ: lõi mở 3 giây như cũ. Sau chuỗi: **lõi quá tải 3 giây**, mọi cú xuyên giáp ×1,5. Khóa nhịp của binh liên hoàn **không** áp cho boss | Hết máu: boss quỵ, lõi nổ sáng, thiết bị gây nhiễu đổ. Cú kết liễu bằng đấm nạp lực quay chậm 0,6 giây như TƯỚNG GÁC CỔNG |
+
+- **Không cho vượt mốc bằng một cú.** Đang ở pha 1, một cú không đẩy máu boss xuống dưới 160; đang ở pha 2, không xuống dưới 64. Phần thừa bỏ đi. Lý do: bảng chọn phải hiện đúng ở ngưỡng, và pha 3 phải có ít nhất một chuỗi.
+- **Boss không khựng** vì combo, không bị sóng đẩy hay ngắt đòn. **Lựu đạn EMP**: boss khựng 1,2 giây, giáp không vỡ, lõi không tự mở (như TƯỚNG GÁC CỔNG); thiết bị gây nhiễu tắt 5 giây **(tự đặt)**.
+- Mất dấu tay thì tạm dừng ngay như mục 8, cả lúc đạn nhiễu đang bay.
+
+### 6.8 Giáp phản ứng, lõi và thiết bị gây nhiễu
+
+**Lõi đóng** (lúc boss báo đòn và ra đòn): mọi cú đấm, kể cả đấm nạp lực, gây 0 sát thương, tiếng keng trầm, chữ “LÕI ĐÓNG — CHỜ LÕI MỞ”. Cú đấm lúc lõi đóng **không** mở chuỗi. Đấm nạp lực lúc lõi đóng không phát: báo như đấm ngoài tầm và **không tốn lượt hồi** (giữ nạp chờ lõi mở). Robot vẫn phát hoạt ảnh đấm để người chơi biết cử chỉ đã được nhận.
+
+**Lõi mở** (3 giây, 4 giây ở lần đầu pha 2 nếu bảng có điện): bốn cánh giáp ngực tách ra, lõi xanh sáng, vòng đếm ngược quanh lõi.
+- **Cú mở chuỗi**: 0 sát thương, keng, chữ “ĐÁNH LIỀN TAY!”, sáng một chấm chuỗi.
+- **Cú thứ hai của chuỗi** (khác tay robot, cách cú trước không quá 1,6 giây, hoặc theo cửa sổ combo của găng và thẻ): **xuyên giáp**, gây sát thương đấm thường của găng. Xong cú này chuỗi bắt đầu lại, nên trong một lần lõi mở cứ hai cú thì một cú vào. Cách đếm này giống TƯỚNG GÁC CỔNG trong `game-core.js`.
+- **Đấm nạp lực**: luôn xuyên giáp (20, hoặc theo găng và thẻ Búa phá khiên +10); sau cú này chuỗi bắt đầu lại.
+- **Phản kích đồng bộ**: cú thưởng ×2 chỉ được tính khi nó là cú xuyên giáp; nếu rơi vào cú mở chuỗi thì thưởng **còn nguyên** tới hết 3 giây ban đầu, đúng bản ngắn.
+- **Khiên gai** (đỡ hoàn hảo trả 6): chỉ trúng khi lõi đang mở. **Găng Tesla**: chỉ tích điện bằng cú xuyên giáp; phóng điện không làm boss khựng. **Găng Gác Cổng**: sóng nhỏ khi đỡ hoàn hảo không đẩy được boss.
+- Chơi bàn phím thì hai cú phải khác tay (J rồi K); chơi camera thì robot tự đổi tay nên chỉ cần nắm hai lần liền.
+
+**Thiết bị gây nhiễu** (pha 2) **(quyết định 4)**:
+- Có **3 đèn tụ** trên thân. Mỗi loạt đạn nhiễu bắn từ một đèn đang sáng.
+- Đỡ hoàn hảo **viên đầu** của loạt thì viên đó đổi màu lam, bay ngược 0,55 giây và **tắt một đèn tụ** (dùng lại phần phản đạn của Màn 2). Thẻ Cảm biến đạn (+0,15 giây cửa sổ với đạn) có tác dụng.
+- Tắt đủ 3 đèn: **thiết bị quá tải 8 giây** **(tự đặt)**, tia lửa xanh, hiện “THIẾT BỊ QUÁ TẢI — GIÁP MẤT PHẢN ỨNG!”. Trong 8 giây đó **mọi cú đấm trúng lúc lõi mở đều xuyên giáp** (không cần đánh liền tay) và thiết bị không bắn. Hết 8 giây thì ba đèn sáng lại.
+- Thẻ Phản đạn cường hóa: một viên phản tắt luôn 2 đèn.
+- Đây là phần thưởng cho người chơi giỏi, không bắt buộc: không phản viên nào vẫn thắng được bằng giáp phản ứng thường.
+
+### 6.9 Bảng chọn lá chắn MU2026
+
+**Khi nào hiện.** Khi máu boss lần đầu chạm 160 và Ronaldo còn máu. Nếu cùng một bước mô phỏng Ronaldo hết máu thì xét thua trước (mục 7), bảng không hiện. Mọi nguồn sát thương đều có thể chạm ngưỡng (đấm, phản kích, Khiên gai, tia điện Tesla).
+
+**Khi hiện.** Giao tranh dừng, đồng hồ đòn đứng yên, đòn đang báo bị hủy. Màn hình nhiễu sọc đỏ, tín hiệu MU2026 chen vào kênh của AN:
+
+> **Tín hiệu MU2026.** “Đơn vị Ronaldo: phát hiện hư hại. Mời kết nối mạng phòng thủ dự phòng. Lá chắn sẵn sàng.”
+>
+> **AN.** “Nếu nối mạng, khi thân nó gục, mạng sẽ chiếm Ronaldo trước khi đội kỹ sư kịp khóa. Tôi không thể ngăn được nữa.”
+
+Hai ô chọn dùng chung kiểu bảng lựa chọn ở cổng thành và bảng chọn mạch Màn 2, mỗi ô ghi đúng hệ quả ở bảng mục 2:
+- **Giữ điều khiển độc lập** — “Đánh tiếp bằng máu và phòng thủ hiện có. AN chuẩn bị phương án sau trận.”
+- **Nối mạng, nhận lá chắn MU2026** — “Chặn 2 đòn kế tiếp làm mất máu, kể cả tia quét. Ronaldo thành trạm chỉ huy dự phòng đến hết trận.”
+
+**Chống chọn nhầm bằng camera.** Lúc bảng hiện, người chơi đang đấm, nên nắm tay phải rất dễ bị nhận nhầm là “chọn”. Vì vậy: không ô nào sáng sẵn; **1 giây đầu không nhận lệnh**; phải chỉ ngón trỏ trái sang ngang để làm sáng một ô, rồi **nắm tay phải mới** (đã mở tay sau khi bảng hiện) để chọn. Bàn phím: 1/2 rồi Enter. **(quyết định 5)**
+
+**Lá chắn MU2026** (nếu nối mạng):
+- Hai ô lục giác đỏ cạnh thanh máu Ronaldo, viền đỏ mờ quanh sprite Ronaldo, giao diện tay phải ngả đỏ nhẹ để nhắc đã nối mạng.
+- Chặn trọn **đòn kế tiếp lẽ ra làm Ronaldo mất máu**: vung tay trúng, tia quét, nện lõi (kể cả choáng), loạt đạn nhiễu. **Một loạt đạn tính là một đòn**. Đỡ hoàn hảo, cúi đúng, lướt đúng **không tiêu lượt**.
+- **Đỡ thường đòn vàng** (còn 5 máu) cũng tiêu một lượt, vì đòn đó “vốn sẽ làm mất máu” theo chữ mục 2 **(quyết định 5)**.
+- Nếu đang có **Tấm chắn ion** thì tấm ion chặn trước, lá chắn MU2026 giữ lượt.
+- Hết hai lượt thì lá chắn tắt nhưng **kết nối vẫn còn đến hết trận**: kết C vẫn xảy ra, kể cả khi lá chắn chưa chịu đòn nào (mục 2).
+
+### 6.10 Lõi, thẻ, vật phẩm, găng ở Màn 3
+
+Phần mang sang theo mục 5.9: lõi, thẻ đã chọn, túi đồ và ô nhanh giữ từ lúc thắng Màn 2. Găng giữ vĩnh viễn. **Máu đầu Màn 3 là 100** (120 với Khung gia cố), đúng mục 7.
+
+- **Lõi ở Màn 3:** địch hàng rào khoảng 20, đại lộ 15–25, hàng rào 3 sao thêm 5. Boss không rơi lõi. Lõi dùng ở hai trạm tiếp tế và để đổi bộ thẻ. Lõi còn lại cuối chiến dịch hiện trên màn kết quả, không đổi được gì khác.
+- **Chọn thẻ:** một lần, sau trận hàng rào. Rút từ 16 thẻ Màn 1 và 4 thẻ Màn 2, **trừ** hai thẻ không có tác dụng ở Màn 3 (Tụ bù máy phát, Lưới chặn), cộng **2 thẻ mới** chỉ có ở Màn 3 **(quyết định 7)**:
+
+| # | Thẻ mới | Độ hiếm | Hiệu ứng |
+|---|---|---|---|
+| 21 | Lõi chậm | Thường | Mỗi lần lõi boss mở kéo dài thêm 0,5 giây |
+| 22 | Nhịp đôi | Hiếm | Cú mở chuỗi vào giáp phản ứng gây 4 sát thương thay vì 0 |
+
+- **Thẻ cũ gặp boss:** Búa phá khiên +10 cho đấm nạp lực vào boss; Combo dài kéo cửa sổ chuỗi 1,6 → 2,0 giây; Phản kích sấm cho cú thưởng 30 nếu nó xuyên giáp; Sóng rộng, Sóng điện không có tác dụng lên boss; Phản đạn cường hóa và Cảm biến đạn dùng với đạn nhiễu như mục 6.8. Thẻ nào không còn tác dụng ở Màn 3 thì ghi mờ trong kho đồ.
+- **Vật phẩm:** Bình sửa chữa, Lựu đạn EMP, Pin quá tải, Tấm chắn ion dùng như Màn 1. **Cầu chì dự phòng** không dùng được ở Màn 3: hiện mờ trong túi, trạm tiếp tế Màn 3 mua lại 8 lõi mỗi cái **(tự đặt)**. Không thêm vật phẩm mới.
+- **Găng:** không có găng mới ở Màn 3, giữ `gloves.js` khoá, như Màn 2 **(quyết định 7)**.
+- **Lưu:** sau trận hàng rào, “Chơi tiếp” vào đúng chỗ trước barie quảng trường. Phần mang sang vẫn ở `progress.data.completed.campaign`.
+
+### 6.11 Thua, thử lại, sao, độ khó
+
+- **Thua ở trận hàng rào:** “Thử lại trận” đánh lại đúng trận đó, máu lúc vào trận, tối thiểu 50. Lõi, thẻ, vật phẩm về như lúc vào trận.
+- **Thua ở trận boss** **(quyết định 6)**: có **hai mốc**.
+  - Thua ở **pha 1**: “Thử lại từ KẺ PHÁ THÀNH” đánh lại từ đầu boss (320 máu), máu Ronaldo lúc boss xuất hiện, tối thiểu 50.
+  - Thua ở **pha 2 hoặc 3**: đánh lại **từ đầu pha 2** (boss 160 máu, giáp đổi màu), máu Ronaldo lúc boss vừa chạm 160, tối thiểu 50. **Bảng chọn lá chắn hiện lại ngay**, vì mục 2 ghi thử lại thì xóa lựa chọn của lần thử màn hiện tại. Người chơi được chọn lại.
+  - Vật phẩm đã dùng sau mốc được hoàn lại, như trận trùm Màn 1.
+- Mỗi lần thử lại đặt lại ba kỹ năng, xóa chuỗi, xóa lá chắn và kết nối, thiết bị gây nhiễu về 3 đèn.
+- **Sao** **(tự đặt)**: trận hàng rào chấm như chốt Màn 1. Trận boss: ★ thắng; ★★ Ronaldo mất không quá 40 máu trong cả trận; ★★★ thêm điều kiện đỡ hoàn hảo ít nhất 8 lần. Lá chắn MU2026 chặn đòn không tính là mất máu. Giữ điểm cao nhất.
+- **Độ khó** áp như Màn 1 (mục 4): Dễ máu boss ×0,75, sát thương ×0,7, báo trước ×1,25; Khó ×1,25, ×1,4, ×0,8 và có đòn nhử. Cửa sổ lõi mở không đổi theo độ khó.
+
+### 6.12 Ba cảnh kết và màn kết quả
+
+**Chọn kết cục** (đúng mục 2, không đổi): khi boss hết máu và Ronaldo còn máu, dừng giao tranh, rồi
+1. Đã nối mạng ở bảng lá chắn → **C · Lệnh chuyển giao**.
+2. Giữ độc lập, Màn 1 đón kỹ sư **và** Màn 2 cấp điện bảng → **A · Thành phố trở về**.
+3. Giữ độc lập, các trường hợp còn lại → **B · Thành phố bỏ lại**.
+
+**Cảnh nối từ trận sang kết** (khoảng 5 giây, cùng cảnh quảng trường): nhánh độc lập thì đội kỹ sư (nếu có) chạy về phía bảng điều khiển; nhánh nối mạng thì Ronaldo tiến một bước rồi dừng, khung camera người chơi hiện chữ đỏ “LỆNH ĐIỀU KHIỂN BỊ TỪ CHỐI”, màn hình hiện “Trạm chỉ huy dự phòng đã tiếp quản”. Phần này dùng bản đồ và sprite đang có.
+
+**Cảnh kết** dựng bằng **tranh Flow 16:9 lia chậm, phụ đề lời AN và dòng kết** **(quyết định 8)**, mỗi cảnh 35–50 giây, nắm tay phải hoặc phím bất kỳ để sang tranh kế, giữ Esc để bỏ cả cảnh. Nội dung mỗi tranh lấy đúng lời ở mục 2:
+
+| Kết | Tranh | Khác biệt nhỏ theo đường đi |
+|---|---|---|
+| **A** (4 tranh) | Kỹ sư cắm chìa khóa vào bảng, lệnh khẩn cấp biến mất · Vòm khiên sáng trên thành phố · Kỹ sư già ra hiệu ở cổng, Ronaldo mở hết hai cánh, đoàn người đi vào · Ronaldo nâng thanh dầm | Chỉ có một đường đi |
+| **B** (5 tranh) | Ronaldo đứng giữ chốt ở cửa hầm, đoàn người đi qua · Ronaldo nối bộ điều khiển vào cáp, xung cô lập lõi · Lưới điện tắt dần · Trạm tạm dưới bạt, danh sách thêm một dòng, AN ghi “Đoàn người đã ra đủ.” · Manchester tối dần ở xa | Một dòng AN theo đường sơ tán: **chốt điện dự phòng** (kỹ sư + tuyến), **chốt mở tay** (hầm + bảng; AN thêm “Bảng có điện nhưng không ai có chìa khóa”), **cả hai, rút nhanh hơn** (hầm + tuyến) |
+| **C** (4 tranh) | Ronaldo đứng bất động, chữ đỏ tiếp quản · Khu trú ẩn, loa đáp “Yêu cầu bị từ chối. Ở yên tại nơi trú ẩn.” · **Bảng danh sách trạm tạm** với số người ra được (chữ và số vẽ bằng code đè lên tranh) · Ngoài cổng, Ronaldo quay mặt vào thành phố | Số người ở trạm tạm theo bốn đường (bảng dưới). Chỉ khi **kỹ sư + bảng có điện**: AN nói “Họ kịp sao lưu bản ghi chuyển quyền. Bằng chứng vẫn còn.” Mọi đường C kết thúc bằng tín hiệu AN tắt |
+
+**Số người ở trạm tạm trong kết C** **(quyết định 9)**. Mục 2 chỉ ghi “từ trống tới đông nhất”; số dưới đây Duy chốt 22/12:
+
+| Màn 1 | Màn 2 | Bảng danh sách | Lời AN |
+|---|---|---|---|
+| Đón kỹ sư | Cấp điện bảng | **0** · “Trạm tạm trống” | “Chưa ai ra được.” |
+| Mở hầm | Cấp điện bảng | **640** · đoàn đầu qua hầm | “Chỉ đoàn đầu tiên ra kịp.” |
+| Đón kỹ sư | Cấp điện tuyến | **1.900** · một phần dân theo đèn tuyến | “Đèn tuyến đưa được một phần ra trước khi khóa.” |
+| Mở hầm | Cấp điện tuyến | **4.300** · đông nhất | “Chốt tay và đèn tuyến đưa thêm người ra trước khi thành phố bị khóa.” |
+
+**Màn kết quả** (sau cảnh kết), khung `frame` như bảng tổng kết Màn 1:
+- Tên kết cục lớn trên `plaque` (A · Thành phố trở về / B · Thành phố bỏ lại / C · Lệnh chuyển giao) và dòng kết của mục 2.
+- **Ba quyết định** thành ba ô có hình: cổng (đón kỹ sư / mở hầm), trạm (cấp điện bảng / tuyến), quảng trường (giữ độc lập / nối mạng). Ô nào dẫn tới kết cục này thì viền sáng.
+- Bảng ba hậu quả của kết cục (Manchester United · Người dân · Ronaldo), đúng bảng cuối mục 2.
+- Chỉ số chiến dịch (mục 7): tổng số lần đỡ hoàn hảo, thời gian chiến đấu, sao cả ba màn, dân đã cứu (4 + 2 + 2), lõi còn lại.
+- **Kết cục đã mở**: ba ô A/B/C, ô chưa gặp là bóng đen ghi “???”.
+- Nút: **Chơi lại Màn 3** (khôi phục đúng trạng thái lúc vào Màn 3, giữ hai quyết định trước, để thử nhánh còn lại; đúng luật mục 2) · **Chiến dịch mới** (bấm hai lần, ba lựa chọn trống) · **Về màn hình chờ**.
+
+Thành phố bỏ lại hay bị chiếm vẫn tính là **hoàn thành chiến dịch**, kèm tên kết cục (mục 2).
+
+### 6.13 Giao diện
+
+Dùng **đúng bộ giao diện nhập vai của Màn 1** (`frame`, `bar`, `ring`, `slot`, `plaque`, `btn`).
+- Thanh máu Ronaldo, bộ đếm lõi, bộ đếm “địch đã hạ / 6”, thanh 3 ô kỹ năng và ô nhanh như Màn 1.
+- **Thanh máu boss lớn** có vạch 160 và 64, biểu tượng lõi có vòng đếm, hai chấm chuỗi. Pha 2 viền thanh đổi đỏ cam, pha 3 nháy đỏ.
+- **Ba đèn tụ của thiết bị gây nhiễu** ở góc trên phải trong pha 2 (sáng / tắt), đếm ngược 8 giây khi quá tải.
+- **Lá chắn MU2026**: hai ô lục giác đỏ cạnh thanh máu Ronaldo (chỉ khi nối mạng).
+- **Bảng nhiệm vụ**: Đại lộ → Hàng rào → KẺ PHÁ THÀNH → Quyết định ở pha hai → Kết cục. Dòng phụ “Cứu dân 0/2”. Khung “Hiện trạng” (mục 6.2) mở được bằng cách bấm vào bảng nhiệm vụ.
+- **Bản đồ nhỏ** tròn: Ronaldo, lính tuần, dân kẹt, rương, trạm, hàng rào, thiết bị gây nhiễu (biểu tượng nhấp nháy), bảng điều khiển và cửa hầm có màu theo trạng thái điện. Càng gần thiết bị càng nhiễu sọc nhẹ.
+- Gợi ý trong trận chỉ hiện “Đỡ!”, “Cúi né!”, “Lướt!”, “Phản kích!”, “Đánh liền tay!”, “Lõi đóng” như mục 7.
+- Bảng chọn lá chắn và màn kết quả: mục 6.9 và 6.12. Đồng hồ đòn không chạy khi bảng truyện, mở màn hay bảng chọn đang mở (bài học từ R7 ở mục 5.11).
+
+### 6.14 Đồ họa cần vẽ (Flow, nền hồng tím, tách nền như Màn 1)
+
+Cùng phong cách 2.5D vẽ tay đầu những năm 2000, nhìn chéo, đêm mất điện. Bảng màu chủ đạo của Màn 3: **đá lát xám lạnh + đỏ màn hình MU2026 + lam tím thiết bị gây nhiễu**; ánh lửa cam chỉ ở đại lộ. Kết A thêm vàng ấm của vòm khiên. Sprite dùng cùng khung Màn 1: lưới 3 cột, ô 224 px, 6 tư thế; boss ô 448 px.
+
+| Nhóm | Hình |
+|---|---|
+| Vân nền (ghép bằng `ground-painter.js`) | Đá lát quảng trường hoa văn tròn, đá lát vỉa hè, nhựa đường đại lộ, ray xe điện, vết cháy và nứt dùng lại tờ vết Màn 1 |
+| Đồ vật (atlas mới `m3-props`) | Tòa thị chính có tháp đồng hồ và màn hình lớn MU2026 (2 trạng thái: đỏ / tắt), **thiết bị gây nhiễu** (3 đèn sáng, quá tải tóe lửa, đổ sập), **bảng điều khiển độc lập** (sáng / mất nguồn), **cửa hầm sơ tán + dải đèn tuyến** (sáng / tối), bồn phun nước cạn, cột loa, xe điện đổ, hàng rào bê tông có barie (đóng / mở), ụ súng, mặt tiền cửa hàng 2 kiểu |
+| Boss | **KẺ PHÁ THÀNH** ô 448 px, lưới 3×3: đứng, đi, báo vàng (tay sáng), báo lam (mắt sáng lam), báo đỏ (hai tay giơ cao), ra đòn, **lõi mở** (bốn cánh giáp ngực tách ra), trúng đòn, quỵ gục. Màu giáp pha 2 và thân đỏ pha 3 tô lại bằng code từ cùng khung |
+| Người | Đội kỹ sư đứng chờ (2 tư thế) và chạy tới bảng; hai người hướng dẫn cầm bộ đàm; dân kẹt dùng lại `m1-pho` (`do-nat`, `dan-*`) |
+| Biểu tượng | 2 thẻ mới dùng chung huy hiệu qua `PERK_ART`; biểu tượng lõi đóng/mở; ô lá chắn MU2026; đèn tụ |
+| Hiệu ứng | Tia quét lam ngang (vẽ bằng code, thêm một tờ `fx-tia-quet`), vạch cảnh báo (code), vân lục giác giáp phản ứng (`fx-giap-luc-giac`), đạn nhiễu tím và đạn phản lam (code), lõi nổ sáng, lá chắn đỏ quanh Ronaldo (code) |
+| Cảnh kết | 13 tranh 16:9: A×4, B×5, C×4 (mục 6.12). Màn kết quả dùng lại tranh cuối của mỗi cảnh làm nền |
+| Màn tải | Dùng tranh `manchester-central-square.webp` đã có làm màn tải và bảng giới thiệu Màn 3, như quyết định 11 của Màn 2 |
+
+### 6.15 Phần mã: file mới, không đụng file khoá
+
+| File mới | Việc |
+|---|---|
+| `stage3-battle.js` | Lớp con của `Combat` (`game-core.js`), hoặc của `Stage2Battle` để dùng lại phần đạn và phản đạn: KẺ PHÁ THÀNH ba pha, lõi đóng/mở, giáp phản ứng, thiết bị gây nhiễu và đèn tụ, lá chắn MU2026, hai hỗ trợ Màn 2. Không sửa `game-core.js` |
+| `stage3-run.js` | Đại lộ → hàng rào → boss, hai mốc thử lại boss, bảng chọn lá chắn, sao, lưu “Chơi tiếp” |
+| `stage3-layout.js` | Bản đồ 56×40, va chạm, barie, chỗ đứng trận boss, vị trí bảng/cửa hầm/kỹ sư |
+| `stage3-street.js` | Việc ở đại lộ (thùng, xe, rương, 2 lính tuần, 2 dân, 2 trạm). Nếu đợt code 4 của Màn 2 đã viết `stage2-yard.js` theo dạng nhận dữ liệu, thì Màn 3 chỉ cần file dữ liệu và dùng lại module đó |
+| `stage3-perks.js` | 2 thẻ mới, danh sách thẻ loại khỏi lần rút Màn 3, mua lại Cầu chì |
+| `campaign-ending.js` | Hàm chọn kết cục từ ba lựa chọn (dùng lại `ending()` của `campaign-story.js` mang từ R7 ở Màn 2 nếu đã có), bảng số người trạm tạm, các dòng AN theo đường đi, “kết cục đã mở” lưu trong `completed.endings` |
+| `ending-scene.js` | Chiếu tranh lia chậm + phụ đề, màn kết quả, ba nút |
+
+- **Phụ thuộc:** Màn 3 cần `campaign-carry.js` (đợt code 3 của Màn 2) để có lõi, thẻ, túi đồ, và cần lựa chọn Màn 2 được lưu (đợt code 6 của Màn 2). Đợt code 1–3 của Màn 3 vẫn làm được trên sân thử trước khi Màn 2 xong, bằng cách giả lập ba lựa chọn.
+- **File dùng chung phải sửa:** `app.js`, `sprite-scene.js`, `index.html`, `style.css`, `title-screen.js` (mở thẻ Màn 3 ở Chọn màn, nút Chiến dịch mới). Theo `AGENTS.md`, mỗi lần sửa phải chơi thử lại Màn 1.
+- **File khoá:** không cần đụng. Thành tích Màn 3 và kết cục đã mở lưu trong `completed` (hàm `normalize` của `progress.js` chép nguyên khối này) và hiện ở menu Thành tích bằng `app.js`, nên không phải mở khoá `progress.js` **(quyết định 10)**. Thành tích đề xuất: “Hạ KẺ PHÁ THÀNH”, “Thành phố trở về”, “Thành phố bỏ lại”, “Lệnh chuyển giao”, “Đủ ba kết cục”, “Không bỏ ai lại · Màn 3”.
+
+### 6.16 Các đợt code (sau khi Duy duyệt thiết kế)
+
+Mỗi đợt có test mới ở file mới (`demo/tests/stage3-*.test.js`), `npm run check` phải QUA, Duy duyệt xong mới sang đợt sau.
+
+| Đợt code | Nội dung | Chơi thử được gì |
+|---|---|---|
+| 1 · Boss lõi | `stage3-battle.js`: KẺ PHÁ THÀNH ba pha, bốn màu đòn, lõi đóng/mở, giáp phản ứng, thiết bị gây nhiễu, đèn tụ, quá tải. Sân thử `__demo.stage3` với hình tạm (sprite TƯỚNG GÁC CỔNG tô lại màu, to 2,4 lần) | Đánh boss từ 320 tới 0 (bảng chọn tạm tự chọn “độc lập”) |
+| 2 · Quyết định và hỗ trợ | Bảng chọn lá chắn có chống chọn nhầm, lá chắn MU2026 hai lượt, hai hỗ trợ Màn 2 (lõi 4 giây, tia sớm 0,3 giây), đoạn mở màn, hai mốc thử lại, sao | Cả trận boss với 8 tổ hợp lựa chọn giả lập |
+| 3 · Kết cục | `campaign-ending.js`, `ending-scene.js`: chọn kết cục, cảnh nối, cảnh kết bằng tranh tạm, màn kết quả, kết cục đã mở, Chơi lại Màn 3, Chiến dịch mới | Thắng boss ra đúng một trong ba kết theo 8 chuỗi |
+| 4 · Đại lộ và hàng rào | `stage3-layout.js`, `stage3-street.js`, trận hàng rào, 2 trạm, 2 dân, lính tuần, báo động, chọn thẻ, `stage3-perks.js` | Đi từ đầu đại lộ tới quảng trường |
+| 5 · Đồ họa | Vẽ bằng Flow toàn bộ mục 6.14, thay hình tạm. Thiếu file thì về hình tạm như Màn 1 | Hình hoàn chỉnh, 13 tranh kết |
+| 6 · Nối chiến dịch | Màn 2 → Màn 3, lưu và “Chơi tiếp”, thẻ Màn 3 ở Chọn màn, bảng nhiệm vụ, Hiện trạng, thành tích; chơi thử lại Màn 1–2 | Chơi liền ba màn tới cảnh kết |
+
+### 6.17 Quyết định đã chốt (Duy duyệt cả 10 điểm ngày 22/12/2026)
+
+1. **Có đoạn đi trước boss:** đại lộ ngắn (~40 giây, việc phụ như sân ngoài Màn 2, 2 dân bị kẹt) và **một trận hàng rào 5 địch thường**; **trận boss vẫn chỉ có boss**, không gọi lính phụ.
+2. **KẺ PHÁ THÀNH 320 máu, ba pha**, đổi pha ở **160** (bảng chọn lá chắn) và **64**. Câu “còn 80 trở xuống” ở mục 2 đã sửa thành “còn một nửa (160) trở xuống” cho khớp.
+3. **Đòn boss theo bốn màu:** vung tay là **vàng** (đỡ, lướt; cúi không còn né), tia quét là **lam**; thêm **đỏ “nện lõi”** từ pha 2 và **chuỗi liên hoàn** ở pha 3.
+4. **Thiết bị gây nhiễu bắn đạn nhiễu ở pha 2** (không bắn lúc lõi mở); phản viên đầu tắt một đèn tụ, tắt đủ 3 đèn thì **8 giây giáp mất phản ứng**. Không bắt buộc.
+5. **Bảng chọn lá chắn** không có ô sáng sẵn, 1 giây đầu không nhận lệnh, phải nắm tay mới để chọn. **Đỡ thường đòn vàng có tiêu một lượt chắn; một loạt đạn tính một lượt.**
+6. **Thử lại boss hai mốc:** thua pha 1 thì đánh lại từ đầu boss; thua pha 2–3 thì đánh lại từ đầu pha 2 (boss 160 máu) và **bảng chọn lá chắn hiện lại**.
+7. **Thẻ:** loại Tụ bù máy phát và Lưới chặn khỏi lần rút Màn 3, thêm 2 thẻ **Lõi chậm** và **Nhịp đôi**. **Không có găng mới**; `gloves.js` giữ nguyên khoá.
+8. **Cảnh kết bằng tranh Flow 16:9 lia chậm + phụ đề**, 13 tranh (A×4, B×5, C×4).
+9. **Số người ở trạm tạm trong kết C:** 0 (kỹ sư + bảng) / 640 (hầm + bảng) / 1.900 (kỹ sư + tuyến) / 4.300 (hầm + tuyến).
+10. **Thành tích Màn 3 không mở khoá `progress.js`:** lưu trong `completed` và hiện ở menu Thành tích bằng `app.js`.
+
+Các số ghi **(tự đặt)** trong mục này (sát thương đòn đỏ 22, EMP tắt thiết bị 5 giây, quá tải 8 giây, sao boss, mua lại Cầu chì 8 lõi, bản đồ 56×40) là số ban đầu; chơi thử ở đợt code 1–2 sẽ chỉnh tiếp.
+
+### 6.18 Kiểm tra cho Màn 3
+
+- Lõi đóng: mọi cú đấm, kể cả nạp lực, gây 0; nạp lực không tốn lượt hồi; cú đấm lúc lõi đóng không mở chuỗi.
+- Lõi mở: cú lẻ 0 sát thương và mở chuỗi; cú thứ hai khác tay trong 1,6 giây xuyên giáp rồi chuỗi bắt đầu lại; đấm nạp lực luôn xuyên; cú thưởng rơi vào cú bị chặn thì còn nguyên tới hết hạn.
+- Boss không khựng; sóng lên boss báo “Giáp chặn sóng xung kích” và không tốn lượt hồi; sóng không tới thiết bị và không tốn lượt hồi.
+- Đòn vàng không bị cúi né; tia quét không bị đỡ hay lướt; đòn đỏ chỉ lướt né được; loạt đạn nhiễu lướt né được cả loạt.
+- Lõi mở 3 giây sau mỗi đòn lẻ; boss và thiết bị không đánh khi lõi mở; báo trước luôn trong khoảng của pha và không dưới 0,8 giây ở mức Thường.
+- Đổi pha đúng ở 160 và 64; một cú không vượt qua mốc; bảng chọn chỉ hiện một lần mỗi lần thử, và không hiện nếu Ronaldo hết máu cùng bước.
+- Bảng chọn: 1 giây đầu không nhận lệnh; nắm tay đang giữ từ lúc trước không chọn được.
+- Lá chắn chặn đúng 2 đòn làm mất máu (kể cả tia quét, đòn đỏ và choáng, một loạt đạn tính một); đỡ hoàn hảo, cúi đúng, lướt đúng không tiêu lượt; Tấm chắn ion chặn trước lá chắn.
+- Bảng có điện: chỉ lần lõi mở đầu tiên của pha 2 dài 4 giây, các lần sau 3 giây. Tuyến có điện: vạch cảnh báo tia quét sớm 0,3 giây, lúc tia bắn không đổi; không áp cho đòn khác.
+- Phản viên đầu loạt đạn nhiễu tắt đúng một đèn; tắt đủ 3 đèn thì 8 giây mọi cú lúc lõi mở đều xuyên giáp; pha 3 thiết bị tắt hẳn.
+- Pha 3: sau chuỗi lõi mở 3 giây và cú xuyên giáp ×1,5; khóa nhịp không hủy chuỗi của boss.
+- **Đủ tám chuỗi quyết định** ra đúng kết cục và đúng chi tiết ở bảng kiểm 6.19.
+- Thử lại: thua pha 1 về đầu boss; thua pha 2–3 về đầu pha 2 với boss 160 máu, máu Ronaldo ≥ 50, lá chắn và kết nối bị xóa, bảng chọn hiện lại; vật phẩm đã dùng được hoàn lại.
+- Lõi, thẻ, túi đồ từ Màn 2 có mặt đầu Màn 3; Tụ bù máy phát và Lưới chặn không ra trong lần rút Màn 3; Cầu chì không dùng được.
+- Chơi lại Màn 3 giữ hai quyết định trước và xóa lựa chọn lá chắn; Chiến dịch mới xóa cả ba quyết định và phần mang sang.
+- Đồng hồ đòn đứng yên khi mở màn, bảng chọn hoặc bảng truyện đang mở. Mất dấu tay lúc đạn nhiễu đang bay thì tạm dừng ngay, không gây thiệt hại.
+
+### 6.19 Bảng kiểm tám chuỗi quyết định (đối chiếu mục 2)
+
+| # | Màn 1 | Màn 2 | Màn 3 | Kết | Ở Màn 3 thấy gì trước kết | Chi tiết trong cảnh kết | Khớp mục 2 |
+|---|---|---|---|---|---|---|---|
+| 1 | Đón kỹ sư | Cấp điện bảng | Độc lập | **A** | Bảng sáng, kỹ sư chờ; lõi đầu pha 2 dài 4 giây | Kỹ sư dùng chìa khóa, khiên sáng, cổng mở cho người đi vào | ✓ “Thành phố phục hồi, Ronaldo sống” |
+| 2 | Đón kỹ sư | Cấp điện bảng | Nối mạng | **C** | Như 1, thêm lá chắn 2 lượt | Trạm tạm **0** người, “Trạm tạm trống”; AN báo kỹ sư sao lưu được bản ghi chuyển quyền | ✓ |
+| 3 | Đón kỹ sư | Cấp điện tuyến | Độc lập | **B** | Bảng tối “mất nguồn”, dải đèn tuyến sáng, kỹ sư chờ; tia quét báo sớm 0,3 giây | Rút dân qua **chốt điện dự phòng**, Ronaldo phát xung cô lập lõi và hy sinh | ✓ “Rút dân bằng chốt điện” |
+| 4 | Đón kỹ sư | Cấp điện tuyến | Nối mạng | **C** | Như 3, thêm lá chắn | Trạm tạm **1.900** người (một phần dân); không có dòng sao lưu vì bảng không có điện | ✓ |
+| 5 | Mở hầm | Cấp điện bảng | Độc lập | **B** | Bảng sáng nhưng không có kỹ sư (hai người hướng dẫn đứng chờ); lõi đầu pha 2 dài 4 giây | Rút dân qua **chốt mở tay**; AN: “Bảng có điện nhưng không ai có chìa khóa” | ✓ “Rút dân qua chốt mở tay” |
+| 6 | Mở hầm | Cấp điện bảng | Nối mạng | **C** | Như 5, thêm lá chắn | Trạm tạm **640** người (đoàn đầu); không có dòng sao lưu vì thiếu kỹ sư | ✓ |
+| 7 | Mở hầm | Cấp điện tuyến | Độc lập | **B** | Bảng tối, dải đèn sáng, người hướng dẫn chờ; tia quét báo sớm | Rút dân **nhanh hơn** qua cả chốt tay và chốt điện | ✓ “Rút dân nhanh hơn” |
+| 8 | Mở hầm | Cấp điện tuyến | Nối mạng | **C** | Như 7, thêm lá chắn | Trạm tạm **4.300** người, đông nhất | ✓ |
+
+Kiểm thêm theo luật mục 2:
+- Mọi đường **B** (3, 5, 7) đều có ít nhất một đường sơ tán (chốt tay ở Màn 1 hoặc chốt điện ở Màn 2). Không có tổ hợp nào ra B mà thiếu cả hai, vì “đón kỹ sư + cấp điện bảng + độc lập” luôn ra A.
+- **C** được ưu tiên trước A và B; kết nối có hiệu lực kể cả khi lá chắn chưa chặn đòn nào.
+- Chỉ dòng 2 có câu “bằng chứng vẫn còn”, đúng điều kiện “đội kỹ sư đang đứng ở bảng điều khiển có điện”.
+- Kết C luôn hiện bảng danh sách trạm tạm, kể cả khi số người là 0, để hai quyết định đầu vẫn thấy được.
+- Ronaldo hết máu ở bất kỳ lúc nào là thua và thử lại; không có kết cục nào mở từ trạng thái thua.
 
 ## 7. Tài nguyên, tiến trình và giao diện
 
 Máu người chơi 100 ở đầu mỗi màn. Không hồi tự động trong màn. Riêng màn 1, máu mang qua các trận chốt; phá một chốt hồi 20 máu, tối đa bằng máu tối đa (100, hoặc 120 với thẻ Khung gia cố). Lõi năng lượng, thẻ nâng cấp và vật phẩm có hiệu lực trong một lần chơi chiến dịch: kiếm ở Màn 1, mang sang Màn 2 rồi Màn 3 (mục 5.9, Duy duyệt 16/12); chơi lại Màn 1 từ đầu hoặc bắt đầu chiến dịch mới thì mất hết, “Chơi tiếp” thì giữ nguyên. Găng đã mở khóa giữ vĩnh viễn. Khi qua màn đặt lại 100 máu và xóa đòn đang chờ, đạn, thưởng phản kích, trạng thái giáp; chỉ màn 2 có độ bền máy phát, đặt 100 khi bắt đầu màn; thử lại một đợt thì lấy độ bền lúc vào đợt, tối thiểu 40 (mục 5.10).
 
-Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Ở màn 1, thua tại một chốt thì nút là “Thử lại chốt”: đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Thua ở trận trùm thì đánh lại từ đoạn boss, không đánh lại hai binh giữ cổng. Ở màn 2, thua ở một đợt thì nút là “Thử lại đợt”: đánh lại đúng đợt đó với máu lúc vào đợt, tối thiểu 50, và độ bền máy phát lúc vào đợt, tối thiểu 40; thua ở xe pháo thì đánh lại từ đoạn xe pháo. Lõi, thẻ và vật phẩm trở về đúng như lúc vào trận hoặc vào đợt. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
+Chọn “Thử lại màn” sau thất bại để chơi lại đúng màn hiện tại; không bắt chơi lại cả chiến dịch. Ở màn 1, thua tại một chốt thì nút là “Thử lại chốt”: đánh lại đúng trận đó với máu lúc vào trận, tối thiểu 50; chốt đã phá giữ nguyên. Thua ở trận trùm thì đánh lại từ đoạn boss, không đánh lại hai binh giữ cổng. Ở màn 2, thua ở một đợt thì nút là “Thử lại đợt”: đánh lại đúng đợt đó với máu lúc vào đợt, tối thiểu 50, và độ bền máy phát lúc vào đợt, tối thiểu 40; thua ở xe pháo thì đánh lại từ đoạn xe pháo. Ở màn 3 (bản 2.2, Duy duyệt 22/12), thua ở trận hàng rào thì “Thử lại trận” với máu lúc vào trận, tối thiểu 50; thua ở trận boss thì có hai mốc: thua ở pha 1 đánh lại từ đầu boss, thua ở pha 2 hoặc 3 đánh lại từ đầu pha 2 và bảng chọn lá chắn MU2026 hiện lại (mục 6.11). Lõi, thẻ và vật phẩm trở về đúng như lúc vào trận hoặc vào đợt. Qua màn bằng nút “Màn tiếp theo”, không tự chuyển khi camera chưa sẵn sàng. Trong một phiên chơi giữ tiến độ màn đã mở; không bắt buộc lưu tiến độ sau khi đóng ứng dụng.
 
 Một điểm hạ địch chỉ được ghi một lần. Khi hết máu robot/máy phát cùng lúc đạt mục tiêu cuối, xử lý sát thương của bước mô phỏng rồi xét thua trước thắng. Địch chết hoặc màn kết thúc ngừng mọi đòn đang chờ. Các thanh tiến độ khởi động là theo số địch, không chạy thêm theo thời gian.
 
-Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thay bộ đếm bằng thanh máu boss. Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Đánh liền tay!”. Bảng điều khiển bên cạnh chia hai cột tay trái/tay phải và hiện thời gian hồi còn lại của lướt, đấm nạp lực và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả ba kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận. Trong màn chơi có bảng nhiệm vụ (chốt 1 → chốt 2 → chốt 3 → cổng thành, mỗi dòng ghi số địch đã hạ / tổng; rồi chọn giữ cổng cho ai → tiến vào thành phố; việc đang làm được tô sáng) và bản đồ nhỏ góc phải hiện Ronaldo, cổng, lính tuần, binh gác các chốt (đỏ), chốt đã phá (xanh) và khung tầm nhìn. Bộ đếm “địch đã hạ” của màn 1 tính trên 16 (13 địch thường, 2 lính phụ, 1 boss). Phần giao diện thêm từ bản 2.0 ở mục 4.9.
+Giao diện chung: máu robot, máu mục tiêu, tên màn và tiến độ. Màn 2 thêm độ bền máy phát; màn 3 thêm thanh máu boss lớn có biểu tượng lõi và hai chấm chuỗi (mục 6.13). Gợi ý chỉ hiện “Đỡ!”, “Cúi né!”, “Phản kích!”, “Đánh liền tay!”. Bảng điều khiển bên cạnh chia hai cột tay trái/tay phải và hiện thời gian hồi còn lại của lướt, đấm nạp lực và sóng xung kích. Khi qua màn hoặc thử lại, đặt lại cả ba kỹ năng về sẵn sàng và xóa chuỗi combo. Có khung camera và 21 khớp bàn tay để người chơi thấy cử chỉ đang nhận. Trong màn chơi có bảng nhiệm vụ (chốt 1 → chốt 2 → chốt 3 → cổng thành, mỗi dòng ghi số địch đã hạ / tổng; rồi chọn giữ cổng cho ai → tiến vào thành phố; việc đang làm được tô sáng) và bản đồ nhỏ góc phải hiện Ronaldo, cổng, lính tuần, binh gác các chốt (đỏ), chốt đã phá (xanh) và khung tầm nhìn. Bộ đếm “địch đã hạ” của màn 1 tính trên 16 (13 địch thường, 2 lính phụ, 1 boss). Phần giao diện thêm từ bản 2.0 ở mục 4.9.
 
 Thành tích cuối hiển thị trạng thái hoàn thành chiến dịch, kết cục, ba quyết định, tổng số lần đỡ hoàn hảo và thời gian chiến đấu. Khi thử lại, hoàn nguyên lựa chọn và hỗ trợ của màn hiện tại, đồng thời giữ quyết định của các màn đã qua. Các chỉ số chiến đấu có hiệu lực trong trận. Kết cục dựa trên ba quyết định đã ghi.
 
@@ -689,4 +988,4 @@ Kiểm tra: đấm giữ tay không lặp; đỡ giữ tay không liên tục nh
 
 Kiểm thêm cho bản 2.0 (màn 1): đòn vàng không bị cúi né, đòn lam không bị đỡ hay lướt, đòn đỏ chỉ lướt né được; báo trước luôn trong khoảng của từng địch và không dưới 0,8 giây ở mức Thường; khiên chặn đấm thường, đấm nạp lực làm vỡ khiên; sóng vừa đẩy tên gần vừa hút lính súng, ngoài 10 không tốn lượt hồi; đạn không chạm trong 0,6 giây quanh đòn cận chiến; không bao giờ có hai địch cận chiến cùng lúc; khóa nhịp hủy cả chuỗi liên hoàn; lính nặng và boss không khựng vì combo; giáp boss chỉ vỡ bởi cú thứ hai của combo hoặc đấm nạp lực; boss sang giai đoạn đúng ở 140 và 70; thử lại boss bắt đầu từ đoạn boss; bộ thẻ khác nhau giữa hai hạt giống, không lặp thẻ không chồng; lõi, thẻ, vật phẩm khôi phục đúng khi thử lại chốt; giữ ngón trỏ phải dưới 1 giây không dùng đồ và lần giơ đầu sau khi vào trận không tính; bị lính tuần phát hiện thì chốt kế có thêm đúng một lính súng.
 
-Tiêu chí hoàn thành gồm chơi liên tiếp ba màn, thử lại độc lập, điều khiển robot bằng camera và nhận đúng hậu quả ở mỗi màn. Đối chiếu đủ tám chuỗi quyết định với bảng ở mục 2. Kiểm thêm lần sửa máy phát sau địch thứ ba, dấu báo sớm ở từng pháo thủ, cảnh báo tia quét sớm 0,3 giây, hai lượt chắn, thời gian mở lõi đầu pha hai, bảng danh sách trạm tạm ở bốn biến thể kết C và việc khôi phục trạng thái khi thử lại. Hết máu là thất bại trong trận. Cả ba cảnh kết được mở từ trạng thái thắng trận boss. Các nhánh này hiện ở giai đoạn thiết kế.
+Tiêu chí hoàn thành gồm chơi liên tiếp ba màn, thử lại độc lập, điều khiển robot bằng camera và nhận đúng hậu quả ở mỗi màn. Đối chiếu đủ tám chuỗi quyết định với bảng ở mục 2. Kiểm thêm lần sửa máy phát sau địch thứ ba, dấu báo sớm ở từng pháo thủ, cảnh báo tia quét sớm 0,3 giây, hai lượt chắn, thời gian mở lõi đầu pha hai, bảng danh sách trạm tạm ở bốn biến thể kết C và việc khôi phục trạng thái khi thử lại. Hết máu là thất bại trong trận. Cả ba cảnh kết được mở từ trạng thái thắng trận boss. Các nhánh này hiện ở giai đoạn thiết kế. Kiểm thêm cho bản 2.2 (màn 3): danh sách ở mục 6.18 và bảng kiểm tám chuỗi ở mục 6.19.
