@@ -1804,6 +1804,8 @@ window.__demo={
       animatedAlarms:scene.city.layers.animated.filter(p=>p.type==='alarm').length,
       enemySpawns:scene.city.markers.enemySpawns.length
     }}),
+  // Camera so với Ronaldo (điểm ảnh gốc): 0,0 là đang bám thẳng; kiểu trận cũ lệch +148/−22 (camera-center.js).
+  view:()=>{const p=scene.city.player,c=scene.city.camera;return {player:{...p},dx:+(c.x-(p.x-p.y)*48).toFixed(2),dy:+(c.y-(p.x+p.y)*24).toFixed(2),freeRoam:scene.city.freeRoam};},
   placePlayer:(x,y)=>{
     if(scene.city.blocked(x,y))return false;
     scene.city.player={x,y};

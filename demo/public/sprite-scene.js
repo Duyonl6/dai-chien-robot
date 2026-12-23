@@ -6,6 +6,8 @@ import {footprintCorners, shadowStrength} from './contact-shadow.js';
 import {nearestFire} from './fire-light.js';
 import {bodyMotion, trackFrame, NEUTRAL} from './motion-layer.js';
 import {motionCell, MOTION_TYPES} from './enemy-cycle.js';
+import {followCentered} from './camera-center.js';
+import {squadOffset} from './squad-layout.js';
 import {WORLD_PX} from './ground-painter.js';
 import {CRATES, CARS, CIVILIANS, CHESTS, PATROLS, STATIONS, CONE, CHEST_SIGHT, CIVILIAN_SIGNAL} from './street.js';
 import {STATION_GLOW, paintStationRing} from './bang-b.js';
@@ -1159,8 +1161,7 @@ export class SpriteScene {
       const flip=sq.kind==='roamer'?(sq.vx-sq.vy)<0:true;
       for (let i=0;i<sq.group.length;i++) {
         const type=sq.group[i];
-        const ox=sq.group.length>1?(i===0?-0.45:0.5):0;
-        const oy=sq.group.length>1?(i===0?0.3:-0.35):0;
+        const {x:ox,y:oy}=squadOffset(i,sq.group.length);   // cùng chỗ đứng với lúc vào trận (squad-layout.js)
         const x=sq.x+ox, y=sq.y+oy;
         const s=this.city.screen({x,y},width,height,unit);
         if (s.x<-100||s.x>width+100||s.y<-60||s.y>height+180) continue;
@@ -2055,7 +2056,8 @@ export class SpriteScene {
     const roam=this.city.freeRoam;
     const effectDt=!roam&&game.phase==='paused'?0:dt;
     const clockTime = this.reduced ? 0 : this.age;
-    this.city.follow(dt);
+    // Màn 1: camera bám thẳng Ronaldo cả lúc đánh, không trượt sang phải khi vào trận (camera-center.js). Màn 2 giữ kiểu cũ.
+    followCentered(this.city,dt,!!this.stage2Field?.active);
     this.city.paintGround(ctx,width,height,unit,clockTime);
     if (!this.sprites) return;
     this.frames++;
