@@ -1,7 +1,12 @@
 // Màn hình chờ kiểu áp phích phim: tranh Ronaldo trước cổng thành, mưa + tàn lửa chuyển động,
 // menu dọc bên trái và các bảng con (chọn màn, cài đặt, thành tích).
+import {FEATS} from './campaign-carry.js';
+import {ENDINGS} from './campaign-text.js';
+import {STAGE2_WAVES} from './stage2-run.js';
+import {STAGE3_ENCOUNTERS} from './stage3-run.js';
 import {showRoster} from './character-ui.js';
 import {ACHIEVEMENTS, DIFFICULTIES, STAR_RULES} from './progress.js';
+import {tuningNote} from './stage1-tuning.js';
 import {STAGE1_ENCOUNTERS} from './stage1-run.js';
 
 const $ = id => document.getElementById(id);
@@ -26,6 +31,12 @@ export const TIPS = [
   'Mất 20 máu trở xuống và đỡ hoàn hảo đủ số địch là được 3 sao ở chốt đó.',
   'Lần đầu bật camera trình duyệt có thể hỏi quyền. Ảnh chỉ xử lý trên máy bạn.'
 ];
+
+// Chỗ đang đứng trong chiến dịch, cho nút Chơi tiếp và thẻ Chọn màn.
+export function campaignPlace(c) {
+  if (c.stage === 2) return `Màn 2 · ${c.s2?.phase === 'defense' ? STAGE2_WAVES[c.s2.index]?.label.split(' · ')[0] ?? 'Trạm năng lượng' : 'Bãi biến áp'} · ${c.s2?.hp ?? 100} máu`;
+  return `Màn 3 · ${c.s3 && c.s3.phase !== 'street' ? 'Trước quảng trường' : 'Đại lộ'} · ${c.s3?.hp ?? 100} máu`;
+}
 
 export class TitleScreen {
   constructor(progress, handlers) {
@@ -152,14 +163,18 @@ export class TitleScreen {
       const next = STAGE1_ENCOUNTERS[save.index];
       items.push({id: 'continue', label: 'Chơi tiếp', note: `Màn 1 · ${next ? next.short : ''} · ${save.hp} máu`, primary: !back, disabled: !ready});
       items.push({id: 'new', label: this.confirmNew ? 'Bấm lần nữa để chơi lại từ đầu' : 'Chơi mới', note: this.confirmNew ? 'Tiến độ đang dở sẽ bị xoá (giữ sao, thành tích)' : '', disabled: !ready, warn: this.confirmNew});
+    } else if (this.liveCampaign) {
+      const c = this.liveCampaign;
+      items.push({id: 'continue', label: 'Chơi tiếp', note: campaignPlace(c), primary: !back, disabled: !ready});
+      items.push({id: 'new', label: this.confirmNew ? 'Bấm lần nữa để chơi lại từ Màn 1' : 'Chiến dịch mới', note: this.confirmNew ? 'Lõi, thẻ, đồ và các quyết định sẽ bị xoá (giữ sao, thành tích)' : '', disabled: !ready, warn: this.confirmNew});
     } else {
       items.push({id: 'new', label: p.data.completed.stage1 ? 'Chơi lại Màn 1' : 'Bắt đầu', note: 'Màn 1 · Cổng thành phố', primary: !back, disabled: !ready});
     }
-    const unlocked = ACHIEVEMENTS.filter(a => p.has(a.id)).length;
+    const unlocked = ACHIEVEMENTS.filter(a => p.has(a.id)).length + (this.h?.campaign?.feats.length ?? 0);
     items.push({id: 'stages', label: 'Chọn màn'});
     items.push({id: 'training', label: 'Luyện cử chỉ tay', note: p.has('hoc-viec') ? 'Đã hoàn thành' : 'Nên làm trước lần chơi đầu', disabled: !ready});
     items.push({id: 'settings', label: 'Cài đặt'});
-    items.push({id: 'achievements', label: 'Thành tích', note: `${unlocked}/${ACHIEVEMENTS.length}`});
+    items.push({id: 'achievements', label: 'Thành tích', note: `${unlocked}/${ACHIEVEMENTS.length + FEATS.length}`});
     items.push({id: 'characters', label: 'Hồ sơ nhân vật', disabled: !ready});
     const focused = document.activeElement?.dataset?.menu;
     this.menu.innerHTML = items.map(it => `<button type="button" data-menu="${it.id}" class="plate ${it.primary ? 'is-primary' : ''} ${it.warn ? 'is-warn' : ''}" ${it.disabled ? 'disabled' : ''}><b>${esc(it.label)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}</button>`).join('');
@@ -167,13 +182,16 @@ export class TitleScreen {
     if (focused && this.visible && !this.panelOpen) this.menu.querySelector(`[data-menu="${focused}"]`)?.focus();
   }
 
+  // Chiến dịch đang dở ở Màn 2 hoặc Màn 3 (đã tới cảnh kết thì không còn "chơi tiếp").
+  get liveCampaign() { const c = this.h?.campaign?.get(); return c && !c.done ? c : null; }
+
   choose(id) {
     this.h.unlockAudio?.();
     if (id !== 'new') this.confirmNew = false;
     if (id === 'return') { this.h.returnToGame(); return; }
-    if (id === 'continue') { this.h.play({resume: true}); return; }
+    if (id === 'continue') { this.h.play(this.progress.hasContinue ? {resume: true} : {resume: false, campaign: {}}); return; }
     if (id === 'new') {
-      if (this.progress.hasContinue && !this.confirmNew) { this.confirmNew = true; this.renderMenu(); this.menu.querySelector('[data-menu="new"]')?.focus(); return; }
+      if ((this.progress.hasContinue || this.liveCampaign) && !this.confirmNew) { this.confirmNew = true; this.renderMenu(); this.menu.querySelector('[data-menu="new"]')?.focus(); return; }
       this.confirmNew = false;
       this.h.play({resume: false});
       return;
@@ -217,14 +235,49 @@ export class TitleScreen {
         <ul class="sc-stars">${rows}</ul>
         <p class="sc-state">${done ? `Đã hoàn thành · ${esc(choice)}` : p.hasContinue ? `Đang dở · ${esc(STAGE1_ENCOUNTERS[p.data.stage1.index]?.short ?? '')}` : 'Chưa chơi'}</p>
         <div class="sc-actions">${p.hasContinue ? '<button type="button" class="plate" data-stage="continue">Chơi tiếp</button>' : ''}<button type="button" class="plate" data-stage="new">${p.hasContinue ? 'Chơi lại từ đầu' : 'Vào màn'}</button></div></div></article>
-      <article class="stage-card locked"><div class="sc-thumb" data-num="II" style="background-image:url(/assets/manchester-power-station.webp)"></div><div class="sc-main"><h3>Trạm năng lượng</h3><p>Giữ máy phát trước pháo thủ MU2026.</p><p class="sc-state">Đang phát triển</p></div></article>
-      <article class="stage-card locked"><div class="sc-thumb" data-num="III" style="background-image:url(/assets/manchester-central-square.webp)"></div><div class="sc-main"><h3>Quảng trường trung tâm</h3><p>Trận cuối với KẺ PHÁ THÀNH.</p><p class="sc-state">Đang phát triển</p></div></article>
+      ${this.campaignCard(2)}
+      ${this.campaignCard(3)}
     </div>
     <p class="tp-note">Sao mỗi trận: ${STAR_RULES.map((r, i) => `${'★'.repeat(i + 1)} ${esc(r)}`).join(' · ')}.</p>`;
   }
+  // Thẻ Màn 2 và Màn 3: mở khi đã tới màn đó trong chiến dịch (Màn 2 mở ngay khi Màn 1 đã xong).
+  campaignCard(n) {
+    const c = this.h.campaignRecord?.(), open = !!c && (n === 2 || c.stage === 3), here = open && c.stage === n && !c.done && !!this.h.campaign.get();
+    const stars = this.h.campaign?.stars(n) ?? {}, rows = (n === 2 ? STAGE2_WAVES.map(w => [w.id, w.label.split(' · ')[1] ?? w.label]) : STAGE3_ENCOUNTERS.map(e => [e.boss ? 'ke-pha-thanh' : e.id, e.label]))
+      .map(([id, name]) => `<li><span>${esc(name)}</span><b class="stars s${stars[id] ?? 0}" aria-label="${stars[id] ?? 0} trên 3 sao">${starText(stars[id] ?? 0)}</b></li>`).join('');
+    const about = n === 2 ? ['II', 'Trạm năng lượng', 'Bãi biến áp rồi sân máy phát. Giữ máy phát qua bốn đợt, hạ XE PHÁO ĐIỆN TỪ và chọn mạch cấp điện.', 'power-station']
+      : ['III', 'Quảng trường trung tâm', 'Đại lộ, hàng rào rồi trận cuối với KẺ PHÁ THÀNH. Ba kết cục theo ba quyết định.', 'central-square'];
+    const past = n === 2 ? c?.stage === 3 : c?.done;
+    const state = !open ? (n === 2 ? 'Phá xong cổng thành ở Màn 1 để mở' : 'Khởi động xong trạm năng lượng ở Màn 2 để mở') : here ? `Đang dở · ${campaignPlace(c)}` : past ? 'Đã hoàn thành' : 'Sẵn sàng';
+    const ends = n === 3 && this.h.campaign ? `<p class="sc-ends">Kết cục đã mở: ${['A', 'B', 'C'].map(k => this.h.campaign.endings.includes(k) ? `${k} · ${ENDINGS[k].name}` : `${k} · ???`).join('  ·  ')}</p>` : '';
+    return `<article class="stage-card ${open ? 'open' : 'locked'}"><div class="sc-thumb" data-num="${about[0]}" style="background-image:url(/assets/manchester-${about[3]}.webp)"></div><div class="sc-main"><h3>${about[1]}</h3><p>${about[2]}</p>
+      ${open ? `<ul class="sc-stars">${rows}</ul>${ends}` : ''}<p class="sc-state">${esc(state)}</p>
+      ${open ? `<div class="sc-actions">${here ? `<button type="button" class="plate" data-campaign="${n}">Chơi tiếp</button>` : ''}<button type="button" class="plate" data-campaign="${n}" data-replay="1"${past ? ' data-warn="1"' : ''}>${here || past ? 'Chơi lại từ đầu màn' : 'Vào màn'}</button></div>` : ''}</div></article>`;
+  }
+  // Chơi lại một màn đã xong sẽ xoá các lựa chọn về sau nên hỏi lại trước.
+  askReplay(b, text, go) {
+    const actions = b.parentElement, note = document.createElement('p');
+    note.textContent = text; note.setAttribute('role', 'alert');
+    const cancel = document.createElement('button'), confirm = document.createElement('button');
+    for (const x of [cancel, confirm]) { x.type = 'button'; x.className = 'plate'; }
+    cancel.textContent = 'Hủy'; confirm.textContent = 'Chơi lại màn này';
+    cancel.onclick = () => this.openPanel('stages'); confirm.onclick = go;
+    actions.before(note); actions.replaceChildren(confirm, cancel); cancel.focus();
+  }
   bindStages() {
+    for (const b of this.panel.querySelectorAll('[data-campaign]')) b.onclick = () => {
+      this.h.unlockAudio?.();
+      const stage = Number(b.dataset.campaign), replay = !!b.dataset.replay, go = () => this.h.play({resume: false, campaign: {stage, replay}});
+      if (replay && this.h.campaign.get() && (b.dataset.warn || b.textContent.includes('Chơi lại')))
+        this.askReplay(b, stage === 2 ? 'Về lúc vừa xong Màn 1. Mạch đã chọn và tiến độ Màn 3 sẽ bị xoá.' : 'Về lúc vừa vào Màn 3. Hai quyết định trước vẫn giữ.', go);
+      else go();
+    };
     for (const b of this.panel.querySelectorAll('[data-stage]')) b.onclick = () => {
       this.h.unlockAudio?.();
+      if(b.dataset.stage==='new' && !this.progress.hasContinue && this.liveCampaign){
+        this.askReplay(b, 'Chơi lại Màn 1 sẽ xoá chiến dịch đang dở. Sao và thành tích vẫn giữ.', () => this.h.play({resume: false}));
+        return;
+      }
       if(b.dataset.stage==='new' && this.progress.hasContinue){
         // Tách nút xác nhận khỏi vị trí nút chơi lại để không xóa do bấm đúp.
         const actions=b.parentElement;
@@ -260,10 +313,7 @@ export class TitleScreen {
       <div class="set-row danger"><span>Xoá tiến độ, sao và thành tích<em>Giữ nguyên cài đặt.</em></span><button type="button" class="plate" data-reset>Xoá</button></div>
     </div>`;
   }
-  diffNote(k) {
-    const d = DIFFICULTIES[k];
-    return `Địch ${d.enemyHp} máu · trúng đòn −${d.hitDamage} · đỡ −${d.blockDamage} · vung đòn ${d.windup.toString().replace('.', ',')} giây`;
-  }
+  diffNote(k) { return tuningNote(k); }
   bindSettings() {
     const sensLabel = v => v <= .24 ? 'Nhạy' : v >= .36 ? 'Chắc tay' : 'Vừa';
     for (const input of this.panel.querySelectorAll('[data-set]')) {
@@ -297,7 +347,9 @@ export class TitleScreen {
       const when = at ? new Date(at).toLocaleDateString('vi-VN') : '';
       return `<li class="${at ? 'got' : ''}"><span class="ach-icon" aria-hidden="true">${a.icon}</span><div><b>${esc(a.title)}</b><p>${esc(a.text)}</p></div><small>${at ? `Mở ${when}` : 'Chưa mở'}</small></li>`;
     }).join('');
-    return `<p class="tp-note">Đã mở ${ACHIEVEMENTS.filter(a => p.has(a.id)).length}/${ACHIEVEMENTS.length} · cộng dồn: hạ ${t.kills} địch · ${t.perfects} lần đỡ hoàn hảo · ${t.combos} combo đổi tay.</p><ul class="ach-list">${list}</ul>`;
+    const got = this.h.campaign?.feats ?? [];
+    const feats = FEATS.map(f => `<li class="${got.includes(f.id) ? 'got' : ''}"><span class="ach-icon" aria-hidden="true">${f.stage === 2 ? '⚡' : '♜'}</span><div><b>${esc(f.name)}</b><p>${esc(f.text)}</p></div><small>${got.includes(f.id) ? `Đã mở · Màn ${f.stage}` : 'Chưa mở'}</small></li>`).join('');
+    return `<p class="tp-note">Đã mở ${ACHIEVEMENTS.filter(a => p.has(a.id)).length + got.length}/${ACHIEVEMENTS.length + FEATS.length} · cộng dồn: hạ ${t.kills} địch · ${t.perfects} lần đỡ hoàn hảo · ${t.combos} combo đổi tay.</p><ul class="ach-list">${list}${feats}</ul>`;
   }
 
   // ---- Bàn phím: ↑/↓ chọn, Esc quay lại ----

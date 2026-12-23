@@ -59,6 +59,29 @@ export class Ambience {
     }
   }
 
+  // Tiếng máy ở Màn 2–3: máy phát rì rầm mạnh dần theo % khởi động, thiết bị gây nhiễu rít và chập chờn. null: tắt.
+  hum(kind, level = 1) {
+    if (!this.ctx) return;
+    const key = kind ? `${kind}|${Math.round(level * 10)}` : '';
+    if (key === this.humKey) return;
+    this.humKey = key;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (this.humNode && this.humNode.kind !== kind) { this.humNode.gain.gain.setTargetAtTime(0, t, .25); for (const n of this.humNode.nodes) n.stop(t + 1.5); this.humNode = null; }
+    if (!kind) return;
+    if (!this.humNode) {
+      const gain = ctx.createGain(), nodes = []; gain.gain.value = 0; gain.connect(this.master);
+      const osc = (type, freq, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; g.gain.value = vol; o.connect(g).connect(gain); o.start(); nodes.push(o); return g; };
+      if (kind === 'generator') { osc('sawtooth', 48, .05); osc('triangle', 96, .09); }
+      else {
+        osc('sine', 1240, .018); osc('triangle', 62, .07);
+        const wave = osc('sine', 1310, .018), lfo = ctx.createOscillator(), depth = ctx.createGain();
+        lfo.frequency.value = 5.5; depth.gain.value = .014; lfo.connect(depth).connect(wave.gain); lfo.start(); nodes.push(lfo);
+      }
+      this.humNode = {kind, gain, nodes};
+    }
+    this.humNode.gain.gain.setTargetAtTime(level, t, .5);
+  }
+
   target() { return this.level * (this.scene === 'title' ? 1 : .35); }
 
   setLevel(level) { this.level = level; this.apply(); }

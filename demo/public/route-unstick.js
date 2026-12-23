@@ -22,19 +22,76 @@ function reachable(city, p, s) {
   return false;
 }
 
-// route: hàm gọi tìm đường gốc với city.player hiện tại (vd () => city.routeToObjective()).
-export function routeFromNearby(city, route, radius = 2) {
-  if (route()) return true;
-  const p = city.player, start = {x: p.x, y: p.y};
-  const fx = Math.floor(start.x), fy = Math.floor(start.y);
-  const spots = [];
+// Đường gốc chỉ kiểm tâm từng ô, không kiểm đoạn nối giữa hai ô (23/12/2026). Cột đèn hay thùng nằm giữa hai ô
+// thì Ronaldo đâm vào rồi dừng, bấm lại vẫn ra đúng đường đó, kẹt mãi (vd ô 42,4; 40,5 cạnh cột đèn lamp-b3).
+function walkable(city) {
+  let from = city.player;
+  for (const to of city.path) {
+    if (!reachable(city, from, to)) return false;
+    from = to;
+  }
+  return true;
+}
+
+function clearBetween(city, a, b) {
+  for (let i = 1; i < 20; i++) {
+    if (city.blocked(a.x + (b.x - a.x) * i / 20, a.y + (b.y - a.y) * i / 20)) return false;
+  }
+  return true;
+}
+
+function freeSpots(city, start, radius) {
+  const fx = Math.floor(start.x), fy = Math.floor(start.y), spots = [];
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
       const s = {x: fx + dx + 0.5, y: fy + dy + 0.5};
       if (!city.blocked(s.x, s.y)) spots.push(s);
     }
   }
-  spots.sort((a, b) => Math.hypot(a.x - start.x, a.y - start.y) - Math.hypot(b.x - start.x, b.y - start.y));
+  const far = s => Math.hypot(s.x - start.x, s.y - start.y);
+  return spots.sort((a, b) => far(a) - far(b));
+}
+
+// Tìm lại từ đích về, chỉ đi qua đoạn nối thật sự trống, rồi vào đường từ ô gần Ronaldo nhất.
+function detour(city, target, radius) {
+  const w = city.width, h = city.height;
+  const center = k => ({x: k % w + 0.5, y: Math.floor(k / w) + 0.5});
+  const key = p => Math.floor(p.y) * w + Math.floor(p.x);
+  const end = key(target), next = new Int32Array(w * h).fill(-1), queue = [end];
+  next[end] = end;
+  for (let i = 0; i < queue.length; i++) {
+    const at = center(queue[i]);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = {x: at.x + dx, y: at.y + dy};
+      if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= h || next[key(n)] !== -1) continue;
+      if (city.blocked(n.x, n.y) || !clearBetween(city, n, at)) continue;
+      next[key(n)] = queue[i];
+      queue.push(key(n));
+    }
+  }
+  for (const s of freeSpots(city, city.player, radius)) {
+    if (next[key(s)] === -1 || !reachable(city, city.player, s)) continue;
+    const path = [s];
+    for (let k = key(s); k !== end; k = next[k]) path.push(center(next[k]));
+    path.push({x: target.x, y: target.y});
+    return path;
+  }
+  return null;
+}
+
+// Giữ nguyên đường gốc khi nó đi được; không thì thay bằng đường vòng.
+function fixPath(city, radius) {
+  if (walkable(city)) return true;
+  const path = detour(city, city.path[city.path.length - 1], radius);
+  if (path) city.path = path;
+  return true;
+}
+
+// route: hàm gọi tìm đường gốc với city.player hiện tại (vd () => city.routeToObjective()).
+export function routeFromNearby(city, route, radius = 2) {
+  if (route()) return fixPath(city, radius);
+  const p = city.player, start = {x: p.x, y: p.y};
+  const spots = freeSpots(city, start, radius);
   for (const s of spots) {
     if (!reachable(city, start, s)) continue;
     p.x = s.x; p.y = s.y;
@@ -43,7 +100,7 @@ export function routeFromNearby(city, route, radius = 2) {
     if (ok) {
       const first = city.path[0];
       if (!first || Math.hypot(first.x - s.x, first.y - s.y) > 1e-6) city.path.unshift({x: s.x, y: s.y});
-      return true;
+      return fixPath(city, radius);
     }
   }
   return false;

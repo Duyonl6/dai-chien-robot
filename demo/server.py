@@ -58,6 +58,12 @@ class HandEngine:
 ENGINE = HandEngine()
 
 
+class GameServer(ThreadingHTTPServer):
+    # Mặc định Python chỉ xếp hàng 5 kết nối; trang gọi hàng chục file một lúc nên có file bị từ chối
+    # (ERR_CONNECTION_RESET), thiếu một file mã là game kẹt ở bước nạp.
+    request_queue_size = 128
+
+
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
@@ -112,7 +118,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8865)
     args = parser.parse_args()
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT / 'public')))
+    server = GameServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT / 'public')))
     print(f'LẠC HỒNG DEMO: http://127.0.0.1:{args.port}', flush=True)
     print('Ảnh camera chỉ xử lý trong RAM trên máy. Ctrl+C để dừng.', flush=True)
     try:

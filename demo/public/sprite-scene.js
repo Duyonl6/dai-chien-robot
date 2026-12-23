@@ -1,6 +1,6 @@
 import {stageArt, HERO, BOSS, TROOP, heroFrame, foeFrame} from './characters.js';
 import {DASH_DURATION, ATTACK_COLORS} from './game-core.js';
-import {CityMap, sortIsometricDrawables, occlusionRelation, MAP_WIDTH, MAP_HEIGHT, ENCOUNTER_ORDER} from './city-map.js';
+import {CityMap, occlusionRelation, MAP_WIDTH, MAP_HEIGHT, ENCOUNTER_ORDER} from './city-map.js';
 import {makeCoverTest, PICK_CITY_WALL} from './wall-shadow.js';
 import {footprintCorners, shadowStrength} from './contact-shadow.js';
 import {nearestFire} from './fire-light.js';
@@ -10,7 +10,8 @@ import {WORLD_PX} from './ground-painter.js';
 import {CRATES, CARS, CIVILIANS, CHESTS, PATROLS, STATIONS, CONE, CHEST_SIGHT, CIVILIAN_SIGNAL} from './street.js';
 import {STATION_GLOW, paintStationRing} from './bang-b.js';
 import {releaseCanvas} from './stage-manager.js';
-import {actorsOverBoss, coversAfter} from './boss-overlap.js';
+import {sortDepth, sortWithBoss} from './boss-overlap.js';
+import {CampaignView} from './campaign-view.js';
 import {HAND_ART, HAND_META, ENEMY_HAND_ART, ENEMY_ART_SCALE, HAND_SIZE, generatorCell, truckCell, saboteurPose, projectileArt, flameFrame, TINT_KEEP_WHITE} from './hand-art.js';
 
 // Cảnh màn 1 kiểu nhập vai 2.5D vẽ tay: Manchester đêm mất điện, ánh sáng chủ yếu từ lửa và đèn dầu.
@@ -97,6 +98,8 @@ function loadJson(url) {
   return fetch(new URL(url,import.meta.url).href).then(r => {if (!r.ok) throw new Error(url); return r.json();});
 }
 
+// Danh sách đồ vật phố của Màn 1. Màn 2 và Màn 3 đưa danh sách của mình qua setStage().
+const STAGE1_YARD = {crates: CRATES, cars: CARS, civilians: CIVILIANS, chests: CHESTS, stations: STATIONS};
 function radialSprite(size, stops) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -161,13 +164,16 @@ export class SpriteScene {
     this.dust = [];
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.city = new CityMap();
-    this.facades = new Set(this.city.props.filter(p=>['building','wall','ruin','tower','gate'].includes(p.kind)).map(p=>p.id));
+    this.stage1City = this.city;
+    this.yard = STAGE1_YARD;
+    this.view = null;            // CampaignView khi đang ở Màn 2 hoặc Màn 3
+    this.indexCity();
     this.lightCanvas = document.createElement('canvas');
     this.lightCtx = this.lightCanvas.getContext('2d');
     this.holeSprite = radialSprite(128,[[0,'rgba(0,0,0,1)'],[.35,'rgba(0,0,0,.82)'],[.7,'rgba(0,0,0,.32)'],[1,'rgba(0,0,0,0)']]);
     this.smokeSprite = radialSprite(64,[[0,'rgba(58,54,50,.55)'],[.5,'rgba(52,48,46,.3)'],[1,'rgba(40,38,38,0)']]);
     this.glowSprites = new Map();
-    this.npcs = NPC_ROUTES.map((route,i) => ({
+    this.stage1Npcs = this.npcs = NPC_ROUTES.map((route,i) => ({
       ...route, length: routeLength(route.pts), d: (i*7.3) % routeLength(route.pts), dir: 1,
       speed: route.kind === 'soldier' ? 1.9 + (i%3)*0.25 : 2.8 + (i%4)*0.35, pause: 0, seed: i*1.7, fade: 1
     }));
@@ -265,6 +271,29 @@ export class SpriteScene {
     for (let i = 0; i < count; i++) this.dust.push(this.newDust(true));
   }
 
+  indexCity() {
+    this.cityWalls = new Set(this.city.props.filter(PICK_CITY_WALL).map(p=>p.id));   // tháp cổng và tường thành
+    this.facades = new Set(this.city.props.filter(p=>['building','wall','ruin','tower','gate'].includes(p.kind)).map(p=>p.id));
+    this.wallCoverTest = null;
+  }
+  // Đổi bản đồ đang vẽ. stage = null: về Màn 1; {id, city, yard}: bản đồ và đồ vật của Màn 2 / Màn 3.
+  setStage(stage) {
+    this.city = stage?.city ?? this.stage1City;
+    this.yard = stage?.yard ?? STAGE1_YARD;
+    this.view = stage ? new CampaignView(this, stage) : null;
+    this.npcs = stage ? [] : this.stage1Npcs;
+    this.indexCity();
+    releaseCanvas(this.miniAtlas?.canvas);
+    this.miniAtlas = null;
+    this.rescuedAt = null;
+    this.streetFx = [];
+    this.smoke.length = this.embers.length = 0;
+    if (this.coreOrbs) this.coreOrbs.length = 0;
+    this.lastFoeDist?.clear();
+    this.questKey = '';
+    this.reset();
+  }
+
   resetArt() {
     this.hitAt=new Map();
     this.windColors=new Map();
@@ -284,6 +313,7 @@ export class SpriteScene {
   }
 
   event(event) {
+    this.view?.event(event);
     if(event.type==='windup')this.windColors.set(event.uid,event.color);
     if(event.type==='hit'){
       this.hitAt.set(event.uid,this.age);
@@ -390,7 +420,7 @@ export class SpriteScene {
       if (own&&e.def.saboteur) pose=saboteurPose(e,game.mines,game.time,pose);
       const scale=(own&&ENEMY_ART_SCALE[e.type])||(e.def.scale??1);
       let drop=0;
-      if (e.def.boss) {
+      if (e.def.boss&&!e.def.core) {
         const sheet=!!this.bossSheet;
         if (e.state==='kneel') pose=sheet?'kneel':'crouch';
         else if (e.mode==='bridge'&&(wind||recoil)) pose=sheet?'fire':pose;
@@ -575,7 +605,7 @@ export class SpriteScene {
       }
     }
     // Chữ hành động nhỏ trên đầu địch: ĐỠ / CÚI / LƯỚT.
-    const word={yellow:'ĐỠ',blue:'CÚI',red:'LƯỚT',bullet:'LƯỚT'}[color];
+    const word={yellow:'ĐỠ',blue:'CÚI',red:'LƯỚT',bullet:this.stage2Field?.active?'ĐỠ':'LƯỚT'}[color];
     const fs=Math.round(Math.max(11,Math.min(16,unit*.15)));
     const ty=f.at.y-s*1.04;
     ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
@@ -1079,6 +1109,7 @@ export class SpriteScene {
   // ---------- Binh gác ở chốt & Tướng Gác Cổng ở cuối ----------
   guardDrawables(game) {
     if (!this.enemySprites) return [];
+    if (this.view) return this.view.guards(game);
     const out=[], {unit,width,height}=this, run=this.run;
     const active=this.city.activeEncounter();
     for (const id of ENCOUNTER_ORDER) {
@@ -1212,7 +1243,7 @@ export class SpriteScene {
     };
     // Hình Flow đợt 6 (atlas m1-pho): có thì dùng, thiếu thì về hình atlas cũ / vẽ bằng code.
     const has=name=>!!city.propMeta[name];
-    for (const c of CRATES) {
+    for (const c of this.yard.crates) {
       const barrel=c.kind==='barrel';
       if (!S.crateAlive(c)) {
         // thùng gỗ vỡ để lại đống ván (không chặn đường)
@@ -1225,7 +1256,7 @@ export class SpriteScene {
       const rect=city.spriteRect(this.fakeProp(name,c.x,c.y,{point:barrel?74:84}),width,height,unit);
       if (rect) box('__crate'+c.id,c,c.r,c.r,()=>this.drawSprite(rect));
     }
-    for (const c of CARS) {
+    for (const c of this.yard.cars) {
       const hits=S.carHits(c);
       const jolt=this.streetFx?.some(f=>f.id===c.id&&f.age<.25)?Math.sin(this.age*70)*unit*.025:0;
       if (has('xe-1')) {
@@ -1242,12 +1273,13 @@ export class SpriteScene {
         :this.drawSprite(rect,{flip:c.vertical,sink:hits*rect.drawH*.07,dark:hits*.13,dx:jolt}));
     }
     const npcH=unit*ACTOR*.62;
-    if (!this.rescuedAt) { this.rescuedAt=new Map(); for (const v of CIVILIANS) if (S.rescued(v)) this.rescuedAt.set(v.id,-99); }
-    for (const [k,v] of CIVILIANS.entries()) {
+    if (!this.rescuedAt) { this.rescuedAt=new Map(); for (const v of this.yard.civilians) if (S.rescued(v)) this.rescuedAt.set(v.id,-99); }
+    for (const [k,v] of this.yard.civilians.entries()) {
       if (S.rescued(v)) {
         // Dân vừa được cứu: vẫy cảm ơn 3 giây rồi chạy đi 1,5 giây (chỉ để xem, không lưu).
         if (!this.rescuedAt.has(v.id)) this.rescuedAt.set(v.id,time);
         const t=time-this.rescuedAt.get(v.id);
+        if (this.view?.drawRescued(v,k,t,box)) continue;
         if (t>4.5||!has('dan-vay')) continue;
         const run=t>3, look=run?'dan-chay':k%2?'dan-nu':'dan-vay';
         const at={x:v.x+.5+(run?(t-3)*1.6:0),y:v.y+.4};
@@ -1257,6 +1289,7 @@ export class SpriteScene {
       }
       const hits=S.rescueHits(v);
       const jolt=hits&&this.streetFx?.some(f=>f.type==='rubble'&&f.x===v.x&&f.age<.25)?Math.sin(this.age*70)*unit*.02:0;
+      if (this.view?.drawTrapped(v,k,S,box,jolt,hits,time)) continue;
       const look=v.zone==='A'||v.zone==='C'?'c4':'c5';
       if (v.timed) {
         const rect=city.spriteRect(this.fakeProp('car',v.x,v.y,{w:2.2,h:.9}),width,height,unit);
@@ -1288,7 +1321,7 @@ export class SpriteScene {
         });
       }
     }
-    for (const c of CHESTS) {
+    for (const c of this.yard.chests) {
       if (S.chestOpened(c)) {
         if (!has('ruong-mo')) continue;
         const rect=city.spriteRect(this.fakeProp('ruong-mo',c.x,c.y,{point:80}),width,height,unit);
@@ -1301,7 +1334,7 @@ export class SpriteScene {
         if (rect) box('__chest'+c.id,c,c.r,c.r,()=>this.drawSprite(rect));
       } else box('__chest'+c.id,c,c.r,c.r,s=>this.drawChest(s,time));
     }
-    for (const st of STATIONS) {
+    for (const st of this.yard.stations) {
       const an=has('xe-an');
       const rect=city.spriteRect(an?this.fakeProp('xe-an',st.x,st.y,{w:1.9,h:1.3}):this.fakeProp('van',st.x,st.y,{w:1.7,h:1.15,flip:true}),width,height,unit);
       if (rect) box('__station'+st.id,st,st.rx,st.ry,()=>this.drawSprite(rect,{flip:!an}));
@@ -1334,7 +1367,7 @@ export class SpriteScene {
     const S=this.street;
     if (!S) return;
     const {ctx,unit,width,height}=this;
-    for (const st of STATIONS) {
+    for (const st of this.yard.stations) {
       const s=this.city.screen(st,width,height,unit);
       if (s.x<-200||s.x>width+200||s.y<-100||s.y>height+100) continue;
       const pulse=1+.06*Math.sin(time*3);
@@ -1347,11 +1380,11 @@ export class SpriteScene {
     if (!S) return [];
     const {unit,width,height}=this, out=[], city=this.city;
     const near=s=>s.x>-unit*4&&s.x<width+unit*4&&s.y>-unit*4&&s.y<height+unit*4;
-    for (const st of STATIONS) {
+    for (const st of this.yard.stations) {
       const s=city.screen(st,width,height,unit);
       if (near(s)) out.push({x:s.x,y:s.y,sx:s.x,sy:s.y-unit*.6,r:unit*2.4,power:.8,color:STATION_GLOW.light});
     }
-    for (const v of CIVILIANS) {
+    for (const v of this.yard.civilians) {
       if (S.rescued(v)) continue;
       const s=city.screen(v,width,height,unit);
       const blink=.5+.5*Math.sin(time*5+v.x);
@@ -1454,7 +1487,7 @@ export class SpriteScene {
       }
     }
     // Dân kẹt: bong bóng “Cứu với!” khi tới gần 12 ô, số cú đã đấm.
-    for (const v of CIVILIANS) {
+    for (const v of this.yard.civilians) {
       if (S.rescued(v)||Math.hypot(v.x-pl.x,v.y-pl.y)>CIVILIAN_SIGNAL) continue;
       const s=city.screen(v,width,height,unit);
       if (s.x<-80||s.x>width+80||s.y<-80||s.y>height+80) continue;
@@ -1481,7 +1514,7 @@ export class SpriteScene {
       ctx.restore();
     }
     // Rương: lấp lánh vàng. Trạm tiếp tế: chữ TRẠM AN.
-    for (const c of CHESTS) {
+    for (const c of this.yard.chests) {
       if (!S.chestVisible(c,pl)) continue;
       const s=city.screen(c,width,height,unit);
       ctx.save(); ctx.globalCompositeOperation='lighter';
@@ -1492,7 +1525,7 @@ export class SpriteScene {
       }
       ctx.restore();
     }
-    for (const st of STATIONS) {
+    for (const st of this.yard.stations) {
       const s=city.screen(st,width,height,unit);
       if (s.x<-100||s.x>width+100||s.y<-100||s.y>height+100) continue;
       label('TRẠM TIẾP TẾ AN',s.x,s.y-unit*1.05,STATION_GLOW.label,unit*.15);
@@ -1536,7 +1569,7 @@ export class SpriteScene {
   }
 
   paintStreetMinimap(g,P,dot,k,dpr) {
-    const markers=collectStreetMinimapMarkers(this.street,this.city.player);
+    const markers=collectStreetMinimapMarkers(this.street,this.city.player,this.yard);
     const blink=.5+.5*Math.sin(this.age*5);
     for (const st of markers.stations) {
       const p=P(st.x,st.y);
@@ -1696,30 +1729,32 @@ export class SpriteScene {
   // ---------- Bản đồ nhỏ kiểu radar bám theo Ronaldo (phóng to rõ đường, nhà, địch và mũi tên mục tiêu) ----------
   buildMiniAtlas() {
     const S=6; // 6px mỗi ô bản đồ (660×420)
+    const MW=this.city.width??MAP_WIDTH, MH=this.city.height??MAP_HEIGHT;
     const bg=document.createElement('canvas');
-    bg.width=MAP_WIDTH*S; bg.height=MAP_HEIGHT*S;
+    bg.width=MW*S; bg.height=MH*S;
     const g=bg.getContext('2d');
     g.fillStyle='#14161b';
     g.fillRect(0,0,bg.width,bg.height);
     const col={asphalt:'#4c5360',sidewalk:'#353b44',pitch:'#243f2a',mud:'#2b2620',dirt:'#25241f',grass:'#222e21'};
-    for (let y=0;y<MAP_HEIGHT;y++) {
+    for (let y=0;y<MH;y++) {
       const row=this.city.ground[y];
       if (!row) continue;
-      for (let x=0;x<MAP_WIDTH;x++) {
+      for (let x=0;x<MW;x++) {
         const m=row[x]?.material;
         g.fillStyle=col[m]??'#25241f';
         g.fillRect(x*S,y*S,S,S);
       }
     }
     // Vạch tim đại lộ chính cho dễ định hướng ngay lập tức
+    const [road0,road1]=this.view?.roadLine??[[4,37],[100,37]];
     g.strokeStyle='rgba(255,232,175,.32)';
     g.lineWidth=1.5;
     g.setLineDash([8,8]);
-    g.beginPath(); g.moveTo(4*S,37*S); g.lineTo(100*S,37*S); g.stroke();
+    g.beginPath(); g.moveTo(road0[0]*S,road0[1]*S); g.lineTo(road1[0]*S,road1[1]*S); g.stroke();
     g.setLineDash([]);
     // Khối nhà, tường, cổng: màu đậm có viền sáng sắc nét để tách rõ lối đi
     for (const p of this.city.props) {
-      if (!['building','wall','gate','story'].includes(p.kind)) continue;
+      if (!['building','wall','gate','story','plant'].includes(p.kind)) continue;
       const x=p.minX*S, y=p.minY*S, w=(p.maxX-p.minX)*S, h=(p.maxY-p.minY)*S;
       g.fillStyle=p.kind==='building'?'#1a1513':p.kind==='story'?'#273a32':'#231b16';
       g.fillRect(x,y,w,h);
@@ -1772,13 +1807,14 @@ export class SpriteScene {
     const blink=.5+.5*Math.sin(this.age*4);
     const active=this.city.activeEncounter();
 
+    const order=this.city.order??ENCOUNTER_ORDER;
     // Barie chốt chưa mở: vẽ thanh chắn đỏ-vàng cắt ngang đại lộ
-    for (const id of ENCOUNTER_ORDER) {
+    for (const id of order) {
       const enc=this.city.encounters[id];
       if (this.city.isCleared(id)) continue;
       if (enc.strip) {
-        const mx=(enc.strip.x0+enc.strip.x1)/2;
-        const p1=P(mx,enc.strip.y0), p2=P(mx,enc.strip.y1);
+        const mx=(enc.strip.x0+enc.strip.x1)/2, my=(enc.strip.y0+enc.strip.y1)/2;
+        const [p1,p2]=enc.strip.axis==='y'?[P(enc.strip.x0,my),P(enc.strip.x1,my)]:[P(mx,enc.strip.y0),P(mx,enc.strip.y1)];
         g.strokeStyle='rgba(255,86,58,.9)'; g.lineWidth=2.6*dpr;
         g.beginPath(); g.moveTo(p1.x,p1.y); g.lineTo(p2.x,p2.y); g.stroke();
       }
@@ -1787,14 +1823,14 @@ export class SpriteScene {
     this.paintStreetMinimap(g,P,dot,k,dpr);
 
     // Chốt & Tướng Gác Cổng
-    for (const id of ENCOUNTER_ORDER) {
+    for (const id of order) {
       const enc=this.city.encounters[id];
       if (this.city.isCleared(id)) { dot(enc.zone.x,enc.zone.y,2.8,'#7fe0a8'); continue; }
       if (id==='cong') {
         dot(102.4,37.0,5.2,'rgba(36,6,4,.95)');
         dot(102.4,37.0,3.8,'#ff2e20');
         dot(102.4,37.0,1.6,'#ffd580');
-      } else {
+      } else if (enc.guards.length) {
         const [gx,gy]=enc.guards[0];
         dot(gx,gy,3.4,'rgba(30,6,4,.92)');
         dot(gx,gy,2.3,'#ff5236');
@@ -1819,6 +1855,7 @@ export class SpriteScene {
       }
     }
 
+    this.view?.minimap(g,dot,{R,cx,cy,dpr});
     // Cụm địch dọc đường & địch lang thang
     if (this.road) {
       for (const sq of this.road.visibleSquads(this.run?.cleared??[])) {
@@ -1860,7 +1897,7 @@ export class SpriteScene {
     if (!el||!this.run) return;
     const run=this.run, city=this.city, roam=city.freeRoam, pl=city.player;
     const active=city.activeEncounter();
-    const items=run.encounters.map(enc=>{
+    const items=this.view?this.view.quest(game):run.encounters.map(enc=>{
       const done=city.isCleared(enc.id), isActive=enc.id===active;
       const n=run.enemiesOf(enc), alarm=run.alarmed(enc.id)&&!done?' · BÁO ĐỘNG':'';
       const roadK=this.road?.stageKills(enc.id)??0;
@@ -1874,12 +1911,14 @@ export class SpriteScene {
       }
       return [done?'done':isActive?'active':'todo',text];
     });
+    if (!this.view) {
     const choiceText=game.choice==='engineers'?'Đã hạ cầu hàng, đón đội kỹ sư':game.choice==='civilians'?'Đã mở đường hầm cho đoàn dân':'Ở cổng: chọn hạ cầu hàng hay mở đường hầm';
     items.push([game.choice?'done':game.phase==='choice'?'active':'todo',choiceText]);
     items.push([run.finished?'active':'todo','Tiến vào thành phố, tới trạm năng lượng']);
     if (this.street) {
       const r=this.street.rescuedCount;
       items.push([r>=CIVILIANS.length?'done side':'side',`Phụ · Không bỏ ai lại: cứu dân ${r}/${CIVILIANS.length}`]);
+    }
     }
     const key=items.map(i=>i.join(':')).join('|');
     if (key===this.questKey) return;
@@ -1900,7 +1939,7 @@ export class SpriteScene {
     const i=items.findIndex(item=>item.id==='__player');
     const cx=player.x,cy=player.y-size*.4;
     const last=items.findLastIndex(item=>{
-      if(!this.facades.has(item.id))return false;
+      if(!this.facades.has(item.id)&&!item.boss)return false;   // trùm che Ronaldo thì cũng hiện bóng mờ
       const box=item.screenBox;
       return box && box.l<cx+.33*size && box.r>cx-.33*size &&
         box.t<cy+.46*size && box.b>cy-.46*size;
@@ -2038,6 +2077,7 @@ export class SpriteScene {
     objects.push(...guards);
     objects.push(...this.roadDrawables(game,clockTime));
     objects.push(...this.streetDrawables(game,clockTime));
+    if (this.view) objects.push(...this.view.drawables(game,clockTime,effectDt));
     const r=0.22, size=unit*ACTOR;
     const hero=this.actors?.[HERO];
     const playerArt=options=>{
@@ -2099,15 +2139,17 @@ export class SpriteScene {
       for (const f of foes) {
         if (f.dead&&f.e.clock>=.91) continue;
         const w=f.world;
-        const actor=this.actors?.[f.e.def.boss?BOSS:TROOP];
-        const frame=actor&&foeFrame(this.actors,f,game,this.age-this.hitAt.get(f.e.uid)<.14,this.windColors.get(f.e.uid));
+        const actor=f.e.def.core?this.view?.bossActor:this.actors?.[f.e.def.boss?BOSS:TROOP];
+        const frame=f.e.def.core?this.view?.bossFrame(f,game,this.age-this.hitAt.get(f.e.uid)<.14):actor&&foeFrame(this.actors,f,game,this.age-this.hitAt.get(f.e.uid)<.14,this.windColors.get(f.e.uid));
         if(frame)this.foeFrames.push({id:actor.meta.id,pose:frame.pose,sheet:frame.sheet});
         objects.push({
           id:'__enemy'+f.e.uid,
           boss:!!f.e.def.boss,
           minX:w.x-r,maxX:w.x+r,minY:w.y-r,maxY:w.y+r,
           sortY:f.at.y,
-          screenBox:{l:f.at.x-f.size*.5,r:f.at.x+f.size*.5,t:f.at.y-f.size*.925,b:f.at.y+f.size*.1},
+          // Trùm vung tay rộng hơn khung người và có lúc nhảy từ trên cao xuống (bob): khung phải ôm trọn hình để tường xếp đúng.
+          screenBox:f.e.def.boss?{l:f.at.x-f.size*.78,r:f.at.x+f.size*.78,t:f.at.y+Math.min(0,f.bob)-f.size*1.2,b:f.at.y+f.size*.2}
+            :{l:f.at.x-f.size*.5,r:f.at.x+f.size*.5,t:f.at.y-f.size*.925,b:f.at.y+f.size*.1},
           draw:()=>{
             if (f.e.def.truck) { this.paintTruck(f,game); return; }
             const boss=f.e.def.boss&&this.bossSheet;
@@ -2124,7 +2166,8 @@ export class SpriteScene {
                 act:hitAge<.25?'hurt':mc===4?null:f.wind?'windup':f.pose==='attack'?'attack':null,actAge:hitAge<.25?hitAge:f.e.clock},
               sheet:mc!==null?this.motionSheets[kind]:boss?(rage&&f.pose!=='rage'?this.bossRage:this.bossSheet):bare?bare:own??this.enemySheets?.[kind],
               cell:mc,scale:f.scale,tile:boss?BOSS_TILE:TILE});
-            if (f.e.def.boss) this.paintBossExtras(f,game);
+            if (f.e.def.core) this.view?.bossExtras(f,game);
+            else if (f.e.def.boss) this.paintBossExtras(f,game);
             this.paintWeapon(f,game);
           }
         });
@@ -2156,29 +2199,16 @@ export class SpriteScene {
     this.groundMark(player.x,player.y,unit*.26,'#a6e1bd',.55);
     if(roam) this.city.paintMarker(ctx,width,height,unit,clockTime);
     this.paintStreetGround(clockTime);
-    // Trùm to gấp đôi đứng sát tường cổng: vẽ sau mọi đồ vật để tường không che nửa người,
-    // rồi vẽ lại Ronaldo và lính địch đứng trước trùm nếu chồng lên nhau (boss-overlap.js).
-    const bossItem=objects.find(o=>o.boss);
-    const sorted=sortIsometricDrawables(objects.filter(o=>!o.boss));
-    this.drawStreetLayers(sorted,player,size);
-    if(bossItem) {
-      bossItem.draw();
-      for (const o of actorsOverBoss(objects,bossItem).sort((p,q)=>p.sortY-q.sortY)) {
-        o.draw();
-        if (o.id==='__player') continue;  // Ronaldo vẫn hiện xuyên tường như kính nhìn xuyên (giữ như cũ)
-        // Lính: vẽ lại những thứ đứng trước lính, chỉ trong khung của lính, để tường/rào vẫn che lính đúng chiều sâu.
-        const box=o.screenBox;
-        ctx.save(); ctx.beginPath(); ctx.rect(box.l,box.t,box.r-box.l,box.b-box.t); ctx.clip();
-        for (const c of coversAfter(sorted,o)) c.draw();
-        ctx.restore();
-      }
-    }
+    this.view?.ground(game,foes,player,clockTime);
+    // Trùm xếp chiều sâu như mọi vật: đứng sau cổng thành thì tháp và tường che (boss-overlap.js).
+    this.drawStreetLayers(sortWithBoss(objects,list=>sortDepth(list,o=>this.cityWalls.has(o.id)),o=>this.facades.has(o.id)),player,size);
     this.paintSmoke();
 
     const lights=baseLights.slice();
     lights.push({x:player.x,y:player.y,sx:player.x,sy:player.y,r:unit*2.6,power:.75,color:[170,200,255],hero:true});
     for (const f of foes) if (!f.dead) lights.push({x:f.at.x,y:f.at.y,sx:f.at.x,sy:f.at.y,r:unit*1.4,power:.5,color:[255,120,80],hero:true});
     lights.push(...this.streetLights(clockTime));
+    if (this.view) lights.push(...this.view.lights(game,clockTime));
     // Máy phát vẽ tay có đèn: hắt ánh vàng xuống sân khi khởi động ≥ 50%, ánh đỏ yếu khi còn tắt.
     if (this.stage2Field?.active&&this.hand.generator) {
       const gs=this.city.screen(this.stage2Field.generatorPos,width,height,unit), lit=(this.stage2Field.progress??0)>=50;
@@ -2206,6 +2236,7 @@ export class SpriteScene {
       for (const f of foes) if (!f.dead) this.paintTelegraph(f,player);
     }
     if (!roam&&this.stage2Field?.active) this.paintStage2(game,foes,player);
+    this.view?.overlay(game,foes,player,effectDt);
     if (this.coreOrbs?.length) this.paintCoreOrbs(foeAt,player,effectDt);
     for (let index=this.effects.length-1;index>=0;index--) {
       const effect=this.effects[index];
@@ -2598,11 +2629,11 @@ export class SpriteScene {
 
 // Gom các chấm phố cho bản đồ nhỏ: trạm tiếp tế (xanh), rương đã biết hoặc trong tầm mắt và chưa mở (vàng),
 // dân còn kẹt trong tầm tín hiệu (trắng), lính tuần còn tuần tra (đỏ có nón).
-export function collectStreetMinimapMarkers(street, player = null) {
+export function collectStreetMinimapMarkers(street, player = null, yard = STAGE1_YARD) {
   if (!street) return {stations: [], chests: [], civilians: [], patrols: []};
-  const stations = STATIONS.map(st => ({id: st.id, x: st.x, y: st.y}));
+  const stations = yard.stations.map(st => ({id: st.id, x: st.x, y: st.y}));
   const chests = [];
-  for (const c of CHESTS) {
+  for (const c of yard.chests) {
     if (street.chestOpened(c)) continue;
     const known = street.chestKnown(c);
     const near = player ? Math.hypot(c.x - player.x, c.y - player.y) <= CHEST_SIGHT : false;
@@ -2610,7 +2641,7 @@ export function collectStreetMinimapMarkers(street, player = null) {
     chests.push({id: c.id, x: c.x, y: c.y, known});
   }
   const civilians = [];
-  for (const v of CIVILIANS) {
+  for (const v of yard.civilians) {
     if (street.rescued(v)) continue;
     if (player && Math.hypot(v.x - player.x, v.y - player.y) > CIVILIAN_SIGNAL) continue;
     civilians.push({id: v.id, x: v.x, y: v.y});

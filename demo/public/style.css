@@ -1047,3 +1047,29 @@ body[data-mode=camera]:not(.in-training) .sidebar .side-bottom{margin-top:auto;f
 .truck-bar.p2 .bb-bar i{background:linear-gradient(180deg,#ffd08a,#e2502a 45%,#6e1a10);box-shadow:0 0 12px #ff5a3c88}
 .truck-bar.vent .bb-bar i{animation:bossRage .35s ease-in-out infinite alternate}
 .truck-bar.vent .bb-head span{color:#ffb070}
+
+/* ===== Màn hình chờ ở cửa sổ hẹp hoặc thấp (22/12/2026) ===== */
+/* Mẹo chơi nằm hàng riêng, không bị dòng trạng thái ép thành một cột chữ. */
+@media(max-width:1180px){
+  .title.is-splash .title-tip{flex:1 0 100%}
+}
+/* Cửa sổ thấp vừa: ép hàng nút để nút cuối không bị cắt. */
+@media(max-height:660px) and (min-height:521px){
+  .title:not(.is-splash):not(.panel-open) .title-menu .plate{min-height:42px}
+  .title:not(.is-splash):not(.panel-open) .title-menu .plate.is-primary{min-height:52px}
+  .title:not(.is-splash):not(.panel-open) .title-content{padding-bottom:62px}
+}
+/* Điện thoại xoay ngang, cửa sổ rất thấp: chữ và menu nằm hai bên, menu hai cột để thấy đủ nút. */
+@media(max-height:520px) and (min-width:560px){
+  .title:not(.is-splash):not(.panel-open) .title-content{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;align-content:center;gap:0 22px;padding:8px 24px 40px}
+  .title:not(.is-splash):not(.panel-open) .title-logo .logo-emblem{width:54px}
+  .title:not(.is-splash):not(.panel-open) .title-logo{zoom:.62}
+  .title:not(.is-splash):not(.panel-open) .title-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;max-height:100%}
+  .title:not(.is-splash):not(.panel-open) .title-menu .plate,.title:not(.is-splash):not(.panel-open) .title-menu .plate.is-primary{width:100%;min-width:0;min-height:46px}
+  .title:not(.is-splash):not(.panel-open) .title-menu .plate b,.title:not(.is-splash):not(.panel-open) .title-menu .plate.is-primary b{font-size:14px;letter-spacing:.06em}
+  .title:not(.is-splash):not(.panel-open) .title-content{max-width:min(740px,96vw)}
+  .title.is-splash .title-logo{zoom:.66}
+  .title.is-splash .title-content{padding-bottom:58px;gap:10px}
+  .title:not(.is-splash) .title-keys{display:none}
+  .title:not(.is-splash) .title-foot{padding:6px 24px 8px}
+}

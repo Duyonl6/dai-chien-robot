@@ -1,6 +1,6 @@
-# Đại chiến Robot — Demo 2D màn 1
+# Đại chiến Robot — Demo 2D ba màn
 
-Bản v0.6 thêm màn hình chờ, lưu tiến độ, chấm sao, thành tích, cài đặt và bài luyện cử chỉ tay (xem mục dưới). Bản v0.5 dựng phố Manchester United theo từng ô nền và sprite 2D trên Canvas trong Chrome. Robot Ronaldo bảo vệ thành phố Manchester United trước quân MU2026. Nhận cử chỉ chạy ngay trong trình duyệt bằng MediaPipe Tasks Vision (WebAssembly, GPU), khoảng 30 khung/giây; nếu trình duyệt không nạp được thì tự chuyển sang server Python/MediaPipe cục bộ. Màn 2 và 3 mới có thiết kế.
+Bản v0.6 thêm màn hình chờ, lưu tiến độ, chấm sao, thành tích, cài đặt và bài luyện cử chỉ tay (xem mục dưới). Bản v0.5 dựng phố Manchester United theo từng ô nền và sprite 2D trên Canvas trong Chrome. Robot Ronaldo bảo vệ thành phố Manchester United trước quân MU2026. Nhận cử chỉ chạy ngay trong trình duyệt bằng MediaPipe Tasks Vision (WebAssembly, GPU), khoảng 30 khung/giây; nếu trình duyệt không nạp được thì tự chuyển sang server Python/MediaPipe cục bộ. Từ 23/12/2026 chơi được cả ba màn liền nhau, có ba kết cục (xem mục Màn 2 và Màn 3).
 
 ## Mở demo
 
@@ -58,7 +58,7 @@ Mở game là vào **màn hình chờ**: tranh Ronaldo trước cổng thành (v
 - **Sao mỗi trận**: ★ phá được; ★★ mất không quá 20 máu; ★★★ mất ≤ 20 máu và số lần đỡ hoàn hảo ≥ số địch. Giữ điểm cao nhất.
 - **Thành tích**: 11 thành tích (hạ Tướng Gác Cổng, chốt đầu tiên, không trầy xước, hạ địch bằng đấm nạp lực, 10 lần đỡ hoàn hảo, 20 combo, hai lựa chọn ở cổng, phá vòng vây, 3 sao cả màn, xong bài luyện). Mở được thì hiện thông báo trên cùng.
 - **Luyện cử chỉ tay**: bãi tập 7 bước (đi, đỡ, cúi, đấm ×3, nạp lực, xung kích, lướt) với hình nộm để đấm thử; làm đúng thì tự qua bước. Chơi bằng bàn phím thì bước hiện phím tương ứng.
-- **Cài đặt**: âm lượng nhạc nền và hiệu ứng; độ nhạy cú đấm (thay `GRIP_SWING`, 0,2–0,4); độ khó Dễ/Thường/Khó (máu địch 30/40/50, sát thương, thời gian vung đòn 1,5/1,2/0,95 giây; Thường = số cũ); ẩn/hiện hình camera; thuận tay trái (đổi vai hai tay).
+- **Cài đặt**: âm lượng nhạc nền và hiệu ứng; độ nhạy cú đấm (thay `GRIP_SWING`, 0,2–0,4); độ khó Dễ/Thường/Khó (Màn 1 dùng bảng riêng trong `public/stage1-tuning.js`: máu binh xung kích 34/46/54, trúng đòn −11/−14/−18, vung đòn 1,35/1,1/0,95 giây; thua lặp lại cùng một chỗ thì mỗi lần sau được tiếp thêm 15 máu); ẩn/hiện hình camera; thuận tay trái (đổi vai hai tay).
 
 Dữ liệu lưu trong `localStorage` của trình duyệt (khoá `dcr_save_v1`), chỉ trên máy này. Mã: `progress.js` (lưu, sao, thành tích), `title-screen.js`, `training.js`, `ambience.js`.
 
@@ -172,6 +172,16 @@ Vẽ bằng Flow (Nano Banana 2.1, 0 credit), nền hồng tím hoặc nền đe
 
 Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để lẻn, J/K để đấm đồ vật và hạ gọn, I mở kho đồ. Trong trận, Q dùng đồ ở ô nhanh, dùng J/K để đấm trái/phải, Space để đỡ, C hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
 
+## Màn 2 và Màn 3 (phiếu 11, 23/12/2026)
+
+Thắng Màn 1 thì bấm Enter vào thẳng Màn 2. Lõi, thẻ, găng, túi đồ và lựa chọn ở cổng đi theo. Menu Chọn màn vào được Màn 2 khi đã xong Màn 1, Màn 3 khi đã xong Màn 2. Trò chơi lưu ở các lúc nghỉ, không lưu giữa trận.
+
+- **Màn 2, Trạm năng lượng:** qua bãi biến áp tới sân máy phát, giữ máy phát qua bốn đợt. Đạn phải đỡ, lướt né thì đạn lọt vào máy phát. Lướt trái là lùi về máy phát để gỡ mìn, lướt phải là ra lại bệ chắn. Sau đợt 2 chọn cấp điện cho bảng điều khiển hoặc tuyến sơ tán.
+- **Màn 3, Quảng trường trung tâm:** phá hàng rào rồi đánh KẺ PHÁ THÀNH. Lõi trên ngực đóng thì đấm vô ích; lõi mở thì đánh liền hai tay. Còn nửa máu thì chọn giữ độc lập hoặc nối mạng MU2026. Pha 2 đỡ đúng nhịp viên đạn nhiễu đầu tiên ba lần để thiết bị quá tải.
+- **Kết cục:** nối mạng ra C. Giữ độc lập, đã đón kỹ sư và bảng có điện ra A. Còn lại ra B.
+- **Mã:** `campaign-play.js` điều khiển hai màn, `campaign-carry.js` lưu tiến độ, `campaign-text.js` giữ toàn bộ chữ, `campaign-ending.js` là cảnh kết. Luật ở `stage2-battle.js`, `stage2-campaign.js`, `stage3-battle.js`, `stage3-run.js`. Bản đồ ở `stage-map.js`, `stage2-layout.js`, `stage3-layout.js`.
+- **Hàm thử:** `__demo.campaign()`, `__demo.store()`, `__demo.screen()`.
+
 ## Kiểm tra và giới hạn
 
 `npm test`: luật chốt màn 1 (`tests/stage1-run.test.js`), trùm cổng (`tests/boss.test.js`), lõi và thẻ (`tests/perks.test.js`), đi phố (`tests/street.test.js`), găng và vật phẩm (`tests/inventory.test.js`), kích thước map, barie chặn kín và đường đi qua đủ ba chốt (`tests/city-map.test.js`), luật chiến đấu, nhận cử chỉ, chống đấm lặp và mất dấu; còn giữ kiểm tra Pose/retarget cũ để tham khảo. Mã đang chạy dùng `public/hand-input.js`, không dùng PoseInput. API hiện hành: `/api/hands`.
@@ -194,4 +204,4 @@ Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để l
 - Bản đồ và sprite gốc tạo bằng ImageGen, nằm ở `public/assets/`. Three.js chỉ còn trong mã và kiểm tra của bản dựng 3D cũ.
 - Màn 1 (vẽ lại 09/12, mở rộng 10/12) dùng map mở 110×70 ô: bố cục và chốt ở `public/stage1-layout.js`, va chạm, chốt, đường đi và đèn ở `public/city-map.js`. Bốn khu: phố Stretford, sân vận động đổ nát (sân cỏ cháy, khán đài nguyên/sập, đèn pha), trại quân MU2026 (lều, tháp canh có đèn pha quét, xe tăng, rào thép gai, nền bùn vết xích) và quảng trường cổng thành. Đồ vật mới nằm trong atlas thứ hai `m1-props2.webp/json`, vân sân cỏ `m1-san-co.webp`, vân bùn `m1-bun-trai.webp`, tờ vết trại `m1-vet2.webp/json`. Nền là một tấm liền do `public/ground-painter.js` ghép lúc nạp từ vân vẽ tay `m1-dat*.webp`, `m1-da-lat.webp`, `m1-nhua.webp`, `m1-co.webp` và tờ vết `m1-vet.webp` (cháy, nứt, hố, gạch vụn). Đồ vật rời nằm trong atlas `m1-props.webp` + `m1-props.json` (đo sẵn chân hình thoi), gồm cả hình trạng thái cổng mở, cầu hạ, hầm mở. `m1-npc.webp` chứa lính MU2026 và dân thường chạy nền. `public/sprite-scene.js` vẽ lớp tối ban đêm, ánh lửa lập lòe, khói, tàn lửa, hiệu ứng đòn, tên và thanh máu, bản đồ nhỏ và bảng nhiệm vụ. Ronaldo đi qua ba chốt tới quảng trường trước cổng thành, rồi hạ bốn địch ở cổng. AN dẫn sang trạm năng lượng khi thắng.
 - Ảnh màn 1 vẽ bằng Google Flow (Nano Banana, 0 credit). Công cụ tách nền magenta, làm liền mạch và đóng atlas nằm ở `../tai-lieu/do-hoa-man1/cong-cu/`. Ảnh trước/sau và số đo: `../tai-lieu/do-hoa-man1/truoc-sau.jpg`, `sau/do.json`. Atlas cũ `mu-urban-*.webp` còn trong thư mục nhưng không dùng nữa.
-- `manchester-power-station.webp` là nền màn 2, đặt máy phát bên trái và chừa đường bắn từ bên phải. `manchester-central-square.webp` là nền màn 3, đặt máy gây nhiễu phía sau khu vực đấu boss. Hai nền này chưa nối vào luồng chơi.
+- `manchester-power-station.webp` là nền màn 2, đặt máy phát bên trái và chừa đường bắn từ bên phải. `manchester-central-square.webp` là nền màn 3, đặt máy gây nhiễu phía sau khu vực đấu boss. Hai tranh này nay làm nền cho các bảng mở màn của Màn 2 và Màn 3.

@@ -61,7 +61,7 @@ export const THE_HTML = `<div class="tb tc">
   </div>
   <div class="tb-desk tc-desk">
     ${RADIO}
-    <div class="tb-say tc-say" aria-live="polite"><small>AN · chọn một nâng cấp</small><b>Chọn một nâng cấp</b><p>Lắp một thẻ, có hiệu lực tới hết Màn 1.</p><em></em></div>
+    <div class="tb-say tc-say" aria-live="polite"><small>AN · chọn một nâng cấp</small><b>Chọn một nâng cấp</b><p>Lắp một thẻ, có hiệu lực tới hết chiến dịch.</p><em></em></div>
     <div class="tc-side"><span class="cp-cores tb-cores" id="cpCores"></span><div class="cp-taken tc-taken" id="cpTaken"></div></div>
     <div class="tb-acts"><button id="cpReroll" class="cp-reroll plate tb-act" type="button">Đổi bộ thẻ</button></div>
   </div>

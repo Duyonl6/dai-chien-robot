@@ -22,13 +22,13 @@ export function radio(actors,screen,message,ms,reduced){
   const feedback=document.getElementById('feedback');
   const inline=screen==='game'&&message.includes('AN:')&&ms<4000;
   feedback.classList.toggle('transmitting',inline);
-  const target=inline?'feedback':({station:'stationPanel',cards:'cardPick',won:'overlay',choice:'overlay'})[screen];
+  const target=inline?'feedback':({station:'stationPanel',cards:'cardPick',won:'overlay',choice:'overlay',cp:'cpPanel'})[screen];
   const overlay=document.getElementById('overlay');
   overlay.classList.toggle('with-radio',target==='overlay');
   if(!target)return;
   const cv=document.querySelector('#'+target+' .an-portrait');
   const frame=screen==='station'?a.info('aface','calm'):screen==='cards'?a.info('aface','relieved'):
-    screen==='choice'?a.info('aradio','serious'):screen==='won'?a.info('aradio','warning'):
+    screen==='choice'||screen==='cp'?a.info('aradio','serious'):screen==='won'?a.info('aradio','warning'):
     reduced?a.info('aradio','neutral'):a.sample(ms<2300?'speak':'listen',ms);
   paint(cv,a,frame);
 }

@@ -7,8 +7,9 @@
 //  - tối đa 3 địch: 1 cận chiến + 1 đứng xa + 1 kẻ phá hoại.
 // Ý phản đạn lấy từ campaign-battle.js của bản R7 (nhánh anti), số liệu theo mục 5.
 
-import {Combat, MELEE_DIST} from './game-core.js';
+import {Combat, MELEE_DIST, ITEM_COOLDOWN, ITEM_USE} from './game-core.js';
 import {DIFFICULTIES} from './progress.js';
+import {campaignMods, FUSE, FUSE_REPAIR} from './stage2-perks.js';
 
 // ---- Số liệu mục 5 (mức Thường) -----------------------------------------------------
 export const GENERATOR_MAX = 100;
@@ -35,6 +36,10 @@ export const GENERATOR_MUL = Object.freeze({de: 0.7, thuong: 1, kho: 1.3});
 // ---- Chỗ tự diễn giải (kịch bản không ghi số; chờ Duy duyệt) ---------------------------
 // Làn bên dài 3,2 × 3 = 9,6 ô: "mất khoảng 3 giây từ mép sân tới máy phát".
 export const SABOTEUR_LANE = SABOTEUR_SPEED * 3;
+export const GUARD_BULLETS = Object.freeze({
+  hint: 'ĐẠN — XÒE TAY ĐỠ, LƯỚT LÀ LỌT VÀO MÁY PHÁT',
+  short: 'Lính súng đang ngắm — xòe tay đỡ, đừng lướt!'
+});
 // Làn bên cách trục bệ chắn–máy phát 2 ô. Kết quả: đứng ở bệ chắn chỉ đấm được kẻ phá hoại lúc nó chạy
 // ngang qua (khoảng 1,1 giây), sóng xung kích với tới nó từ khi nó còn cách bệ ~4 ô; đứng sát máy phát thì đấm tới.
 export const LANE_OFFSET = 2;
@@ -111,6 +116,13 @@ export class Stage2Battle extends Combat {
     this.difficulty = DIFFICULTIES[key] ? key : 'thuong';
     this.setTuning(DIFFICULTIES[this.difficulty]);
   }
+  // Thẻ thêm từ Màn 2 (mục 5.9): perkMods của Màn 1 bỏ qua mã lạ nên đọc riêng vào `extra`.
+  setPerks(perks = []) {
+    super.setPerks(perks);
+    this.extra = campaignMods(this.perks);
+  }
+  // Cửa sổ đỡ hoàn hảo với đạn pháo, có thẻ Cảm biến đạn thì rộng thêm 0,15 giây.
+  get shellWindow() { return this.perfectWindow + this.mods.perfectBonus + this.extra.shellPerfect; }
   get generatorMul() { return GENERATOR_MUL[this.difficulty] ?? 1; }
   setWave(wave) {
     super.setWave(wave);
@@ -334,10 +346,11 @@ export class Stage2Battle extends Combat {
         // Phản đạn tự tìm đúng người bắn: 30 (pháo thủ), 35 (đạn lớn của xe), 10 (viên đầu loạt nhỏ bật ngược).
         if (shooter) {
           this.events.push({type: 'reflectHit', uid: shooter.uid, big: !!p.big});
-          this.damageEnemy(shooter, p.big ? BIG_REFLECT : p.bounce ? BURST_BOUNCE : REFLECT_DAMAGE, {reflect: true, charged: true});
+          const power = p.bounce ? BURST_BOUNCE : (p.big ? BIG_REFLECT : REFLECT_DAMAGE) + this.extra.reflectBonus;
+          this.damageEnemy(shooter, power, {reflect: true, charged: true});
           if (shooter.state === 'dead') this.message = shooter.def.truck ? 'PHẢN ĐẠN HẠ XE PHÁO!' : 'PHẢN ĐẠN HẠ PHÁO THỦ!';
           else if (shooter.def.truck && this.phase === 'playing' && shooter.truckPhase === 1)
-            this.message = p.big ? `PHẢN ĐẠN LỚN TRÚNG XE · −${BIG_REFLECT}` : `ĐẠN BẬT NGƯỢC TRÚNG XE · −${BURST_BOUNCE}`;
+            this.message = p.big ? `PHẢN ĐẠN LỚN TRÚNG XE · −${power}` : `ĐẠN BẬT NGƯỢC TRÚNG XE · −${BURST_BOUNCE}`;
         }
         continue;
       }
@@ -360,7 +373,7 @@ export class Stage2Battle extends Combat {
       return;
     }
     const guard = this.guard && !this.stunned();
-    const perfect = guard && this.time - this.guardAt <= this.perfectWindow + this.mods.perfectBonus + 1e-9;
+    const perfect = guard && this.time - this.guardAt <= this.shellWindow + 1e-9;
     if (perfect && shooter) {
       // Đổi màu lam, bay ngược 0,55 giây. Không nạp phản kích ×2, không bật sóng Găng Gác Cổng.
       this.perfects++;
@@ -376,7 +389,7 @@ export class Stage2Battle extends Combat {
   }
   // Lính súng (5.6): lướt né loạt đạn thì cả loạt lọt vào máy phát, −4 mỗi viên.
   shot(e) {
-    const leak = !!e.burst?.dodged;
+    const leak = !!e.burst?.dodged && !this.away;
     // Xe pháo: viên đầu loạt nhỏ đỡ hoàn hảo thì bật ngược 10 sát thương (5.8).
     const bounce = e.def.truck && e.burst && e.burst.shots === 0 && e.burst.perfect && !leak && this.guard && !this.stunned();
     super.shot(e);
@@ -458,7 +471,7 @@ export class Stage2Battle extends Combat {
     }
     const wait = this.yieldDelay(e);
     if (wait > 1e-6) { e.nextAt += wait; e.windup += wait; return; }
-    const perfect = this.guard && !this.stunned() && this.time - this.guardAt <= this.perfectWindow + this.mods.perfectBonus + 1e-9;
+    const perfect = this.guard && !this.stunned() && this.time - this.guardAt <= this.shellWindow + 1e-9;
     e.burst = {start: this.time, shots: 0, dodged: this.time < this.dashUntil, perfect};
     e.state = 'firing'; e.clock = 0;
     e.nextKind = 'big'; e.nextAt = Math.max(e.bigAt, fireLife + 0.6);
@@ -479,7 +492,7 @@ export class Stage2Battle extends Combat {
       return;
     }
     const guard = this.guard && !this.stunned();
-    const perfect = guard && this.time - this.guardAt <= this.perfectWindow + this.mods.perfectBonus + 1e-9;
+    const perfect = guard && this.time - this.guardAt <= this.shellWindow + 1e-9;
     if (perfect && shooter) {
       this.perfects++;
       this.projectiles.push({uid: p.uid, firedAt: this.time, arriveAt: this.time + BIG_REFLECT_FLIGHT, back: true, big: true});
@@ -565,11 +578,26 @@ export class Stage2Battle extends Combat {
   }
   // Lựu đạn EMP: xe chỉ khựng 1,2 giây như trùm Màn 1, không mất lượt bắn đang ngắm.
   useItem(id) {
+    if (id === FUSE) return this.useFuse();
     const t = id === 'emp' ? this.truck : null;
     const keep = t ? {...t} : null;
     const ok = super.useItem(id);
     if (ok && t) { Object.assign(t, keep); t.staggerUntil = Math.max(keep.staggerUntil, this.time + TRUCK_EMP); }
     return ok;
+  }
+
+  // Cầu chì dự phòng (5.9): máy phát hồi 25, cùng luật hồi ô nhanh với các đồ khác.
+  useFuse() {
+    if (this.phase !== 'playing') return false;
+    if (this.time < this.itemReadyAt) { this.message = 'Ô NHANH ĐANG HỒI'; return false; }
+    if (this.generator >= this.generatorMax) { this.message = 'MÁY PHÁT ĐANG ĐẦY'; return false; }
+    const n = this.repairGenerator(FUSE_REPAIR);
+    this.message = `CẦU CHÌ DỰ PHÒNG · MÁY PHÁT +${n}`;
+    this.itemReadyAt = this.time + ITEM_COOLDOWN;
+    this.itemUntil = this.time + ITEM_USE;
+    this.itemsUsed++;
+    this.events.push({type: 'item', id: FUSE});
+    return true;
   }
 
   // ---- Kẻ phá hoại và mìn -------------------------------------------------------------
@@ -620,6 +648,14 @@ export class Stage2Battle extends Combat {
       this.events.push({type: 'mineBoom'});
       if (this.phase === 'playing') this.message = `MÌN NỔ — máy phát −${d}`;
     }
+  }
+  // Giữ máy phát thì đạn lính súng phải ĐỠ: lời nhắc chung của lõi trận ("lướt né") chỉ đúng khi đứng xa máy phát.
+  announce(e, color) {
+    super.announce(e, color);
+    if (color !== 'bullet' || this.away || e.def.truck) return;
+    const big = this.events.at(-1);
+    if (big?.type === 'introColor') { big.text = GUARD_BULLETS.hint; this.message = GUARD_BULLETS.hint; }
+    else if (!e.seqIndex) this.message = GUARD_BULLETS.short;
   }
   canPunchNow() {
     return !(this.time < this.dashUntil || this.time < this.itemUntil ||
@@ -672,7 +708,17 @@ export class Stage2Battle extends Combat {
   pulseField() {
     const range = this.mods.pulseRange;
     const pushed = this.alive().filter(e => e.def.saboteur && e.distance <= range);
-    const ok = super.pulse();
+    const net = this.extra.pulseNet;
+    let ok = super.pulse();
+    // Lưới chặn: có mìn đang đếm thì sóng luôn phát được, kể cả khi không địch nào trong tầm.
+    if (!ok && net && this.mines.length && this.phase === 'playing' && !this.crouch &&
+        this.time >= this.dashUntil && this.time >= this.pulseReadyAt && !this.stunned()) {
+      this.pulseReadyAt = this.time + this.cooldown(this.mods.pulseCooldown);
+      this.comboHit = null;
+      this.message = 'SÓNG XUNG KÍCH';
+      this.events.push({type: 'pulse', pushed: 0, pulled: 0});
+      ok = true;
+    }
     if (!ok) {
       const alive = this.alive();
       if (this.phase === 'playing' && alive.length && alive.every(e => e.def.cannon || e.def.saboteur) && alive.some(e => e.def.cannon)
@@ -683,12 +729,17 @@ export class Stage2Battle extends Combat {
     let n = 0;
     for (const e of pushed) {
       if (e.state === 'dead') continue;
-      e.laneX = SABOTEUR_LANE; e.state = 'run'; e.staggerUntil = -1; e.seq = null; e.clock = 0;
+      e.laneX = SABOTEUR_LANE; e.state = 'run'; e.staggerUntil = net ? this.time + net : -1; e.seq = null; e.clock = 0;
       e.distance = this.saboteurDistance(e.laneX);
       this.events.push({type: 'saboteurPushed', uid: e.uid});
       n++;
     }
     if (n && this.phase === 'playing') this.message += ' · KẺ PHÁ HOẠI BỊ ĐẨY VỀ MÉP SÂN';
+    if (net && this.mines.length && this.phase === 'playing') {
+      for (const m of this.mines.splice(0)) this.events.push({type: 'defuse', uid: m.uid});
+      this.message += ' · LƯỚI CHẶN GỠ MÌN';
+      this.settle();
+    }
     return true;
   }
   // Găng Gác Cổng chỉ đẩy địch cận chiến; kẻ phá hoại giữ nguyên chỗ trên làn.
@@ -705,6 +756,7 @@ export class Stage2Battle extends Combat {
   // Lướt vẫn né đòn như mục 3. Rời chỗ thì đòn cận chiến đang vung bị hủy, địch bám theo sau 0,8 giây.
   dash(direction) {
     if (!super.dash(direction)) return false;
+    if (this.away) return true;                 // đánh lính tuần ngoài bãi: lướt chỉ để né
     const target = direction === this.generatorSide ? 'generator' : 'plinth';
     if (target !== this.post) {
       const from = this.ronX;
