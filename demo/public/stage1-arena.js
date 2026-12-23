@@ -1,3 +1,4 @@
+import {squadOffset} from './squad-layout.js';
 // Chiến đấu di chuyển tự do 2D trên bản đồ Màn 1 (không sửa game-core.js bị khoá).
 // Ronaldo chạy tự do bằng WASD / ngón trỏ trái trong lúc đánh; từng địch có tọa độ thực (x, y)
 // trên bản đồ, tự đuổi bám hoặc giữ tầm bắn, và đồng bộ hai chiều với e.distance của Combat.
@@ -165,8 +166,10 @@ export class Stage1Arena {
   // Đặt tọa độ thực trên bản đồ cho một địch mới xuất hiện (tránh tường/vật cản).
   placeEnemy(e, player, blocked = null, origin = null, index = 0) {
     const baseDist = e.def.boss ? 3.2 : e.ranged ? 4.8 : 2.9;
-    let cx = origin ? origin.x + (index === 0 ? 0 : 1.2) : player.x + baseDist;
-    let cy = origin ? origin.y + (index === 0 ? 0 : -1.0) : player.y + (index === 0 ? -0.5 : 1.0);
+    // Cụm địch dọc đường (có group): đứng đúng chỗ đang vẽ trên phố (squad-layout.js), không giật khi vào trận.
+    const off = origin?.group?.length ? squadOffset(index, origin.group.length) : {x: index === 0 ? 0 : 1.2, y: index === 0 ? 0 : -1.0};
+    let cx = origin ? origin.x + off.x : player.x + baseDist;
+    let cy = origin ? origin.y + off.y : player.y + (index === 0 ? -0.5 : 1.0);
 
     // Nếu điểm gốc quá sát Ronaldo (< 2 ô), đẩy nhẹ ra hướng đối diện để có nhịp nhìn đòn.
     const d0 = Math.hypot(cx - player.x, cy - player.y);
