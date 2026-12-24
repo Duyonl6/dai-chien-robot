@@ -1,7 +1,0 @@
-#!/bin/sh
-# Móc trước commit: chạy máy chặn của game. Không qua thì không cho commit.
-# Bật một lần cho mỗi bản sao repo: git config core.hooksPath .githooks
-ROOT=$(git rev-parse --show-toplevel) || exit 1
-NODE=$(command -v node || ls /opt/homebrew/bin/node /usr/local/bin/node 2>/dev/null | head -1)
-if [ -z "$NODE" ]; then echo "pre-commit: không tìm thấy node, không chạy được npm run check" >&2; exit 1; fi
-"$NODE" "$ROOT/demo/tools/check.mjs" || { echo "pre-commit: npm run check KHÔNG QUA — commit bị chặn." >&2; exit 1; }

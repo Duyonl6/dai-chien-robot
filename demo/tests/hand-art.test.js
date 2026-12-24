@@ -1,4 +1,4 @@
-// Hình vẽ tay Flow thay chi tiết dựng bằng code (phiếu ngoài: claude/ve-lai-chi-tiet-code, 22/12).
+// Hình vẽ tay Flow thay chi tiết dựng bằng code (22/12).
 // Kiểm phần thuần của public/hand-art.js: chọn khung theo trạng thái trận và đủ file hình.
 import test from 'node:test';
 import assert from 'node:assert/strict';

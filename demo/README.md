@@ -2,18 +2,18 @@
 
 Bản v0.6 thêm màn hình chờ, lưu tiến độ, chấm sao, thành tích, cài đặt và bài luyện cử chỉ tay (xem mục dưới). Bản v0.5 dựng phố Manchester United theo từng ô nền và sprite 2D trên Canvas trong Chrome. Robot Ronaldo bảo vệ thành phố Manchester United trước quân MU2026. Nhận cử chỉ chạy ngay trong trình duyệt bằng MediaPipe Tasks Vision (WebAssembly, GPU), khoảng 30 khung/giây; nếu trình duyệt không nạp được thì tự chuyển sang server Python/MediaPipe cục bộ. Từ 23/12/2026 chơi được cả ba màn liền nhau, có ba kết cục (xem mục Màn 2 và Màn 3).
 
-## Mở demo
+## Mở game
 
-Nhấp đúp `Mo_Demo.command` trong thư mục này. Chrome mở http://127.0.0.1:8867/?v=2046-r5. Kiểm tra dòng “8867 · Asset 2046 · R5”. Trình mở kiểm tra mã đang phục vụ trước khi dùng lại cổng. Giữ Terminal mở khi chơi.
-
-Mặc định Chống trôi WASD bật. Khi đổi hướng, sau 220 ms không có tín hiệu riêng, hướng cũ tạm ngừng. Khi giữ W và nhấn thêm D trong thời gian ngắn, nhả D sẽ đi tiếp theo W nếu W còn hiệu lực. Mỗi hướng có giới hạn riêng, tối đa 740 ms khi không có thêm tín hiệu. Nhịp lặp của S không thể giữ A vô hạn. Tắt tùy chọn này trong Cài đặt nếu bàn phím luôn báo nhả và cần giữ chéo lâu. Nhấn Esc để hủy tự đi ngoài phố hoặc tạm dừng trận. Trong trận dùng C hoặc ↓ để cúi, S đi xuống.
-
-Hoặc chạy:
+Nhấp đúp `Chay_Game.command` (macOS) hoặc `Chay_Game.bat` (Windows) ở thư mục gốc, hoặc chạy:
 
 ```sh
-cd /Users/taducduy/Documents/DaiChienRobot-anti/demo
-/Users/taducduy/Documents/MediaPipe/.venv/bin/python server.py --port 8867
+cd demo
+python3 server.py --open
 ```
+
+Trình duyệt mở http://127.0.0.1:8865 (cổng bận thì máy chủ tự thử 8866, 8867…). Giữ cửa sổ dòng lệnh mở khi chơi, Ctrl+C để dừng. Không cần cài thư viện Python: nhận diện tay chạy trong trình duyệt. `requirements.txt` chỉ dành cho đường dự phòng `/api/hands`.
+
+Mặc định Chống trôi WASD bật. Khi đổi hướng, sau 220 ms không có tín hiệu riêng, hướng cũ tạm ngừng. Khi giữ W và nhấn thêm D trong thời gian ngắn, nhả D sẽ đi tiếp theo W nếu W còn hiệu lực. Mỗi hướng có giới hạn riêng, tối đa 740 ms khi không có thêm tín hiệu. Nhịp lặp của S không thể giữ A vô hạn. Tắt tùy chọn này trong Cài đặt nếu bàn phím luôn báo nhả và cần giữ chéo lâu. Nhấn Esc để hủy tự đi ngoài phố hoặc tạm dừng trận. Trong trận dùng C hoặc ↓ để cúi, S đi xuống.
 
 ## Chơi bằng bàn tay
 
@@ -172,7 +172,7 @@ Vẽ bằng Flow (Nano Banana 2.1, 0 credit), nền hồng tím hoặc nền đe
 
 Ngoài trận, dùng WASD, mũi tên hoặc nhấp lên map; giữ Shift để lẻn, J/K để đấm đồ vật và hạ gọn, I mở kho đồ. Trong trận, Q dùng đồ ở ô nhanh, dùng J/K để đấm trái/phải, Space để đỡ, C hoặc ↓ để cúi, ←/→ để lướt, giữ L 1 giây rồi thả để đấm nạp lực, F để tung sóng xung kích. Esc tạm dừng hoặc tiếp tục, R chơi lại ở màn kết quả.
 
-## Màn 2 và Màn 3 (phiếu 11, 23/12/2026)
+## Màn 2 và Màn 3
 
 Thắng Màn 1 thì bấm Enter vào thẳng Màn 2. Lõi, thẻ, găng, túi đồ và lựa chọn ở cổng đi theo. Menu Chọn màn vào được Màn 2 khi đã xong Màn 1, Màn 3 khi đã xong Màn 2. Trò chơi lưu ở các lúc nghỉ, không lưu giữa trận.
 
@@ -182,21 +182,28 @@ Thắng Màn 1 thì bấm Enter vào thẳng Màn 2. Lõi, thẻ, găng, túi đ
 - **Mã:** `campaign-play.js` điều khiển hai màn, `campaign-carry.js` lưu tiến độ, `campaign-text.js` giữ toàn bộ chữ, `campaign-ending.js` là cảnh kết. Luật ở `stage2-battle.js`, `stage2-campaign.js`, `stage3-battle.js`, `stage3-run.js`. Bản đồ ở `stage-map.js`, `stage2-layout.js`, `stage3-layout.js`.
 - **Hàm thử:** `__demo.campaign()`, `__demo.store()`, `__demo.screen()`.
 
+## Âm thanh và hình vẽ lại (24/12/2026)
+
+- **Tiếng hiệu ứng:** 135 file (35 loại tiếng: đấm, đỡ, bị đánh, lướt, nạp lực, xung kích, khiên, giáp, trùm, máy gây nhiễu, nút bấm, bước chân…) lấy từ bốn gói CC0 của Kenney (Impact, Sci-fi, RPG, Interface Sounds), cắt ngắn và cân độ to bằng `../tai-lieu/hoan-thien-12/am_thanh.py`. Giấy phép đi kèm ở `public/assets/am-thanh/GIAY-PHEP-*.txt`, file gốc của từng tiếng ở `NGUON.txt`.
+- **Nhạc nền:** 5 bài tự soạn bằng mã trong cùng script (màn hình chờ, Màn 1, Màn 2, Màn 3, cảnh kết), lặp liền mép, đổi bài theo cảnh và mờ chéo. Âm lượng theo thanh Nhạc và Hiệu ứng trong Cài đặt.
+- **Mã:** `public/sound-bank.js` nạp và phát file; file nào chưa nạp kịp thì `beep()` cũ trong `app.js` phát tiếng tổng hợp thay vào. Kiểm bằng `tests/am-thanh.test.js`.
+- **Hình vẽ lại bằng Google Flow:** 9 tranh kết B/C (`public/assets/ket2/`), atlas vật thể Màn 3 `m3-props2` (máy gây nhiễu 3 trạng thái, bảng điều khiển, đài phun nước, tượng, rào thép gai, toa xe điện), biểu tượng Lõi tinh khiết và Cầu chì (`public/item-art.js`). Kiểm bằng `tests/hinh-ve-lai-12.test.js`.
+
 ## Kiểm tra và giới hạn
 
 `npm test`: luật chốt màn 1 (`tests/stage1-run.test.js`), trùm cổng (`tests/boss.test.js`), lõi và thẻ (`tests/perks.test.js`), đi phố (`tests/street.test.js`), găng và vật phẩm (`tests/inventory.test.js`), kích thước map, barie chặn kín và đường đi qua đủ ba chốt (`tests/city-map.test.js`), luật chiến đấu, nhận cử chỉ, chống đấm lặp và mất dấu; còn giữ kiểm tra Pose/retarget cũ để tham khảo. Mã đang chạy dùng `public/hand-input.js`, không dùng PoseInput. API hiện hành: `/api/hands`.
 
-Đã chạy mô hình thật trên ảnh mẫu Google `woman_hands.jpg`: nhận hai bàn tay, mỗi tay 21 khớp. Luồng trình duyệt dùng video lặp ảnh mẫu để kiểm camera → Python → khớp tay; thay dữ liệu khớp tổng hợp để kiểm đấm/đỡ/né, mất dấu, tiếp tục và tắt camera. Đây không phải chơi thử webcam với người thật. Độ nhạy nắm/chữ V/ngón trỏ và độ trễ thực vẫn cần thử. Báo cáo mới: `output/verification-hands.json`; `output/verification.json` là báo cáo Pose lịch sử ngày 02/12.
+Đã chạy mô hình thật trên ảnh mẫu Google `woman_hands.jpg`: nhận hai bàn tay, mỗi tay 21 khớp. Luồng trình duyệt dùng video lặp ảnh mẫu để kiểm camera → Python → khớp tay; thay dữ liệu khớp tổng hợp để kiểm đấm/đỡ/né, mất dấu, tiếp tục và tắt camera. Đây không phải chơi thử webcam với người thật. Độ nhạy nắm/chữ V/ngón trỏ và độ trễ thực vẫn cần thử. `npm run check` kiểm cú pháp mọi file JS rồi chạy toàn bộ test.
 
 ## Thành phần và nguồn
 
 - `server.py`: máy chủ 127.0.0.1 phục vụ trang; `/api/hands` là đường nhận diện dự phòng bằng Python, tối đa hai tay, 21 khớp/tay.
 - `public/hand-tracker.js`: `WorkerHandTracker` (mặc định, gửi khung camera dạng ImageBitmap sang worker, mỗi lúc một khung, bận thì bỏ khung) và `BrowserHandTracker` (dự phòng, chạy ngay trên trang). Cả hai chạy trước một lần lúc nạp để GPU không khựng giữa trận.
 - `public/hand-worker.js`: MediaPipe trong Web Worker. Worker tạo từ `blob:` nên chịu cùng CSP với trang (`connect-src 'self'` vẫn chặn số liệu gửi ra ngoài; đã thử fetch ra ngoài trong worker và bị chặn).
-- `public/vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache-2.0) tải từ npm, mã băm ghi trong `NGUON.txt`. `public/models` là liên kết tới `models/`.
+- `public/vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache-2.0) tải từ npm, mã băm ghi trong `NGUON.txt`. Mô hình ở `models/`, `server.py` phục vụ dưới đường `/models/`.
 - `public/hand-input.js`: cử chỉ, độ nắm (`gripOf`) và chống phát đòn lặp.
 - `public/app.js`, `sprite-scene.js`, `game-core.js`: camera, giao diện, hoạt ảnh và luật đấu.
-- Môi trường Python: `/Users/taducduy/Documents/MediaPipe/.venv/`.
+- Môi trường Python cho đường dự phòng: `pip install -r requirements.txt`.
 - Model: `models/hand_landmarker.task`, chép từ bộ MediaPipe đã cài trên máy; không cần Internet khi chơi.
 - Google model: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
 - Google sample: https://storage.googleapis.com/mediapipe-assets/woman_hands.jpg

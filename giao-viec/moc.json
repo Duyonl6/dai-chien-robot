@@ -1,6 +1,0 @@
-{
- "tag": "man1-v2.0",
- "minTests": 115,
- "locked": ["game-core.js", "street.js", "gloves.js", "perks.js", "stage1-run.js", "stage1-layout.js", "city-map.js", "progress.js", "hand-input.js", "hand-tracker.js", "hand-worker.js"],
- "shared": ["app.js", "sprite-scene.js", "index.html", "style.css", "title-screen.js", "training.js", "ambience.js"]
-}

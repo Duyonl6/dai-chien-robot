@@ -3,4 +3,4 @@ __pycache__/
 *.pyc
 node_modules/
 demo/.playwright-cli/
-demo/output/playwright/fake-camera.y4m
+demo/output/

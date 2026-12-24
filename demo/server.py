@@ -1,4 +1,9 @@
-"""Local-only prototype server. Camera frames are processed in memory, never saved."""
+"""Máy chủ chạy game trên máy (chỉ 127.0.0.1). Ảnh camera chỉ xử lý trong RAM, không lưu.
+
+Chạy: python3 server.py   (Windows: py server.py), rồi mở http://127.0.0.1:8865
+Không cần cài thêm gì: nhận diện tay chạy ngay trong trình duyệt. OpenCV + MediaPipe
+(requirements.txt) chỉ cần cho đường dự phòng /api/hands khi trình duyệt không chạy được WebAssembly.
+"""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import argparse
@@ -6,10 +11,11 @@ import json
 from pathlib import Path
 import threading
 import time
+import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 MODEL = ROOT / 'models/hand_landmarker.task'
-APP_ID = 'lac-hong-demo-v1'
+APP_ID = 'dai-chien-robot-v1'
 
 
 class HandEngine:
@@ -65,6 +71,19 @@ class GameServer(ThreadingHTTPServer):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Windows có thể đăng ký sai kiểu file (.js thành text/plain) khiến trình duyệt chặn module; ghi cứng ở đây.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+                      '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp',
+                      '.woff': 'font/woff', '.task': 'application/octet-stream'}
+
+    def translate_path(self, path):
+        # Mô hình bàn tay nằm ở demo/models, phục vụ dưới /models/ (không dùng liên kết tượng trưng để chạy được trên Windows).
+        clean = path.split('?', 1)[0].split('#', 1)[0]
+        if clean.startswith('/models/'):
+            return str(ROOT / 'models' / Path(clean).name)
+        return super().translate_path(path)
+
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -117,10 +136,23 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8865)
+    parser.add_argument('--open', action='store_true', help='Tự mở trình duyệt')
     args = parser.parse_args()
-    server = GameServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT / 'public')))
-    print(f'LẠC HỒNG DEMO: http://127.0.0.1:{args.port}', flush=True)
-    print('Ảnh camera chỉ xử lý trong RAM trên máy. Ctrl+C để dừng.', flush=True)
+    handler = partial(Handler, directory=str(ROOT / 'public'))
+    server = None
+    for port in range(args.port, args.port + 10):  # cổng bận thì thử cổng kế tiếp
+        try:
+            server = GameServer(('127.0.0.1', port), handler)
+            break
+        except OSError:
+            print(f'Cổng {port} đang bận, thử cổng khác...', flush=True)
+    if server is None:
+        raise SystemExit('Không mở được cổng nào từ %d đến %d.' % (args.port, args.port + 9))
+    url = f'http://127.0.0.1:{server.server_port}'
+    print(f'ĐẠI CHIẾN ROBOT: {url}', flush=True)
+    print('Mở địa chỉ trên bằng Chrome hoặc Edge. Ảnh camera chỉ xử lý trên máy. Ctrl+C để dừng.', flush=True)
+    if args.open:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,10 +1,10 @@
 {
-  "name": "lac-hong-demo",
+  "name": "dai-chien-robot",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "check": "node tools/check.mjs",
-    "next": "node tools/next.mjs"
+    "start": "python3 server.py"
   }
 }

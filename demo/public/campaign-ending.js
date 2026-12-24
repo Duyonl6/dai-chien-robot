@@ -3,7 +3,9 @@ import {ENDINGS, endingScenes, GATE_TEXT, CIRCUIT_TEXT, LINK_TEXT} from './campa
 import {starText} from './campaign-ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const src = name => `./assets/ket/${name}.webp`;
+// Phiếu 12: tranh B2–B5, C1–C4 vẽ lại bằng Flow ở assets/ket2 (bản ghép tạm cũ vẫn ở assets/ket).
+export const REDRAWN_ENDINGS = Object.freeze(['ket-b2', 'ket-b3', 'ket-b4', 'ket-b5', 'ket-c1', 'ket-c2', 'ket-c3', 'ket-c3-trong', 'ket-c4']);
+export const src = name => `./assets/${REDRAWN_ENDINGS.includes(name) ? 'ket2' : 'ket'}/${name}.webp`;
 export const SKIP_HOLD = 0.9;               // giữ Esc bao lâu thì bỏ cả cảnh
 const MIN_SHOW = 0.6;                       // tranh mới hiện chưa đủ lâu thì chưa cho qua (tránh bấm đúp)
 const number = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');

@@ -122,3 +122,38 @@ body.bang-b .control .cooldown{border:1px solid #6b5536;border-radius:2px;backgr
 /* Nút trong thanh dưới có luật cũ theo id (padding, viền xanh ngọc khi bật lớp bản đồ) */
 body.bang-b .stage-bottom #menuBtn,body.bang-b #routeBtn,body.bang-b #layersBtn,body.bang-b #invBtn,body.bang-b #pauseBtn{min-height:36px;padding:0 4px;font-size:12px}
 body.bang-b #layersBtn[aria-pressed="true"]{color:#ffe7b5;background:none;border-image-source:url(./assets/ui/btn-hover.webp)}
+
+/* ---------- Kiểu B đợt 3 (phiếu 12, 24/12/2026): bãi tập, hồ sơ nhân vật, màn hình chờ ----------
+   Ba màn đã có khung sắt frame.webp; còn sót màu bạc hà cũ (#7bf4cc, #91e0d3), nút hộp gradient, ô chọn mặc định,
+   chip phím phẳng. Đổi sang bộ assets/ui: chip/ô số = slot.webp, nút = btn.webp, nhãn = plaque.webp, nhấn = đồng/vàng. */
+body.bang-b .title-foot p i.ok{background:#ffb35c;box-shadow:0 0 8px #ff9a3caa}
+body.bang-b .title-keys kbd,body.bang-b .title-panel kbd,body.bang-b .train-card kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border:0;border-radius:0;
+  background:url(./assets/ui/slot.webp) center/100% 100%;font:800 11px var(--ui-font);color:#ffe7b5;letter-spacing:0;box-shadow:none;vertical-align:middle}
+body.bang-b .train-hint kbd{min-width:28px;height:28px;padding:0 9px;font-size:13px}
+/* Bãi tập: tay trái đồng, tay phải cam; danh sách bước như hàng ô trên bảng sắt */
+body.bang-b .train-hint .hl{color:#f0c57a}
+body.bang-b .train-hint .hr{color:#ff9a52}
+body.bang-b .train-steps{gap:3px}
+body.bang-b .train-steps li{color:#8c7c63;padding:2px 6px 2px 2px}
+body.bang-b .train-steps i{width:26px;height:26px;border:0;border-radius:0;background:url(./assets/ui/slot.webp) center/100% 100%;color:#a8957a;font:800 12px var(--ui-font)}
+body.bang-b .train-steps li.now{color:#ffe2a5;background:linear-gradient(90deg,#ff9a3c22,transparent 80%)}
+body.bang-b .train-steps li.now i{background:url(./assets/ui/slot.webp) center/100% 100%;color:#ffd58f;box-shadow:0 0 10px #ff9a3c88;filter:brightness(1.25)}
+body.bang-b .train-steps li.done{color:#d8b878}
+body.bang-b .train-steps li.done i{background:url(./assets/ui/slot.webp) center/100% 100%;border:0;color:#ffd58f;filter:sepia(.4) brightness(1.15)}
+body.bang-b #trainExit,body.bang-b #trainSkip{border:solid transparent;border-width:10px 14px;border-image:url(./assets/ui/btn.webp) 34 44 fill / 10px 14px stretch;background:none;
+  border-radius:0;color:#e8d5ad;font:700 13px var(--ui-font);letter-spacing:.02em;padding:0 6px;min-height:36px;text-shadow:0 2px 0 #000;cursor:pointer}
+body.bang-b #trainExit:hover,body.bang-b #trainSkip:hover,body.bang-b #trainExit:focus-visible,body.bang-b #trainSkip:focus-visible{border-image-source:url(./assets/ui/btn-hover.webp);color:#ffe7b5;outline:none}
+body.bang-b #trainExit kbd{margin-left:6px}
+/* Hồ sơ nhân vật: thẻ chân dung trong ô sắt, nhãn hộ vệ trên tấm đồng, ô chọn động tác và nút như nút bộ giao diện */
+body.bang-b .roster-tabs{gap:6px}
+body.bang-b .roster-tabs button{border:0;border-radius:0;background:url(./assets/ui/slot.webp) center/100% 100%;box-shadow:none;padding:4px;filter:brightness(.8) saturate(.85)}
+body.bang-b .roster-tabs button[aria-pressed=true],body.bang-b .roster-tabs button:hover{background:url(./assets/ui/slot.webp) center/100% 100%;border:0;box-shadow:0 0 12px #ff9a3c77;filter:none}
+body.bang-b .roster-tabs button[aria-pressed=true]{outline:2px solid #e4b56a;outline-offset:-3px}
+body.bang-b .roster-detail small{display:inline-block;padding:0 4px;border:solid transparent;border-width:8px 12px;border-image:url(./assets/ui/plaque.webp) 36 46 fill / 8px 12px stretch;
+  color:#ffd58f;font:800 12px var(--ui-font);letter-spacing:.02em}
+body.bang-b .roster-controls select,body.bang-b .roster-controls button{border:solid transparent;border-width:11px 16px;border-image:url(./assets/ui/btn.webp) 34 44 fill / 11px 16px stretch;background:none;border-radius:0;
+  color:#e8d5ad;font:700 15px var(--ui-font);padding:0 6px;min-height:44px;text-shadow:0 2px 0 #000;box-shadow:none}
+body.bang-b .roster-controls select{appearance:none;-webkit-appearance:none;padding-right:26px;
+  background:linear-gradient(45deg,transparent 50%,#e4b56a 50%) right 12px center/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,#e4b56a 50%) right 5px center/7px 7px no-repeat}
+body.bang-b .roster-controls select option{background:#1b150e;color:#ecdbb9}
+body.bang-b .roster-controls select:not(:disabled):hover,body.bang-b .roster-controls button:not(:disabled):hover,body.bang-b .roster-controls select:focus-visible,body.bang-b .roster-controls button:focus-visible{border-image-source:url(./assets/ui/btn-hover.webp);color:#ffe7b5;outline:none}

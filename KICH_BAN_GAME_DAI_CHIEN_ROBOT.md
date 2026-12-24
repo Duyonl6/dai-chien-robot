@@ -386,7 +386,7 @@ Mỗi đợt chơi thử được, có test tự động (`node --test tests/*.t
 
 ## 5. Màn 2 — Trạm năng lượng
 
-> **Bản thiết kế chi tiết 2.1 (16/12/2026), viết theo phiếu 02. Duy đã duyệt cả 11 điểm ngày 16/12/2026, chưa code.** Bản ngắn cũ của mục này nằm ở `KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.0.md`. Các quyết định đã chốt được ghi ở mục 5.16. Bản R6/R7 đang nằm chưa commit ở nhánh `anti/01-hoan-thien-man1` (đánh theo làn ngang, 4 địch, bỏ thẻ và vật phẩm) chỉ được coi là bản nháp. Mục 5.13 ghi phần mã của R7 được dùng lại.
+> **Bản thiết kế chi tiết 2.1 (16/12/2026), viết theo phiếu 02. Duy đã duyệt cả 11 điểm ngày 16/12/2026, chưa code.** Bản ngắn cũ của mục này nằm ở `tai-lieu/kich-ban-cu/KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.0.md`. Các quyết định đã chốt được ghi ở mục 5.16. Bản R6/R7 đang nằm chưa commit ở nhánh `anti/01-hoan-thien-man1` (đánh theo làn ngang, 4 địch, bỏ thẻ và vật phẩm) chỉ được coi là bản nháp. Mục 5.13 ghi phần mã của R7 được dùng lại.
 
 **Mục tiêu:** đi qua sân ngoài của trạm, giữ máy phát qua bốn đợt tấn công, hạ **XE PHÁO ĐIỆN TỪ** ở đợt cuối để trạm khởi động 100%.
 
@@ -567,7 +567,7 @@ Tranh nền vẽ theo làn ngang của R7 (sân trạm, quảng trường) khôn
 | `stage2-perks.js` | 4 thẻ mới và Cầu chì dự phòng, gộp với `perkMods` của `perks.js` mà không sửa file đó |
 | `campaign-carry.js` | Lõi, thẻ, túi đồ mang sang; lưu trong `completed.campaign` |
 
-- **Dùng lại từ R7 (nhánh anti, chưa commit; Duy duyệt 16/12)**: chép sang nhánh làm Màn 2 ở đợt code 1, giữ test của chúng; `campaign-story.js` (route, ending, rewind, recordVictory); phần phản đạn và máy phát trong `campaign-battle.js`; `render-budget.js`. **Không dùng** `campaign-scene.js`, `campaign-ui.js` và `campaign.css`, vì chúng dựng làn ngang và giao diện riêng.
+- **Dùng lại từ bản thử R7 (Duy duyệt 16/12)**: chép sang nhánh làm Màn 2 ở đợt code 1, giữ test của chúng; `campaign-story.js` (route, ending, rewind, recordVictory); phần phản đạn và máy phát trong `campaign-battle.js`; `render-budget.js`. **Không dùng** `campaign-scene.js`, `campaign-ui.js` và `campaign.css`, vì chúng dựng làn ngang và giao diện riêng.
 - File dùng chung phải sửa: `app.js`, `sprite-scene.js`, `index.html`, `style.css` để vẽ Màn 2 bằng bộ dựng hình của Màn 1. Theo `AGENTS.md`, mỗi lần sửa phải chơi thử lại Màn 1.
 - File khoá: **không cần đụng**. Chỉ đụng `gloves.js` nếu Duy muốn thêm găng mới.
 
@@ -616,7 +616,7 @@ Mỗi đợt có test mới ở file mới (`demo/tests/stage2-*.test.js`), `npm
 
 ## 6. Màn 3 — Quảng trường trung tâm
 
-> **Bản thiết kế chi tiết 2.2 (22/12/2026), viết theo phiếu 05. Duy duyệt cả 10 điểm ngày 22/12/2026, chưa code.** Bản ngắn cũ của mục này (một trận boss 160 máu, hai đòn) nằm ở `KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.1.md`. Các quyết định đã chốt ghi ở mục 6.17; chỗ ghi **(quyết định N)** là chỗ đã được Duy chọn. Các số ghi **(tự đặt)** là số ban đầu, chỉnh tiếp khi chơi thử ở đợt code 1–2.
+> **Bản thiết kế chi tiết 2.2 (22/12/2026), viết theo phiếu 05. Duy duyệt cả 10 điểm ngày 22/12/2026, chưa code.** Bản ngắn cũ của mục này (một trận boss 160 máu, hai đòn) nằm ở `tai-lieu/kich-ban-cu/KICH_BAN_GAME_DAI_CHIEN_ROBOT_BAN_CU_v2.1.md`. Các quyết định đã chốt ghi ở mục 6.17; chỗ ghi **(quyết định N)** là chỗ đã được Duy chọn. Các số ghi **(tự đặt)** là số ban đầu, chỉnh tiếp khi chơi thử ở đợt code 1–2.
 
 **Mục tiêu:** đi qua đại lộ vào quảng trường, phá hàng rào MU2026, hạ **KẺ PHÁ THÀNH**, chọn giữ điều khiển độc lập hay nối mạng MU2026 khi boss sang pha hai, rồi xem cảnh kết theo ba quyết định.
 

@@ -1,6 +1,6 @@
 # Vẽ lại các chi tiết đang dựng bằng code · Bước 2: kết quả (22/12/2026)
 
-Duy duyệt "Làm cả A + B + C". Nhánh `claude/ve-lai-chi-tiet-code` (từ main ad98f6b). Duy cho commit 22/12.
+Duy duyệt "Làm cả A + B + C". Làm từ bản ad98f6b, Duy cho commit 22/12.
 Ảnh so: `truoc-sau.jpg` (18 chỗ, phóng to). Ảnh nguyên khung `truoc/`, `sau/` (71 MB) và ảnh trung gian `xu-ly/` (4 MB)
 chỉ để ở máy, không đưa vào git: tạo lại bằng các script ở cuối file (ảnh Flow gốc nằm trong `~/Movies/Flow MCP`).
 

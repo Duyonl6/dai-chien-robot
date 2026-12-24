@@ -1,6 +1,7 @@
 // Bảng Trạm tiếp tế kiểu B: thùng sau xe tải của AN mở ra dưới ánh đèn pin (Duy duyệt 22/12).
 // Bật/tắt cùng các bảng khác ở bang-b.js (?bang=cu để xem bảng cũ).
 // Mô-đun này chỉ vẽ và báo lại mục được chọn; mua, dùng, rời trạm vẫn do app.js làm (stationActivate).
+import {stationIcon} from './item-art.js';
 
 // Chỗ đặt từng món trên tấm ván, tính theo % khung hình nền thùng xe (đo trên ảnh assets/tram/thung-xe.webp).
 export const SHELF = Object.freeze({
@@ -10,7 +11,7 @@ export const SHELF = Object.freeze({
 });
 
 const ART = './assets/tram/';
-const ICON = id => `${ART}do-${id}.webp`;
+const ICON = stationIcon;   // ./assets/tram/do-<món>.webp, món vẽ lại ở phiếu 12 lấy file mới (item-art.js)
 
 // Chữ cho mục đang chọn: tên, một dòng tác dụng (đúng chữ trong ITEMS), một dòng trạng thái.
 export function describeOption(o, {items, cores, hp, maxHp, canBuy, bagCount, mode}) {

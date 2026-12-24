@@ -91,7 +91,7 @@ export const STAGE3_LAYOUT = Object.freeze({
   }),
   markers: Object.freeze({gateZone: {x: 28, y: 16.4}}),
   textures: Object.freeze({}),
-  atlases: Object.freeze(['m3-props']),
+  atlases: Object.freeze(['m3-props', 'm3-props2']),   // m3-props2 (phiếu 12, Flow) đè tên trùng của bản ghép tạm
   filter: 'contrast(1.2) saturate(0.5) hue-rotate(20deg) brightness(1.1)',
   paint: paintSquare
 });

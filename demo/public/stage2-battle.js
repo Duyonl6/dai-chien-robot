@@ -5,7 +5,7 @@
 //  - Kẻ phá hoại chạy làn bên tới máy phát đặt mìn; lướt về phía máy phát rồi đấm một cú để gỡ;
 //  - lính súng lọt đạn khi lướt né thì đạn trúng máy phát;
 //  - tối đa 3 địch: 1 cận chiến + 1 đứng xa + 1 kẻ phá hoại.
-// Ý phản đạn lấy từ campaign-battle.js của bản R7 (nhánh anti), số liệu theo mục 5.
+// Ý phản đạn lấy từ campaign-battle.js của bản thử R7, số liệu theo mục 5.
 
 import {Combat, MELEE_DIST, ITEM_COOLDOWN, ITEM_USE} from './game-core.js';
 import {DIFFICULTIES} from './progress.js';
@@ -59,7 +59,7 @@ export const BURST_BOUNCE = 10;           // viên đầu loạt nhỏ đỡ ho�
 export const RADIATOR_OPEN = 2.5;         // đòn đỏ mở két tản nhiệt 2,5 giây
 export const RADIATOR_MUL = 1.5;          // mọi cú đấm vào két ×1,5
 export const RAM_WINDUP = Object.freeze({yellow: [1.0, 1.4], red: [1.3, 1.7]});   // húc vàng / đập càng đỏ
-// Số kịch bản 5.8 không ghi: Claude đề xuất, Duy duyệt 22/12 ("Đồng ý cả 6"). Đổi số ở đây.
+// Số kịch bản 5.8 không ghi: đặt lúc chơi thử, Duy duyệt 22/12 ("Đồng ý cả 6"). Đổi số ở đây.
 export const BIG_HIT = 16;                // đứng chịu đạn lớn: gấp đôi đỡ thường, theo tỉ lệ 5/10 của pháo thủ
 export const BIG_FLIGHT = CANNON_FLIGHT;  // đạn lớn bay 0,9 giây như đạn pháo thủ
 export const BIG_REFLECT_FLIGHT = REFLECT_FLIGHT;   // đạn lớn phản bay ngược 0,55 giây

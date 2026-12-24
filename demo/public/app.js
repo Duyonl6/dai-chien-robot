@@ -18,6 +18,7 @@ import {stage1Tuning,RetryHelp} from './stage1-tuning.js';
 import {sayFor} from './loi-nhac.js';
 import {TitleScreen} from './title-screen.js';
 import {Ambience} from './ambience.js';
+import {SoundBank,MUSIC_FOR} from './sound-bank.js';
 import {TrainingCourse,TrainingView,signalsFromHands} from './training.js';
 import {Stage2Battle} from './stage2-battle.js';
 import {Stage2Run,Stage2Field,STAGE2_WAVES} from './stage2-run.js';
@@ -27,7 +28,8 @@ import {StationB} from './station-b.js';
 import {CampaignPlay,foeState} from './campaign-play.js';
 import {CampaignStore,campaignFromStage1} from './campaign-carry.js';
 import {CAMPAIGN_ITEMS as ITEMS,cardInfo} from './stage2-perks.js';
-import {panelsBWanted,applyPanelsB,iconSrc,coresHtml} from './bang-b.js';
+import {panelsBWanted,applyPanelsB,coresHtml} from './bang-b.js';
+import {itemIcon} from './item-art.js';
 
 const $=id=>document.getElementById(id);
 // Bảng kiểu B (Duy duyệt 22/12): Trạm tiếp tế, Kho đồ, Chọn thẻ là cảnh trong thế giới game. ?bang=cu để xem lại bảng cũ.
@@ -43,7 +45,7 @@ let game=new Combat(2);
 // run, street, road, game: của Màn 1; vào chiến dịch Màn 2–3 thì campaign-play.js thay bằng của màn đó (host.enter / host.leave).
 let run=new Stage1Run();
 const handInput=new HandInput();
-const progress=new RoadProgress(),retryBag=new RetryBag(), retryHelp=new RetryHelp(), ambience=new Ambience(), stages=new StageManager();
+const progress=new RoadProgress(),retryBag=new RetryBag(), retryHelp=new RetryHelp(), ambience=new Ambience(), bank=new SoundBank(), stages=new StageManager();
 const store=new CampaignStore(progress);
 let cp=null,stage1Home=null;
 let scene,title,street,road,arena;
@@ -120,7 +122,17 @@ function skillSlot(id,readyAt,total){
   el.querySelector('b').textContent=left>0?Math.ceil(left):'';
   el.classList.toggle('ready',left<=0);
 }
-function audioUnlock(){if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume();ambience.start(audio);}
+function audioUnlock(){if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume();ambience.start(audio);bank.start(audio);}
+// Nhạc nền theo trạng thái (phiếu 12): màn hình chờ, cảnh kết, hay màn đang chơi. Gọi mỗi khung; cùng bài thì không làm gì.
+let lastStep=-1;
+function audioFrame(){
+  if(!audio)return;
+  const onTitle=title?.visible,ending=cp?.ending?.open;
+  bank.setScene(onTitle?'title':'game');
+  bank.music(onTitle?MUSIC_FOR.title:ending?MUSIC_FOR.ending:MUSIC_FOR[cp?.active?cp.stage:1]);
+  // tiếng bước chân robot lúc đi ngoài phố, khoảng 3 bước mỗi giây
+  if(!onTitle&&scene?.city?.walking){const k=Math.floor(scene.city.walkClock*3);if(k!==lastStep){lastStep=k;if(soundOn)bank.play('footstep',progress.settings.sfx);}}
+}
 // Áp cài đặt đã lưu: độ khó, độ nhạy cú đấm, đổi tay, hiện camera, âm lượng.
 function applySettings(){
   const s=progress.settings;
@@ -131,7 +143,7 @@ function applySettings(){
   handInput.gripSwing=s.punchSensitivity;
   handInput.swapHands=s.leftHanded;
   document.body.classList.toggle('hide-camera',!s.showCamera);
-  ambience.setLevel(soundOn?s.music:0);
+  ambience.setLevel(soundOn?s.music:0);bank.setMusicLevel(soundOn?s.music:0);
   const left=document.querySelector('.control-group.left-hand h3'),right=document.querySelector('.control-group.right-hand h3');
   if(left&&right){left.textContent=s.leftHanded?'TAY PHẢI':'TAY TRÁI';right.textContent=s.leftHanded?'TAY TRÁI':'TAY PHẢI';}
 }
@@ -161,6 +173,7 @@ function showToast(a,head='MỞ THÀNH TÍCH'){
 }
 function beep(type){
   if(!soundOn||!audio)return;
+  if(bank.play(type,progress.settings.sfx))return;   // file thật đã nạp; chưa có thì phát tiếng bíp cũ
   const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);
   const now=audio.currentTime,frequency={hit:180,perfect:740,block:320,hurt:95,kill:480,dodge:500,combo:610,dash:420,pulse:145,power:880,shieldBlock:1250,shieldBreak:240,lock:820,deflect:960,armorBlock:1400,plateBreak:210,armorBroken:120,bossPhase:90,bossLand:70,overheat:660,finisher:1000,
     coreOpen:560,coreClose:260,coreBlock:200,pierce:820,jamAim:380,jamDeflect:1080,lampOff:1180,overload:640,linkBlock:300,linked:160,commanderIntro:75}[type];
@@ -389,7 +402,7 @@ const PERK_ART={'nam-dam-thep':'the-dam','bua-pha-khien':'the-dam','luot-gio':'t
   'do-thep':'the-do','khien-gai':'the-do','khung-gia-co':'the-do','phan-kich-sam':'the-set','cuong-no':'the-set',
   'song-rong':'the-song','song-dien':'the-song','loi-nap-nhanh':'the-sao','nam-cham-loi':'the-sao',
   'nhip-tim':'the-tim','combo-dai':'the-vong','tai-che-giap':'the-vong'};
-const art=(name,cls='')=>`<img class="art ${cls}" src="${iconSrc(name,panelsB)}" alt="" draggable="false">`;
+const art=(name,cls='')=>`<img class="art ${cls}" src="${itemIcon(name,panelsB)}" alt="" draggable="false">`;
 const perkArt=(id,cls='')=>{const a=PERK_ART[id]??cardInfo(id)?.art;return a?art(a,cls):cardInfo(id)?.icon??'';};
 
 // ---- Ô nhanh và kho đồ (kịch bản v2.0 mục 4.7) ----
@@ -1385,6 +1398,7 @@ function frame(now){
   let walkX=0,walkY=0;
   if(directions.expire(now))updateKeyboard();
   const dt=Math.min(.06,(now-previousTime)/1000);previousTime=now;
+  audioFrame();
   if(s2){stage2Frame(now,dt);requestAnimationFrame(frame);return;}
   if(screen==='training')trainingFrame(dt);
   if(exploring&&screen==='game'&&!document.hidden&&!title.visible){
@@ -1833,6 +1847,7 @@ window.__demo={
   skipIntro:()=>game.skipIntro(),
   toggleLayers,
   campaign:()=>cp,
+  audio:()=>({state:audio?.state??null,track:bank.track?.name??null,pending:bank.pending??null,loaded:bank.buffers.size,music:+(bank.musicOut?.gain.value??0).toFixed(3)}),
   store:()=>store,
   screen:()=>screen,
   // Sân thử Màn 2 (phiếu 03): xem đầu file phần "Sân thử Màn 2".
@@ -1979,8 +1994,8 @@ cp=new CampaignPlay(host);
 title=new TitleScreen(progress,{
   campaign:store,campaignRecord:()=>cp.record(),  play,training:startTraining,unlockAudio:audioUnlock,canReturn,returnToGame,
   thunder:()=>{if(soundOn)ambience.thunder();},
-  click:()=>{if(soundOn)ambience.click(progress.settings.sfx);},
-  hover:()=>{if(soundOn)ambience.click(progress.settings.sfx,true);},
+  click:()=>{if(soundOn&&!bank.play('ui-click',progress.settings.sfx))ambience.click(progress.settings.sfx);},
+  hover:()=>{if(soundOn&&!bank.play('ui-hover',progress.settings.sfx))ambience.click(progress.settings.sfx,true);},
   settingsChanged:()=>applySettings()
 });
 progress.onUnlock=a=>showToast(a);

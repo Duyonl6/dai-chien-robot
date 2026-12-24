@@ -1,6 +1,6 @@
 # Vẽ lại các chi tiết đang dựng bằng code · Bước 1: kiểm kê (22/12/2026)
 
-Thư mục `~/Documents/DaiChienRobot-claude-hinh`, nhánh `claude/ve-lai-chi-tiet-code` (từ main ad98f6b). Chưa vẽ, chưa sửa code.
+Làm từ bản ad98f6b. Chưa vẽ, chưa sửa code.
 Ảnh: `kiem-ke-truoc.jpg` (phóng to từng chỗ), ảnh nguyên khung ở `truoc/` (Playwright 1440×900, 0 lỗi console).
 Script chụp lại: `node chup-san-thu.mjs <thư mục ra> http://127.0.0.1:8872/` (đợt 1, 2, 4 của sân thử).
 
@@ -34,7 +34,7 @@ Xe pháo hiện rộng ~140 px. Sprite địch: ô 224 px, ghép với `--ti-le 
 | B6 | Sóng xung kích, tia lửa, sét khi trúng đòn | **khuyên giữ code** | Duy đã duyệt ở 4.10 ("vòng thu hẹp, sóng hút vẽ bằng code"); đã có hình Flow chồng lên, vòng chỉ là viền mỏng |
 | — | Chữ trong cảnh "MÁY PHÁT", "KÉT ×1,5" | khuyên bỏ | thanh máy phát ở góc trái và băng chữ to giữa màn đã ghi rồi |
 
-Không đụng (phiên `-claude-tram` đang làm): các bảng giao diện, vòng nét đứt + đèn xe AN.
+Không đụng (làm riêng ở đợt giao diện B): các bảng giao diện, vòng nét đứt + đèn xe AN.
 
 ## C · Màn 1 dùng chung (hỏi Duy có làm luôn không)
 
