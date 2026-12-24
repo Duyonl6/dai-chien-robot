@@ -1,0 +1,377 @@
+{
+ "sfx": {
+  "hit": {
+   "files": [
+    "sfx/hit-0.mp3",
+    "sfx/hit-1.mp3",
+    "sfx/hit-2.mp3",
+    "sfx/hit-3.mp3",
+    "sfx/hit-4.mp3"
+   ],
+   "volume": 0.8,
+   "rate": 1
+  },
+  "combo": {
+   "files": [
+    "sfx/combo-0.mp3",
+    "sfx/combo-1.mp3",
+    "sfx/combo-2.mp3",
+    "sfx/combo-3.mp3",
+    "sfx/combo-4.mp3"
+   ],
+   "volume": 0.9,
+   "rate": 1
+  },
+  "perfect": {
+   "files": [
+    "sfx/perfect-0.mp3",
+    "sfx/perfect-1.mp3",
+    "sfx/perfect-2.mp3"
+   ],
+   "volume": 0.55,
+   "rate": 1.15
+  },
+  "block": {
+   "files": [
+    "sfx/block-0.mp3",
+    "sfx/block-1.mp3",
+    "sfx/block-2.mp3",
+    "sfx/block-3.mp3",
+    "sfx/block-4.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "hurt": {
+   "files": [
+    "sfx/hurt-0.mp3",
+    "sfx/hurt-1.mp3",
+    "sfx/hurt-2.mp3",
+    "sfx/hurt-3.mp3",
+    "sfx/hurt-4.mp3"
+   ],
+   "volume": 0.9,
+   "rate": 0.85
+  },
+  "kill": {
+   "files": [
+    "sfx/kill-0.mp3",
+    "sfx/kill-1.mp3",
+    "sfx/kill-2.mp3",
+    "sfx/kill-3.mp3",
+    "sfx/kill-4.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "finisher": {
+   "files": [
+    "sfx/finisher-0.mp3",
+    "sfx/finisher-1.mp3",
+    "sfx/finisher-2.mp3"
+   ],
+   "volume": 0.9,
+   "rate": 0.8
+  },
+  "dodge": {
+   "files": [
+    "sfx/dodge-0.mp3",
+    "sfx/dodge-1.mp3",
+    "sfx/dodge-2.mp3",
+    "sfx/dodge-3.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1.2
+  },
+  "dash": {
+   "files": [
+    "sfx/dash-0.mp3",
+    "sfx/dash-1.mp3",
+    "sfx/dash-2.mp3"
+   ],
+   "volume": 0.45,
+   "rate": 1.3
+  },
+  "pulse": {
+   "files": [
+    "sfx/pulse-0.mp3",
+    "sfx/pulse-1.mp3"
+   ],
+   "volume": 0.9,
+   "rate": 1
+  },
+  "power": {
+   "files": [
+    "sfx/power-0.mp3",
+    "sfx/power-1.mp3",
+    "sfx/power-2.mp3",
+    "sfx/power-3.mp3",
+    "sfx/power-4.mp3"
+   ],
+   "volume": 1,
+   "rate": 0.85
+  },
+  "shieldBlock": {
+   "files": [
+    "sfx/shieldBlock-0.mp3",
+    "sfx/shieldBlock-1.mp3",
+    "sfx/shieldBlock-2.mp3",
+    "sfx/shieldBlock-3.mp3",
+    "sfx/shieldBlock-4.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "shieldBreak": {
+   "files": [
+    "sfx/shieldBreak-0.mp3",
+    "sfx/shieldBreak-1.mp3",
+    "sfx/shieldBreak-2.mp3",
+    "sfx/shieldBreak-3.mp3",
+    "sfx/shieldBreak-4.mp3"
+   ],
+   "volume": 0.75,
+   "rate": 0.9
+  },
+  "lock": {
+   "files": [
+    "sfx/lock-0.mp3",
+    "sfx/lock-1.mp3",
+    "sfx/lock-2.mp3"
+   ],
+   "volume": 0.6,
+   "rate": 0.9
+  },
+  "deflect": {
+   "files": [
+    "sfx/deflect-0.mp3",
+    "sfx/deflect-1.mp3",
+    "sfx/deflect-2.mp3",
+    "sfx/deflect-3.mp3",
+    "sfx/deflect-4.mp3"
+   ],
+   "volume": 0.6,
+   "rate": 1
+  },
+  "armorBlock": {
+   "files": [
+    "sfx/armorBlock-0.mp3",
+    "sfx/armorBlock-1.mp3",
+    "sfx/armorBlock-2.mp3",
+    "sfx/armorBlock-3.mp3",
+    "sfx/armorBlock-4.mp3"
+   ],
+   "volume": 0.8,
+   "rate": 0.9
+  },
+  "plateBreak": {
+   "files": [
+    "sfx/plateBreak-0.mp3",
+    "sfx/plateBreak-1.mp3",
+    "sfx/plateBreak-2.mp3",
+    "sfx/plateBreak-3.mp3",
+    "sfx/plateBreak-4.mp3"
+   ],
+   "volume": 0.8,
+   "rate": 0.8
+  },
+  "armorBroken": {
+   "files": [
+    "sfx/armorBroken-0.mp3",
+    "sfx/armorBroken-1.mp3"
+   ],
+   "volume": 1,
+   "rate": 0.7
+  },
+  "bossPhase": {
+   "files": [
+    "sfx/bossPhase-0.mp3",
+    "sfx/bossPhase-1.mp3"
+   ],
+   "volume": 1,
+   "rate": 0.85
+  },
+  "bossLand": {
+   "files": [
+    "sfx/bossLand-0.mp3",
+    "sfx/bossLand-1.mp3",
+    "sfx/bossLand-2.mp3",
+    "sfx/bossLand-3.mp3",
+    "sfx/bossLand-4.mp3"
+   ],
+   "volume": 1,
+   "rate": 0.7
+  },
+  "overheat": {
+   "files": [
+    "sfx/overheat-0.mp3",
+    "sfx/overheat-1.mp3"
+   ],
+   "volume": 0.4,
+   "rate": 1
+  },
+  "coreOpen": {
+   "files": [
+    "sfx/coreOpen-0.mp3",
+    "sfx/coreOpen-1.mp3",
+    "sfx/coreOpen-2.mp3",
+    "sfx/coreOpen-3.mp3",
+    "sfx/coreOpen-4.mp3"
+   ],
+   "volume": 0.6,
+   "rate": 0.9
+  },
+  "coreClose": {
+   "files": [
+    "sfx/coreClose-0.mp3",
+    "sfx/coreClose-1.mp3",
+    "sfx/coreClose-2.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "coreBlock": {
+   "files": [
+    "sfx/coreBlock-0.mp3",
+    "sfx/coreBlock-1.mp3",
+    "sfx/coreBlock-2.mp3",
+    "sfx/coreBlock-3.mp3",
+    "sfx/coreBlock-4.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "pierce": {
+   "files": [
+    "sfx/pierce-0.mp3",
+    "sfx/pierce-1.mp3",
+    "sfx/pierce-2.mp3",
+    "sfx/pierce-3.mp3",
+    "sfx/pierce-4.mp3"
+   ],
+   "volume": 0.7,
+   "rate": 1
+  },
+  "jamAim": {
+   "files": [
+    "sfx/jamAim-0.mp3",
+    "sfx/jamAim-1.mp3",
+    "sfx/jamAim-2.mp3",
+    "sfx/jamAim-3.mp3"
+   ],
+   "volume": 0.5,
+   "rate": 1
+  },
+  "jamDeflect": {
+   "files": [
+    "sfx/jamDeflect-0.mp3",
+    "sfx/jamDeflect-1.mp3",
+    "sfx/jamDeflect-2.mp3",
+    "sfx/jamDeflect-3.mp3",
+    "sfx/jamDeflect-4.mp3"
+   ],
+   "volume": 0.6,
+   "rate": 1
+  },
+  "lampOff": {
+   "files": [
+    "sfx/lampOff-0.mp3",
+    "sfx/lampOff-1.mp3",
+    "sfx/lampOff-2.mp3"
+   ],
+   "volume": 0.6,
+   "rate": 0.8
+  },
+  "overload": {
+   "files": [
+    "sfx/overload-0.mp3",
+    "sfx/overload-1.mp3",
+    "sfx/overload-2.mp3"
+   ],
+   "volume": 0.8,
+   "rate": 1.3
+  },
+  "linkBlock": {
+   "files": [
+    "sfx/linkBlock-0.mp3",
+    "sfx/linkBlock-1.mp3",
+    "sfx/linkBlock-2.mp3"
+   ],
+   "volume": 0.5,
+   "rate": 1
+  },
+  "linked": {
+   "files": [
+    "sfx/linked-0.mp3",
+    "sfx/linked-1.mp3"
+   ],
+   "volume": 0.55,
+   "rate": 0.9
+  },
+  "commanderIntro": {
+   "files": [
+    "sfx/commanderIntro-0.mp3",
+    "sfx/commanderIntro-1.mp3"
+   ],
+   "volume": 0.8,
+   "rate": 0.8
+  },
+  "ui-click": {
+   "files": [
+    "sfx/ui-click-0.mp3",
+    "sfx/ui-click-1.mp3",
+    "sfx/ui-click-2.mp3"
+   ],
+   "volume": 0.5,
+   "rate": 1
+  },
+  "ui-hover": {
+   "files": [
+    "sfx/ui-hover-0.mp3",
+    "sfx/ui-hover-1.mp3",
+    "sfx/ui-hover-2.mp3"
+   ],
+   "volume": 0.3,
+   "rate": 1
+  },
+  "footstep": {
+   "files": [
+    "sfx/footstep-0.mp3",
+    "sfx/footstep-1.mp3",
+    "sfx/footstep-2.mp3",
+    "sfx/footstep-3.mp3",
+    "sfx/footstep-4.mp3"
+   ],
+   "volume": 0.35,
+   "rate": 0.7
+  }
+ },
+ "music": {
+  "cho": {
+   "file": "nhac/cho.mp3",
+   "seconds": 58.18,
+   "bpm": 66
+  },
+  "man1": {
+   "file": "nhac/man1.mp3",
+   "seconds": 41.74,
+   "bpm": 92
+  },
+  "man2": {
+   "file": "nhac/man2.mp3",
+   "seconds": 38.4,
+   "bpm": 100
+  },
+  "man3": {
+   "file": "nhac/man3.mp3",
+   "seconds": 30.97,
+   "bpm": 124
+  },
+  "ket": {
+   "file": "nhac/ket.mp3",
+   "seconds": 48.0,
+   "bpm": 60
+  }
+ },
+ "source": "Tiếng hiệu ứng: Kenney (kenney.nl), CC0. Nhạc nền: tự soạn bằng mã (am_thanh.py), dùng tự do."
+}

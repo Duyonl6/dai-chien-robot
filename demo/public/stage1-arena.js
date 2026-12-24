@@ -38,6 +38,7 @@ const closesIn = e => !e.ranged || e.mode === 'advance' || e.mode === 'close';
 const STUCK_RELOCATE = 2.5;   // đuổi mà không lại gần được quá 2,5 giây thì đổi chỗ đứng
 const RETREAT_WORLD = 7.4;    // chạy lùi tới đây (≈ e.distance 8) là đủ xa
 const BLIND_RELOCATE = 4;     // lính súng bị che tầm nhìn quá 4 giây thì đổi sang chỗ thấy được Ronaldo
+const GUNNER_STANDOFF = 8;    // = STANDOFF trong game-core.js (khoá): tầm bắn Combat đặt cho lính súng
 
 // Một bước đuổi: thử hướng thẳng, bị chắn thì rẽ dần sang một phía (giữ phía đã chọn để khỏi lắc qua lại).
 function chaseStep(pos, angle, step, blocked) {
@@ -275,7 +276,11 @@ export class Stage1Arena {
 
       // Phát hiện lực đẩy/hút đột ngột từ Combat (Sóng xung kích, Găng Gác Cổng).
       const prev = this.lastSynced.get(e.uid);
-      if (prev !== undefined && Math.abs(e.distance - prev) > 0.75) {
+      // Lính súng mới vào trận đứng gần hơn tầm bắn: Combat đặt thẳng e.distance = STANDOFF (8) ở bước tiến tới
+      // tầm bắn. Đó không phải lực đẩy, nên không dời lính ~3 ô trong một khung (lỗi giật khi vào trận, 24/12/2026).
+      // Sóng xung kích đổi lính súng sang chế độ 'retreat', Găng Gác Cổng sang 'close', nên vẫn được dời như cũ.
+      const approachClamp = e.ranged && e.mode === 'far' && prev !== undefined && e.distance > prev && Math.abs(e.distance - GUNNER_STANDOFF) < 1e-6;
+      if (prev !== undefined && !approachClamp && Math.abs(e.distance - prev) > 0.75) {
         const curD = Math.hypot(pos.x - player.x, pos.y - player.y);
         const wantD = combatToWorldDist(e.distance);
         const angle = curD > 1e-4 ? Math.atan2(pos.y - player.y, pos.x - player.x) : -0.3;
