@@ -423,3 +423,15 @@ test('Xe pháo: độ khó đổi máu xe và các mốc theo tỉ lệ (Thườ
   assert.equal(t('kho').hp, 188);
   assert.equal(t('kho').p2At, 94);
 });
+
+test('đấm dồn rồi giơ đỡ: cú đấm xếp hàng không làm mất phản đạn lớn', () => {
+  const b = truckBattle();
+  const shell = () => b.projectiles.find(p => p.big && !p.back);
+  assert.ok(until(b, () => shell() && shell().arriveAt - b.time < 0.4));
+  b.punch('left'); advance(b, 0.06); b.punch('right');
+  assert.ok(b.queuedPunch);
+  b.input(true, false);
+  const hp = b.hp;
+  assert.ok(until(b, () => b.perfects > 0 || b.hp < hp, 1));
+  assert.equal(b.perfects, 1); assert.equal(b.hp, hp);
+});

@@ -32,7 +32,7 @@ export class CampaignPanel {
   get open() { return !!this.spec; }
   q(s) { return this.root.querySelector(s); }
 
-  // spec: {id, eyebrow, title, lines:[{who,text}|string], list:[[tên, giá trị]], choices:[{id,title,text,art,tag}], actions:[{id,label,kbd}],
+  // spec: {id, eyebrow, title, lines:[{who,text}|string], list:[[tên, giá trị, cả hàng?]], choices:[{id,title,text,art,tag}], actions:[{id,label,kbd}],
   //        foot, tone:'red', art, preselect, confirm:'direct'|'enter', holdFor (giây khoá phím lúc mới mở), radio:false}
   show(spec, on) {
     this.spec = spec; this.on = on;
@@ -46,7 +46,7 @@ export class CampaignPanel {
     this.q('h2').textContent = spec.title;
     this.q('.cps-text').innerHTML = (spec.lines ?? []).map(l => typeof l === 'string' ? `<p>${esc(l)}</p>`
       : `<p class="say ${l.who === 'AN' ? 'an' : 'foe'}"><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('');
-    this.q('.cps-list').innerHTML = (spec.list ?? []).map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('');
+    this.q('.cps-list').innerHTML = (spec.list ?? []).map(([k, v, wide]) => `<li${wide ? ' class="wide"' : ''}><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('');
     this.q('.cps-choices').innerHTML = (spec.choices ?? []).map((c, i) => `<button type="button" class="cps-choice" data-i="${i}">
       ${c.art ? `<img class="cc-art" src="${c.art}" alt="" draggable="false">` : ''}<b><kbd>${i + 1}</kbd>${esc(c.title)}</b><span>${esc(c.text)}</span>${c.tag ? `<em>${esc(c.tag)}</em>` : ''}</button>`).join('');
     this.q('.cps-actions').innerHTML = (spec.actions ?? []).map((a, i) => `<button type="button" class="plate" data-a="${i}">${esc(a.label)}${a.kbd ? ` <kbd>${esc(a.kbd)}</kbd>` : ''}</button>`).join('');

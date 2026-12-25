@@ -292,7 +292,7 @@ export class CampaignPlay {
     list.push(['Khởi động', `${r.progress}%`], ['Máy phát', `${r.generator}/${r.generatorMax}`], ['Ronaldo', `${r.hp}/${r.maxHp} máu`], ['Đã hạ', `${r.kills(this.h.game)}/${r.total}`]);
     if (r.circuit) list.push(['Mạch', CIRCUIT_TEXT[r.circuit]]);
     if (w.n === 1 && r.alarmed(ALARM_ID)) lines.push('Lính tuần đã báo động: đợt này thêm một kẻ phá hoại.');
-    this.ask({eyebrow: 'MÀN 2 · TRẠM NĂNG LƯỢNG', title: last ? `${last.wave.label} xong · ${starText(last.stars)}` : w.label, lines, list,
+    this.ask({eyebrow: 'MÀN 2 · TRẠM NĂNG LƯỢNG', title: last ? `${last.wave.label} xong ${starText(last.stars)}` : w.label, lines, list,
       actions: [{id: 'go', label: last ? 'Đợt tiếp theo' : 'Bắt đầu đợt 1', kbd: 'Enter'}, {id: 'inv', label: 'Kho đồ', kbd: 'I', key: 'i'}],
       foot: last ? `Tiếp theo: ${w.label}.` : 'Đỡ đạn bay tới máy phát sau lưng. ← lướt về máy phát, → lướt ra bệ chắn.'}, id => {
       if (id === 'inv') { this.h.openInventory(); return; }
@@ -390,9 +390,9 @@ export class CampaignPlay {
     const r = this.run, s = r.stars;
     this.ask({eyebrow: 'MÀN 2 · HOÀN THÀNH', title: 'Trạm năng lượng đã khởi động!', art: './assets/manchester-power-station.webp',
       lines: [{who: 'AN', text: '“Trạm năng lượng đã khởi động! Quảng trường đang chờ.”'}],
-      list: [['Sao bốn đợt', [1, 2, 3, 4].map(n => starText(s['dot-' + n] ?? 0)).join(' ')], ['Máy phát còn', `${r.generator}/${r.generatorMax}`],
+      list: [['Sao bốn đợt', [1, 2, 3, 4].map(n => starText(s['dot-' + n] ?? 0)).join('\u2003'), true], ['Máy phát còn', `${r.generator}/${r.generatorMax}`],
         ['Lõi', `${r.cores}${res.bonusCores ? ` (+${res.bonusCores} hạ xe pháo lần đầu)` : ''}`], ['Kỹ thuật viên đã cứu', `${r.street.rescued.length}/2`],
-        ['Mạch đã chọn', CIRCUIT_TEXT[r.circuit]], ['Thẻ', r.perks.length ? r.perks.map(id => cardInfo(id)?.name).join(', ') : 'chưa có']],
+        ['Mạch đã chọn', CIRCUIT_TEXT[r.circuit]], ['Thẻ', r.perks.length ? r.perks.map(id => cardInfo(id)?.name).join(', ') : 'chưa có', true]],
       actions: [{id: 'go', label: 'Màn tiếp theo', kbd: 'Enter'}, {id: 'title', label: 'Về màn hình chờ', kbd: 'Esc', key: 'escape'}]}, id => {
       if (id === 'title') { this.stop(); this.h.backToTitle(); } else this.load(this.c3);
     });

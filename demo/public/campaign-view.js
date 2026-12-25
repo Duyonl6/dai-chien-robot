@@ -70,7 +70,11 @@ export class CampaignView {
   event(e) {
     const s = this.scene;
     if (e.type === 'commanderIntro') { this.bossGone = false; s.shakeLeft = 0.3; }
-    else if (e.type === 'coreBlock') this.label('Lõi đóng', '#9aa7b4', 'enemy', 0.6);
+    else if (e.type === 'coreBlock') {
+      // Đấm dồn vào lõi đóng: chỉ một chữ, đặt ngang thân trùm để không đè lên hàng đèn "THIẾT BỊ GÂY NHIỄU".
+      s.effects = s.effects.filter(f => f.label !== 'Lõi đóng');
+      this.label('Lõi đóng', '#9aa7b4', 'enemy', 0.6, {lift: 0.85, rise: 0.3});
+    }
     else if (e.type === 'pierce') this.label('', '#ffb545', 'enemy', 1.5, {fire: true, bolt: true});
     else if (e.type === 'linkBlock') this.label('Lá chắn MU2026', '#ff5a4a', 'player', 1.6, {bolt: true});
     else if (e.type === 'jamDeflect') this.label('Phản đạn', VIOLET, 'player', 1.4);

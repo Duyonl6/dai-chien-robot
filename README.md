@@ -74,7 +74,7 @@ Màn hình chờ có **Luyện cử chỉ tay** (bãi tập 7 bước) và **Cà
 
 ```sh
 cd demo
-npm run check   # kiểm cú pháp mọi file JS rồi chạy toàn bộ test (368 test)
+npm run check   # kiểm cú pháp mọi file JS rồi chạy toàn bộ test (370 test)
 npm test        # chỉ chạy test
 ```
 

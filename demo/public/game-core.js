@@ -283,7 +283,11 @@ export class Combat {
   resume() { if (this.phase === 'paused') { this.guardAt = -100; this.phase = 'playing'; } }
   input(guard, crouch) {
     if (this.phase !== 'playing') return;
-    if (guard && !this.guard && !crouch) this.guardAt = this.time;
+    if (guard && !this.guard && !crouch) {
+      this.guardAt = this.time;
+      // Giơ đỡ là ý định mới nhất: bỏ cú đấm còn xếp hàng, nếu không nó tung ra sau và xoá mốc đỡ hoàn hảo.
+      this.queuedPunch = null;
+    }
     this.guard = guard && !crouch; this.crouch = crouch;
   }
   stunned() { return this.time < this.stunUntil; }

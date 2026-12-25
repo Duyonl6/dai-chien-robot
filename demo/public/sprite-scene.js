@@ -358,12 +358,16 @@ export class SpriteScene {
     if (!style) return;
     const sheetKey = fxSheetFor(event);
     const sheet = sheetKey ? this.fxSheets?.[sheetKey] : null;
+    // Hạ bằng đấm nạp lực phát cả 'kill' lẫn 'finisher' cùng chỗ: chỉ giữ chữ "KẾT LIỄU".
+    const twin=event.type==='finisher'?'kill':event.type==='kill'?'finisher':null;
+    const paired=twin&&this.effects.find(f=>f.type===twin&&f.uid===event.uid&&f.age<.3);
+    if (paired&&twin==='kill') paired.label='';
     this.effects.push({
       style,
       key,
       sheetKey,
       type:event.type,
-      label:event.damage?'−'+event.damage:style.label,
+      label:event.damage?'−'+event.damage:paired&&twin==='finisher'?'':style.label,
       damage:!!event.damage,
       uid:event.uid,
       age:0,
@@ -1030,7 +1034,7 @@ export class SpriteScene {
     ctx.lineJoin='round';
     ctx.lineWidth=5;
     ctx.strokeStyle='#1d0f07';
-    const textY=y-unit*ACTOR*((effect.damage?1.05:1.55)+.6*p)-Math.sin(p*Math.PI)*unit*.15;
+    const textY=y-unit*ACTOR*((effect.damage?1.05:style.lift??1.55)+(style.rise??.6)*p)-Math.sin(p*Math.PI)*unit*.15;
     const textX=(type==='perfect'?x-unit*.34:x)+(effect.damage?p*unit*.3:0);
     ctx.strokeText(label,textX,textY);
     const g=ctx.createLinearGradient(0,textY-unit*.25,0,textY);

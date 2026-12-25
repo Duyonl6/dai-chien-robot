@@ -161,3 +161,16 @@ test('a punch thrown too soon is buffered and lands as soon as the gap allows',(
   g.pause();g.resume();advance(g,1);
   assert.equal(g.enemyHp,20,'pausing drops the buffered punch');
 });
+test('raising the guard drops a buffered punch so a perfect guard still counts',()=>{
+  const g=inRange();
+  assert.ok(g.punch('right'));
+  advance(g,.1);
+  assert.equal(g.punch('left'),false);assert.ok(g.queuedPunch,'second punch is waiting');
+  g.input(true,false);
+  const raisedAt=g.guardAt;
+  assert.equal(g.queuedPunch,null);
+  advance(g,.3);
+  assert.equal(g.guardAt,raisedAt,'the guard timing survives');assert.equal(g.enemyHp,30,'no late punch');
+  // Đấm trong lúc đang đỡ vẫn mất mốc đỡ hoàn hảo như trước.
+  g.punch('left');assert.equal(g.guardAt,-100);
+});
